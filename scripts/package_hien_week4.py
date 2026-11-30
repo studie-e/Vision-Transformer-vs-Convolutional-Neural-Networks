@@ -21,15 +21,20 @@ def main():
     if Path('reports/milestone.pdf').is_file():
         paths.append(Path('reports/milestone.pdf'))
     paths += list(Path('reports/sections').glob('*.tex'))
+    paths += [p for p in Path('reports/figures').glob('*') if p.is_file()]
     # Hiền đóng gói nguồn thực sự dùng để dựng lại bảng và PDF sau khi hoàn thành test.
     if Path('results/final_test/summary.csv').is_file():
         paths += list(Path('results/final_test').glob('*.csv'))
         paths += list(Path('results/minh_week4').glob('*.tex'))
         paths += [Path(p) for p in ('scripts/week4_tables.py', 'scripts/handoff_week4.py',
-                  'scripts/finish_week4.ps1', 'reports/acl.sty', 'reports/acl_natbib.bst',
-                  'reports/references.bib', 'results/minh_week4/handoff.json',
-                  'results/minh_week4/verified.csv', 'results/minh_week4/demo_input.png',
-                  'results/minh_week4/demo_resnet.json', 'results/team_week2/visualizations/5_vit_0.50_attention.png')]
+                  'scripts/finish_week4.ps1', 'scripts/make_vit_diagram.py',
+                  'reports/acl.sty', 'reports/acl_natbib.bst', 'reports/references.bib',
+                  'results/minh_week4/handoff.json', 'results/minh_week4/verified.csv',
+                  'results/minh_week4/demo_input.png', 'results/minh_week4/demo_resnet.json',
+                  'results/team_week2/visualizations/5_vit_0.50_attention.png',
+                  'results/week4_lanh/visualizations/1_vit_0.10_attention.png',
+                  'results/week4_lanh/demo_prediction.json',
+                  'results/week4_lanh/demo_sample_32x32.png')]
         if Path('results/minh_week4/baseline_18_val_runs.csv').is_file():
             paths.append(Path('results/minh_week4/baseline_18_val_runs.csv'))
         if Path('results/minh_week4/paired').is_dir():

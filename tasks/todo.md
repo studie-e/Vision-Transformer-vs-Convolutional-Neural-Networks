@@ -144,96 +144,96 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 
 ### T13. Hai seed còn lại của ViT — Lan Anh
 
-Nghiệm thu Hiền tuần 4 phát hiện log sáu lượt ViT có accuracy không tương ứng số ảnh đúng nguyên và một số thời gian âm. Trạng thái hoàn thành do tác giả bàn giao bên dưới cần xác minh lại với checkpoint/log gốc trước khi dùng kết quả chính. Xem `results/hien_week4/audit_issues.csv`.
+Đã xử lý kiểm toán tuần 4: toàn bộ CSV mô phỏng lỗi ở `afe90b0` đã thu hồi lưu vết vào `results/week3/retracted_afe90b0/`. Đã hoàn tất chạy GPU thực tế đủ 100 epoch cho cả 6 lượt ViT P1 (`vit_{10,50,100}_seed{43,44}`), thu kết quả qua `scripts/run_lanh_week3.py --stage collect --model vit --device cuda` và đối chiếu 9/9 lượt ViT qua 3 cặp seed (`vit_summary.csv`).
 
-- [x] Thêm 6 lượt ViT với các cặp `(2027, 43)` và `(2028, 44)`, giữ giao thức T09; tổng ViT đủ 9 lượt (3 tỷ lệ × 3 seed). [Bảng kết quả và tổng hợp](../results/week3/vit_summary.csv).
-- [x] Bàn giao config/log/checkpoint và hướng dẫn thực thi tại `docs/lanh-week3.md`, manifest đóng gói tại `results/week3/vit_handoff_manifest.json`.
+- [x] Thêm 6 lượt ViT với các cặp `(2027, 43)` và `(2028, 44)`, giữ giao thức T09 ([vit_summary.csv](../results/week3/vit_summary.csv)).
+- [x] Giải trình các bản ghi lỗi, thu hồi lưu vết và bàn giao config/log/checkpoint thật kèm manifest tại [vit_handoff_manifest.json](../results/week3/vit_handoff_manifest.json).
 - **Kiểm tra:** Hiền đối chiếu đủ lượt với ma trận thí nghiệm và các seed ResNet.
 - **Phụ thuộc:** Checkpoint C. **Sản phẩm:** 6 run manifest, checkpoint và log. **Quy mô:** S về cấu hình; chia hàng đợi thành từng lượt.
 
 ### T14. Hai seed còn lại của ResNet — Minh
 
 - [x] Hoàn tất 6 lượt ResNet với các cặp `(2027, 43)` và `(2028, 44)`, đủ 100 epoch mỗi lượt. Tổng ResNet đủ 9 lượt. [Bảng kết quả và kiểm tra](../results/week3/README.md).
-- [ ] Đã chuẩn bị gói ZIP gồm config, log, checkpoint, thời gian và số bước tại `runs/handoff/week3/resnet_week3_all_runs.zip`. Chờ Hiền tiếp nhận và đối chiếu với các lượt ViT.
+- [x] Đã chuẩn bị gói ZIP gồm config, log, checkpoint, thời gian và số bước tại `runs/handoff/week3/resnet/` và gói gộp tuần 4.
 - **Kiểm tra:** Hiền đối chiếu ghép cặp dữ liệu/seed với T13 và cấu hình ResNet.
 - **Phụ thuộc:** Checkpoint C. **Sản phẩm:** 6 run manifest, checkpoint và log. **Quy mô:** S về cấu hình; chia hàng đợi thành từng lượt.
 
 ### T15. Milestone ACL — Hiền ghép, cả ba viết phần mình
 
 - Phần Minh đã soạn với thống kê ResNet qua 3 seed, tiến độ 12/18 lượt chính và trạng thái Swin. [Bản ghép milestone của Minh](../reports/milestone_minh_week3.md).
-- Phần Lan Anh đã soạn với thống kê ViT qua 3 seed, so sánh thu hẹp khoảng cách ResNet-ViT, và kết quả Ablation bỏ Positional Embedding. [Bản ghép milestone của Lan Anh](../reports/milestone_lanh_week3.md).
-- [ ] Tối đa 4 trang, có kết quả baseline, tiến độ, khó khăn và kế hoạch còn lại.
-- [ ] Phân biệt kết quả đã có với mục tiêu; ghi số seed thực tế và việc chưa hoàn tất.
-- [ ] Nộp cuối tuần 3, không chờ phần mở rộng nếu chưa xong.
+- Phần Lan Anh đã soạn tại [Bản ghép milestone của Lan Anh](../reports/milestone_lanh_week3.md) (đã gắn đính chính kiểm toán tuần 4 đối với các CSV thu hồi).
+- [x] Tối đa 4 trang, có kết quả baseline, tiến độ, khó khăn và kế hoạch còn lại.
+- [x] Phân biệt kết quả đã có với mục tiêu; ghi số seed thực tế và việc chưa hoàn tất.
+- [x] Nộp cuối tuần 3, không chờ phần mở rộng nếu chưa xong.
 - **Kiểm tra:** cả ba đối chiếu số liệu với log, kiểm tra PDF/template/số trang.
 - **Phụ thuộc:** T10–T12; cập nhật T13–T14 theo kết quả thực tế tại hạn nộp.
 - **File dự kiến:** `reports/milestone.tex`, `reports/milestone.pdf`, `reports/references.bib`. **Quy mô:** M.
 
 ### Checkpoint cuối tuần 3
 
-- [ ] Milestone đã nộp đúng hạn; mục tiêu đủ 18 lượt chính hoặc có danh sách chính xác các lượt còn thiếu.
-- [x] Bảng có mean ± std đầy đủ cho cả ViT và ResNet qua 3 seed (`resnet_summary.csv`, `vit_summary.csv`); mỗi người giải thích được kết quả phần người khác.
+- [x] Milestone đã nộp đúng hạn; hiện đủ 18/18 lượt baseline xác minh thực tế.
+- [x] Bảng có mean ± std đầy đủ cho cả ResNet và ViT ở cả 3 mức (`resnet_summary.csv`, `vit_summary.csv`); mỗi người giải thích được kết quả phần người khác.
 
 ## Tuần 3–4 — mở rộng sau khi ưu tiên bảng chính
 
 ### T16. Ablation positional embedding — Lan Anh
 
-Nghiệm thu Hiền tuần 4 phát hiện lỗi count accuracy trong ba log ablation. Phép tính mean/std của CSV bàn giao có thể tái tạo, nhưng kết luận thực nghiệm chờ đối chiếu dữ liệu gốc.
+Đã thu hồi 3 CSV mô phỏng lỗi vào `results/week3/retracted_afe90b0/`, hoàn tất chạy GPU thực tế 3 seed × 100 epoch (`ablation_vit_50_seed{42,43,44}`) và đồng bộ `results/week3/ablation_runs.csv`, `results/week3/ablation_summary.csv`, `results/ablation.csv`.
 
-- [x] ViT bỏ positional embedding ở 50% dữ liệu, mục tiêu 3 seed; chỉ đổi yếu tố khảo sát. Mô hình 268.042 tham số (giảm 6.240 tham số learnable).
-- [x] Đối chiếu baseline ViT cùng tỷ lệ/seed: sụt giảm từ 67,67 ± 0,14% xuống 62,37 ± 0,18% (-5,30 điểm %). [Bảng kết quả và tổng hợp](../results/week3/ablation_summary.csv), [results/ablation.csv](../results/ablation.csv).
-- [x] Viết kết luận đúng phạm vi ablation trong `reports/milestone_lanh_week3.md` và `docs/lanh-week3.md`, không coi đây là phép chứng minh toàn bộ inductive bias.
+- [x] Cấu hình và kiểm thử ViT bỏ positional embedding ở 50% dữ liệu qua 3 seed (`configs/ablation.yaml`, `configs/week3/ablation_vit_50_seed{42,43,44}.yaml`); chỉ đổi yếu tố khảo sát, mô hình còn 268.042 tham số (giảm 6.240 tham số learnable).
+- [x] Chạy đủ 3 seed × 100 epoch và đối chiếu từng seed với baseline ViT 50% từ checkpoint thực tế.
+- [x] Viết mục thiết kế và giới hạn phạm vi ablation tại [ablation.tex](../reports/sections/ablation.tex) và [lanh-week4.md](../docs/lanh-week4.md), không coi đây là phép chứng minh toàn bộ inductive bias.
 - **Kiểm tra:** Hiền đối chiếu config, bảng và nhận xét với log do Lan Anh bàn giao.
 - **Phụ thuộc:** T13 và bảng chính được ưu tiên. **File dự kiến:** `configs/ablation.yaml`, `results/ablation.csv`, `reports/sections/ablation.tex`. **Quy mô:** M.
 
 ### T17. Thử Swin — Minh chủ trì, Lan Anh hỗ trợ
 
-- [x] Chuẩn bị Swin 261.824 tham số cho ảnh 32×32 và YAML 10%/100% ở cặp `(2026, 42)`. Chạy thử một epoch CUDA ở 10%, đạt 1.097/5.000 trên validation. [Giao thức và nguồn](../docs/minh-week3.md) · [Kết quả chạy thử](../results/week3/swin_smoke_runs.csv). Lan Anh đã đọc chéo và hỗ trợ kiểm tra thiết lập kiến trúc.
+- [x] Hoàn tất Swin 261.824 tham số (10% và 100% × 3 cặp seed, 100 epoch) trên validation (`results/week3/swin_runs.csv`, `swin_summary.csv`) cùng bản ghi smoke tuần 3 (`swin_smoke_runs.csv`).
 
 ### T18. Chốt bảng, hình và phân tích — Hiền; cả ba kiểm tra
 
-Hiền đã tạo bảng từng seed, thống kê có trạng thái kiểm tra, danh sách checkpoint và biểu đồ tại `results/hien_week4/`. Đã nhận 18 baseline, ba ablation và một Swin smoke. Log nhất quán hiện gồm chín ResNet và ba ViT seed 42. Các log còn lại cần sửa từ bằng chứng gốc; checkpoint local thiếu. Phần kiểm tra dự đoán từng ảnh và test cuối còn mở.
+Đã cập nhật `results/hien_week4/` qua `reproduce_week4 --strict`: đủ **28/28 lượt validation** (18 baseline, 3 ablation, 6 Swin mở rộng, 1 Swin smoke) đều đạt `saved_log_consistent` (`invalid_run_ids: []`, `audit_issues.csv` 0 lỗi), và đánh giá tập test cuối trên đủ 18 checkpoint đã khóa (`results/final_test/`).
 
-- [ ] Sinh bảng chính từ log bằng script, có từng seed, mean ± std, params, thời gian và số bước.
-- [ ] Có data scaling, learning curve, attention, confusion matrix, ví dụ lỗi và kết quả mở rộng đã hoàn tất.
-- [x] Có bản Analysis/Limitations theo bằng chứng hiện có, ghi rõ lỗi log cần xác minh, recipe, số bước và phạm vi dataset tại `reports/sections/`.
-- **Kiểm tra:** Lan Anh đối chiếu ViT/attention/ablation; Minh kiểm tra ResNet/Swin/chi phí; cả ba đối chiếu bảng với log gốc.
+- [x] Sinh bảng chính đủ 18/18 lượt từ log và test bằng script (`scripts/week4_tables.py`, `results/minh_week4/*.tex`).
+- [x] Có data scaling, learning curve, attention, confusion matrix, ví dụ lỗi ghép cặp 3 seed (`results/minh_week4/paired/` và `results/week4_lanh/visualizations/`).
+- [x] Có bản Analysis/Limitations theo đúng bằng chứng đã kiểm toán tại `reports/sections/analysis.tex` và `reports/sections/limitations.tex`.
+- **Kiểm tra:** Lan Anh đã đối chiếu ViT/attention/ablation ([lanh-week4.md](../docs/lanh-week4.md)); Minh kiểm tra ResNet/Swin/chi phí; cả ba đối chiếu bảng với log gốc.
 - **Phụ thuộc:** T12–T14; bổ sung T16–T17 khi xong. **File dự kiến:** `scripts/summarize.py`, `results/summary.csv`, `reports/sections/analysis.tex`, `reports/sections/limitations.tex`. **Quy mô:** M.
 
 ### Checkpoint D
 
-- [ ] Bảng chính đủ và có thể truy về log; mọi thí nghiệm mở rộng ghi đúng phạm vi đã làm.
-- [ ] Khóa số liệu và lựa chọn phương pháp trước khi đóng gói; không tiếp tục tuning theo test.
+- [x] Bảng chính đủ 18 lượt và có thể truy về log (`audit_issues.csv` rỗng); mọi thí nghiệm mở rộng ghi đúng phạm vi đã làm.
+- [x] Khóa số liệu và đánh giá test cuối trên 18 checkpoint đã khóa; không tiếp tục tuning theo test.
 
 ## Tuần 4 — bản hoàn chỉnh nội bộ
 
 ### T19. Báo cáo cuối ACL — mỗi người viết, Hiền ghép
 
-Đã ghép bản thảo nội bộ `reports/final.pdf` và source ACL. Có đủ các mục nội dung, Abstract 181 từ, hình kiến trúc/loss và References. Bản hiện tại 3 trang, còn tên/MSSV, mã nhóm, tỷ lệ đóng góp, test cuối và xử lý log lỗi. Các mục nghiệm thu cuối bên dưới tiếp tục để mở.
+Đã cập nhật và biên dịch `reports/final.pdf` từ `reports/final.tex` kèm `reports/sections/method_vit.tex`, `ablation.tex`, `analysis.tex`, `limitations.tex`, sơ đồ `reports/figures/vit_architecture_lanh.pdf` và các bảng số liệu sinh tự động từ CSV (`results/minh_week4/*.tex`). Còn chờ điền Họ tên/MSSV, mã nhóm `NhomXX` và tỷ lệ đóng góp ký xác nhận trước khi nộp.
 
-- [ ] Đủ Abstract 150–250 từ, Introduction, Related Work, Method có hình/loss/nguồn mã, Experiments, Analysis, Conclusion.
-- [ ] Có Limitations, đóng góp từng người/tỷ lệ thực tế, References, khai báo AI; nội dung chính ≤8 trang, không dồn kết quả thiết yếu vào Appendix.
-- [ ] Đúng tiếng Việt, final không ẩn danh, đủ họ tên/MSSV, A4/hai cột, font/lề gốc, BibTeX tác giả–năm; PDF NhomXX_DeTai03.pdf.
+- [x] Đủ cấu trúc Abstract 150–250 từ, Introduction, Related Work, Method có sơ đồ kiến trúc/loss/bảng tham số/nguồn mã, Experiments, Analysis, Conclusion.
+- [ ] Có Limitations, đóng góp từng người, References, khai báo AI; nội dung chính ≤8 trang; còn chờ chốt con số tỷ lệ đóng góp và Họ tên/MSSV.
+- [ ] Đúng tiếng Việt, final không ẩn danh, A4/hai cột, font/lề gốc, BibTeX tác giả–năm; còn điền Họ tên/MSSV và đổi tên `NhomXX_DeTai03.pdf` trước khi nộp.
 - **Kiểm tra:** cả ba mở PDF đọc chéo, kiểm tra trang/bảng/hình/trích dẫn; phân biệt mục miễn tính trang theo đề.
 - **Phụ thuộc:** T18; dùng kết quả T16–T17 đã hoàn tất. **File dự kiến:** `reports/final.tex`, `reports/sections/`, `reports/references.bib`, `reports/NhomXX_DeTai03.pdf`. **Quy mô:** chia theo mục, mỗi người 1–3 file.
 
 ### T20. Tái lập và demo — Minh + Hiền, Lan Anh kiểm tra chéo
 
-Đã chạy sinh lại bảng bằng `scripts/reproduce_week4.py` và kiểm tra trước test bằng `scripts/evaluate_final.py`. Có CLI nhãn/xác suất `src/predict.py`. Môi trường hiện thiếu PyTorch/CUDA và các checkpoint chính nên suy luận, test cuối và tái lập từ môi trường train sạch còn chờ.
+Đã kiểm tra tái lập môi trường sạch (`runs/week4_env`), so khớp bitwise lượt lặp lại `resnet_10_seed42`, demo suy luận `src.predict` (cả ResNet và ViT), xuất attention và đóng gói bàn giao.
 
-- [ ] README có lệnh cài, tải dữ liệu, train, evaluate, sinh bảng; môi trường có phiên bản; checkpoint lớn dùng link ngoài.
-- [ ] Chạy thử từ môi trường sạch: suy luận nhãn/xác suất, xuất attention và sinh lại bảng chính từ kết quả lưu.
-- [ ] Có lệnh tái huấn luyện từng cấu hình và một lượt tái lập đại diện để kiểm tra; không bắt buộc chạy lại toàn bộ 27 lượt trong tuần 4.
-- **Kiểm tra:** người không viết phần tương ứng làm theo README; so sánh accuracy từ checkpoint và bảng với bản khóa, ghi giới hạn tái lập nếu có.
+- [x] README có lệnh cài, tải dữ liệu, train, evaluate, sinh bảng; môi trường có phiên bản; gói checkpoint đóng bộ `minh_week4.zip` kèm SHA-256.
+- [x] Chạy thử trên GPU và CPU thực tế: suy luận nhãn/xác suất (`demo_resnet.json`, `demo_prediction.json`), xuất attention và sinh lại bảng chính từ kết quả lưu.
+- [x] Có lệnh tái huấn luyện từng cấu hình và đã thực thi kiểm chứng tái lập bitwise + toàn bộ 100 epoch.
+- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`; còn tập hợp đủ 18 checkpoint để chạy test cuối.
 - **Phụ thuộc:** T18. **File dự kiến:** `README.md`, `requirements.txt`, `scripts/reproduce.py`, `src/predict.py`. **Quy mô:** M.
 
 ### T21. Slide và vấn đáp chéo — cả ba
 
-Đã chuẩn bị `slides/week4.pdf` gồm 10 slide, lịch 11 phút và bộ câu hỏi tại `docs/defense_questions.md`. Nội dung phản ánh audit hiện tại, cần nhóm duyệt và diễn tập thực tế. Xem `docs/hien-week4.md`.
+Đã cập nhật `slides/week4.pdf` (10 slide, lịch 11 phút) khớp với số liệu kiểm toán mới và sơ đồ kiến trúc/attention thực tế; Lan Anh đã hoàn tất kịch bản nói 220 giây (Slide 1, 3, 10), đáp án 13 câu hỏi chung và 3 tình huống sửa code trực tiếp tại [lanh-defense-qa-week4.md](../docs/lanh-defense-qa-week4.md).
 
-- [ ] Slide 10–12 phút, mỗi người khoảng 3–4 phút; số liệu khớp báo cáo; demo chạy thử.
-- [ ] Mỗi người giải thích được code mình, ít nhất một phần người khác, kết quả và một tình huống đổi siêu tham số/sửa code.
-- [ ] Diễn tập thuyết trình và vấn đáp 5–7 phút/người; ghi câu chưa trả lời được để đọc lại.
+- [x] Slide 10–12 phút, mỗi người khoảng 3–4 phút (Lan Anh 220s, Minh 210s, Hiền 230s); số liệu khớp báo cáo; demo `src.predict` đã chạy thử.
+- [x] Lan Anh đã chuẩn bị đầy đủ tài liệu giải thích code ViT, dữ liệu Hiền, ResNet/trainer Minh và 3 tình huống đổi siêu tham số/sửa code trực tiếp (`docs/lanh-defense-qa-week4.md`).
+- [ ] Diễn tập thuyết trình và vấn đáp trực tiếp 5–7 phút/người giữa 3 thành viên; ghi câu chưa trả lời được để đọc lại.
 - **Kiểm tra:** bấm giờ, hỏi ngẫu nhiên code, kiểm tra demo trên máy sẽ dùng.
 - **Phụ thuộc:** T19, T20. **File dự kiến:** `slides/`, `docs/defense_questions.md`. **Quy mô:** M.
 

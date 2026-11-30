@@ -13,10 +13,10 @@
   "test_evaluated": true,
   "sources": {
     "results/team_week2/p0_runs.csv": "963a4b8083a270c50833c891a7fb06a502cccbd383caf8771eab106f760d64d7",
-    "results/week3/ablation_runs.csv": "0ffac3d5b5a6f07de7cb1a9f10f081de12892e7e2b9beab324348068773ed4be",
-    "results/week3/resnet_runs.csv": "f876c765b14e8295b91bab691cc371d672572c364d3d4f85f1150f880c77f595",
+    "results/week3/ablation_runs.csv": "589c81553f64ef54dc13da425861bdbc1299e6fc7be066e98b896e69bf0c562b",
+    "results/week3/resnet_runs.csv": "0bc5e10063253d72c0af2f0b7a6abe085417076ba198380028dd918a732bed45",
     "results/week3/swin_smoke_runs.csv": "6f46e003aa2414e6e02f4378f39489c43b55d5a0cee44a5eb574d23331588696",
-    "results/week3/vit_runs.csv": "b34913dcfb2692decddf438f9c58128213938053085e1d6c6cbdb517b43f3341",
-    "results/week3/swin_runs.csv": "0e6109ae42233f7a8dbd1f37f8f7b6a74f0d1a3fe87ae83cd5945e40d72fb1bb"
+    "results/week3/vit_runs.csv": "d4e4dd387bde02484e8d8e5be9e3073e134ccc7b60e45e404a2ea2369c0681de",
+    "results/week3/swin_runs.csv": "25294c2dbfe8a264be3a172d3d53515202c93b5266dd5483731fcba8a1475109"
   }
 }

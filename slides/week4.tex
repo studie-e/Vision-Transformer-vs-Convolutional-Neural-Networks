@@ -4,70 +4,73 @@
 \setmainfont{Arial}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{amsmath}
 \usepackage{xcolor}
 \definecolor{navy}{HTML}{173752}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5mm}
-\newcommand{\slide}[1]{\clearpage\color{navy}\fontsize{29}{34}\selectfont\textbf{#1}\par\color{black}\fontsize{19}{25}\selectfont}
+\setlength{\parskip}{4.5mm}
+\newcommand{\slide}[1]{\clearpage\color{navy}\fontsize{28}{33}\selectfont\textbf{#1}\par\color{black}\fontsize{18.5}{24}\selectfont}
 \begin{document}
 \color{navy}\fontsize{34}{41}\selectfont\textbf{Vision Transformer và ResNet\\trên CIFAR-10}\par
-\color{black}\fontsize{23}{30}\selectfont
-Ảnh hưởng của lượng dữ liệu huấn luyện
+\color{black}\fontsize{22}{29}\selectfont
+So sánh Data Scaling, Inductive Bias và Ablation Positional Embedding
 
-Lan Anh · Hiền · Minh
+Lan Anh: \underline{\hspace{2.5cm}} \quad Hiền: \underline{\hspace{2.5cm}} \quad Minh: \underline{\hspace{2.5cm}}
 
-Bản đọc chéo nội bộ tuần 4
+Bản hoàn thiện nội bộ Tuần 4 (nhóm tự điền Họ tên/MSSV trước khi nộp)
 
 \slide{Dữ liệu dùng chung giữa hai mô hình}
-45.000 ảnh train · 5.000 validation · 10.000 test giữ riêng
+45.000 ảnh train · 5.000 validation · 10.000 test giữ riêng tới đánh giá cuối
 
 10\% = 4.500 ảnh\quad 50\% = 22.500 ảnh\quad 100\% = 45.000 ảnh
 
-Tập con phân tầng và lồng nhau. ViT và ResNet dùng cùng manifest trong mỗi cặp seed.
+Tập con phân tầng cân bằng lớp và lồng nhau ($10\% \subset 50\% \subset 100\%$).
 
-Ba cặp (split, train)\quad (2026,42), (2027,43), (2028,44).
+ViT và ResNet dùng đúng cùng manifest SHA-256 ở ba cặp (2026,42), (2027,43), (2028,44).
 
-\slide{ViT tự cài có 274.282 tham số}
-Ảnh 32×32 → 64 patch 4×4 → thêm CLS token
+\slide{ViT tự cài (274.282 tham số) và thiết kế Ablation}
+\begin{minipage}{0.56\linewidth}
+\includegraphics[width=\linewidth,height=88mm,keepaspectratio]{../reports/figures/vit_architecture_lanh.png}
+\end{minipage}\hfill
+\begin{minipage}{0.41\linewidth}
+\fontsize{17.5}{23}\selectfont
+Chia lưới $8\times8 = 64$ patch $4\times4$ + 1 token CLS $\rightarrow$ 65 token $\times$ 96 chiều.
 
-Embedding 96 chiều và positional embedding học được.
+4 khối Pre-LN Encoder, 4 head ($d_k=24$), MLP $96\rightarrow144\rightarrow96$ (GELU), dropout 0,1.
 
-Bốn encoder block, bốn attention head, MLP ratio 1,5.
+Ablation (\texttt{use\_pos\_embed=False}): thay $E_{\text{pos}}$ bằng zero buffer, giảm $65\times96=6.240$ tham số (còn 268.042).
+\end{minipage}
 
-CLS → LayerNorm → Linear → logits 10 lớp.
+\slide{ResNet tương đương tham số: 272.474 tham số}
+Stem 3×3 stride 1 → ba stage residual → global average pooling → Linear 10 lớp.
 
-Ablation bỏ positional embedding còn 268.042 tham số.
+Width 16, kênh 16/32/64, ba BasicBlock mỗi stage.
 
-\slide{ResNet có 272.474 tham số}
-Stem 3×3 → ba stage residual → average pooling → Linear.
+Projection shortcut 1×1 khi đổi kích thước. Khởi tạo hoàn toàn từ đầu.
 
-Width 16, kênh 16/32/64, ba basic block mỗi stage.
+Chênh lệch tham số giữa ViT và ResNet chỉ 0,66\% ($\le 10\%$).
 
-Projection shortcut khi đổi shape. Khởi tạo từ đầu.
+\slide{Ngân sách 100 epoch và quy tắc chọn checkpoint}
+Batch size 128, lịch giảm tốc độ học CosineAnnealingLR theo epoch.
 
-Chênh lệch số tham số với ViT khoảng 0,66\%.
-
-\slide{100 epoch và một quy tắc chọn checkpoint}
-Batch 128, cosine annealing theo epoch.
-
-ViT dùng AdamW, LR 0,0003, weight decay 0,05.
+ViT dùng AdamW, LR 0,0003, weight decay 0,05, dropout 0,1.
 
 ResNet dùng SGD, LR 0,05, momentum 0,9, weight decay 0,0005.
 
-Chọn validation accuracy cao nhất; hòa điểm giữ epoch sớm hơn.
+Chọn \texttt{best.pt} theo top-1 validation cao nhất; hòa điểm giữ epoch sớm hơn.
 
-Mỗi tỷ lệ có 3.600 / 17.600 / 35.200 bước cập nhật.
+Số bước cập nhật ở ba mức tỷ lệ: 3.600 / 17.600 / 35.200 bước.
 
-\slide{Accuracy tăng theo lượng dữ liệu}
-\begin{minipage}{0.62\linewidth}
+\slide{Kết quả Validation: Khoảng cách thu hẹp khi tăng dữ liệu}
+\begin{minipage}{0.60\linewidth}
 \includegraphics[width=\linewidth,height=86mm,keepaspectratio]{../results/hien_week4/validation_scaling.png}
 \end{minipage}\hfill
 \begin{minipage}{0.34\linewidth}
 \fontsize{18}{24}\selectfont
 Mỗi điểm là trung bình của ba cặp seed trên 5.000 ảnh validation.
 
-Mỗi cặp dùng chung manifest và số epoch. Thanh sai số biểu diễn SD mẫu.
+Mỗi cặp dùng chung manifest và số epoch. Thanh sai số biểu diễn SD mẫu ($n=3/3/3$).
 \end{minipage}
 
 \slide{Kết quả test sau khi khóa checkpoint}

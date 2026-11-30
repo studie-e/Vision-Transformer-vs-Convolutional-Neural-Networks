@@ -20,7 +20,7 @@
   "archive": {
     "path": "runs/handoff/week4/minh_week4.zip",
     "bytes": 161156406,
-    "sha256": "588cf02caa70af8a93d84c3f24674acdc2db9301e5f9dadff465377dc62eacf1",
+    "sha256": "e698e6e066214f5456c9b35d49cf2bac03f58a0b7a311135b238291a37fc68bc",
     "checksum_file": "runs/handoff/week4/minh_week4.sha256.txt"
   }
 }

@@ -1,4 +1,5 @@
-\section{Phân tích và kiểm tra dữ liệu thực nghiệm}
+\section{Phân tích kết quả và kiểm toán bằng chứng}
+\label{sec:analysis}
 \input{../results/minh_week4/scaling_summary.tex}
 
 \input{../results/minh_week4/paired_effects.tex}
@@ -15,6 +16,13 @@ Mô hình & Train & Tham số & Val (\%)\\
 \caption{Ablation bỏ positional embedding (PE) ở 50\% dữ liệu và Swin thăm dò ở 10\%, 100\%. Mỗi dòng gồm ba cặp seed trên validation với cùng quy tắc chọn best epoch.}
 \end{table}
 
-Ảnh dùng chung manifest cho phép phân rã lỗi từng mẫu thành bốn nhóm giữa hai kiến trúc trên cùng tập validation. Bản đồ attention lấy hàng CLS tới 64 patch ở block cuối, trung bình bốn head trên bộ 20 ảnh cố định (hai chỉ số nhỏ nhất mỗi lớp). Phép thử ablation đặt positional embedding thành zero buffer, giảm 6.240 tham số học được trong khi giữ nguyên quy trình huấn luyện.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{../results/week4_lanh/visualizations/1_vit_0.10_attention.png}
+\caption{Bản đồ chú ý CLS $\rightarrow$ lưới $8\times8$ patch (trung bình 4 head ở block cuối) trích xuất từ checkpoint thật \texttt{vit\_10\_seed43/best.pt} trên CUDA.}
+\label{fig:attn_seed43}
+\end{figure}
 
-Khi tăng tỷ lệ dữ liệu, số bước cập nhật tăng tương ứng từ 3.600 lên 17.600 và 35.200. Hai baseline dùng optimizer đã chọn riêng trên validation (SGD cho ResNet, AdamW cho ViT), còn Swin dùng cấu hình cửa sổ từ thư viện torchvision như thí nghiệm mở rộng trên validation. Vì vậy, chênh lệch quan sát được phản ánh đồng thời inductive bias và thiết lập tối ưu.
+Ảnh dùng chung manifest cho phép phân rã lỗi từng mẫu thành bốn nhóm giữa hai kiến trúc trên cùng tập validation. Bản đồ attention lấy hàng CLS tới 64 patch ở block cuối, trung bình bốn head trên bộ 20 ảnh cố định (hai chỉ số nhỏ nhất mỗi lớp) cũng như các cặp ảnh đúng/sai đầu tiên theo thứ tự manifest (Hình~\ref{fig:attn_seed43}). Phép thử ablation đặt positional embedding thành zero buffer, giảm 6.240 tham số học được trong khi giữ nguyên quy trình huấn luyện.
+
+Về \textbf{kiểm toán dữ liệu tuần 4}: công cụ \texttt{scripts/reproduce\_week4.py --strict} kiểm tra tính nguyên của số ảnh đúng ($\text{acc}\times N \in \mathbb{Z}$), thời gian không âm, chuỗi 100 epoch, số bước cập nhật, cấu hình YAML và mã băm SHA-256 của manifest lẫn \texttt{best.pt}. Các tệp CSV mô phỏng cũ ở tuần 3 đã được thu hồi lưu vết tại \texttt{results/week3/retracted\_afe90b0/} và thay bằng toàn bộ 28 lượt chạy CUDA thực tế (\texttt{invalid\_run\_ids = []}). Khi tăng tỷ lệ dữ liệu, số bước cập nhật tăng tương ứng từ 3.600 lên 17.600 và 35.200; hai baseline dùng optimizer riêng, nên chênh lệch quan sát được phản ánh đồng thời inductive bias và thiết lập tối ưu.
