@@ -14,6 +14,7 @@ def main():
             'reports/final.tex', 'reports/final.pdf', 'reports/milestone.tex', 'reports/references.bib',
             'reports/acl.sty', 'reports/acl_natbib.bst', 'slides/week4.tex', 'slides/week4.pdf',
             'scripts/reproduce_week4.py', 'scripts/evaluate_final.py',
+            'scripts/check_saved_delivery.py', 'tests/test_final_saved_evidence.py',
             'scripts/package_hien_week4.py',
             'scripts/run_lanh_week3.py', 'scripts/run_minh_week3.py', 'src/predict.py', 'tests/test_week4_audit.py',
             'requirements.txt', 'requirements-dev.txt')

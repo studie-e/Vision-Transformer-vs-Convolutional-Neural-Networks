@@ -105,8 +105,26 @@ def check_test(audit_dir=Path('results/hien_week4'), folder=Path('results/final_
     if (len(hashes) != 18 or len(locked) != 18 or len(results) != 18 or
             any({r['run_id']: r['checkpoint_sha256'] for r in rows} != hashes for rows in (locked, results))):
         raise ValueError('Final test results differ from the locked checkpoint list')
+    by_id = {r['run_id']: r for r in registry}
+    expected_identities = {(arch, ratio, seed, split_seed)
+                           for arch in ('resnet', 'vit') for ratio in ('0.10', '0.50', '1.00')
+                           for seed, split_seed in EXPECTED_PAIRS}
+    identities = [(r['architecture'], f"{float(r['ratio']):.2f}",
+                   int(r['train_seed']), int(r['split_seed'])) for r in registry]
+    if set(identities) != expected_identities:
+        raise ValueError('Locked registry has unexpected architecture/ratio/seed combinations')
+    for rows in (locked, results):
+        for r in rows:
+            reference = by_id[r['run_id']]
+            arch = (r['model'].split(':')[0].split('.')[-1] if 'model' in r
+                    else r['architecture'])
+            if ((arch, f"{float(r['ratio']):.2f}", int(r['train_seed']), int(r['split_seed'])) !=
+                    (reference['architecture'], f"{float(reference['ratio']):.2f}",
+                     int(reference['train_seed']), int(reference['split_seed']))):
+                raise ValueError(f"Test identity differs from locked registry: {r['run_id']}")
     for r in results:
         if (r['split'] != 'test' or int(r['total']) != 10000
+                or not 0 <= int(r['correct']) <= 10000
                 or not math.isclose(float(r['accuracy']), int(r['correct']) / 10000, rel_tol=0, abs_tol=1e-12)):
             raise ValueError(f"Invalid test count: {r['run_id']}")
     summary = load_runs(folder / 'summary.csv')

@@ -2,6 +2,8 @@
 
 ## Tuần 4 — tái lập, demo và đánh giá cuối
 
+Đối chiếu Hiền ngày 02/12/2026 đã kiểm tra 28 log validation, 18 kết quả test và 15.000 dự đoán validation ghép cặp từ bằng chứng đã lưu. Chạy `python -X utf8 -m scripts.check_saved_delivery` để kiểm tra lại và xem `results/hien_week4/saved_delivery_review.json`. Lệnh này phù hợp khi chưa giải nén gói checkpoint trên máy kiểm tra; audit từ máy GPU vẫn được giữ nguyên để truy vết phiên thực nghiệm.
+
 [Bàn giao của Minh](docs/minh-week4.md) có lệnh cài môi trường sạch, chạy demo trên ảnh validation, nạp lại checkpoint và đối chiếu số liệu. [Bàn giao tuần 4 của Lan Anh](docs/lanh-week4.md), [tài liệu diễn tập vấn đáp](docs/lanh-defense-qa-week4.md) và [hướng dẫn bàn giao GPU](docs/vit-gpu-week4-minh-handoff.md) ghi rõ phần ViT/ablation và việc thu hồi 9 CSV mô phỏng cũ vào `results/week3/retracted_afe90b0/`. [Quy trình tuần 4](scripts/finish_week4.ps1) thực thi từ các YAML đã khóa. Phân công: Lan Anh phụ trách mô hình, mã và kết quả ViT/ablation; Hiền phụ trách dữ liệu, mã đánh giá, thống kê và kết quả test cuối; Minh phụ trách ResNet, Swin, trainer, kiểm tra tái lập và demo.
 
 Tài liệu đối chiếu và đóng gói của Hiền gồm [báo cáo ACL](reports/final.pdf), [slide PDF](slides/week4.pdf) và [hướng dẫn bàn giao tuần 4](docs/hien-week4.md). Chạy `python -X utf8 -m scripts.reproduce_week4 --strict` để kiểm tra toàn bộ 28 bản ghi validation (18 baseline, 3 ablation, 6 Swin mở rộng, 1 Swin smoke; `invalid_run_ids: []`), `python -X utf8 -m scripts.evaluate_final` để kiểm tra danh sách 18 checkpoint đã khóa trước test, và `python -X utf8 -m scripts.week4_tables` để sinh bảng số LaTeX từ CSV thật.

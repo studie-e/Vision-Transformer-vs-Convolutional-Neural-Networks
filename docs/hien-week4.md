@@ -1,62 +1,57 @@
-# Bàn giao tuần 4 của Hiền
+﻿# Bàn giao tuần 4 của Hiền
 
-## Đối chiếu đầu vào
+## Trạng thái sau đối chiếu main ngày 02/12/2026
 
-Đã nhận trong Git 18 bản ghi baseline, ba ablation và một Swin chạy thử. Máy hiện có hai checkpoint pilot CPU; các checkpoint chính còn nằm trên máy thực nghiệm.
+Đã pull main tới efc1b81 và kiểm tra bằng chứng đã lưu. Chín CSV ViT/ablation mô phỏng cũ đã được thu hồi tại results/week3/retracted_afe90b0 và thay bằng các lượt thực nghiệm do Lan Anh/Minh bàn giao. Audit hiện có 28 lượt validation, gồm 18 baseline, ba ablation, sáu Swin mở rộng và một Swin smoke, với 0 lỗi log.
 
-Phát hiện trong log ViT/ablation tuần 3 có accuracy không tương ứng số ảnh đúng nguyên và một số thời gian âm. Ví dụ `vit_10_seed43_metrics.csv` epoch 1 ghi val_accuracy 0.2647 trên 5.000 ảnh, epoch 100 ghi train_seconds -0.0945237793272844. Cần lấy log/checkpoint gốc để xác minh. Các kiểm thử trước đây chỉ kiểm tra đủ epoch, cực đại và phép tổng hợp nên chưa bắt các lỗi này.
+Đã đối chiếu 18 bản ghi test với danh sách checkpoint khóa trước đánh giá, số ảnh đúng trên 10.000 ảnh và phép tính mean/SD qua ba cặp seed. Các bảng LaTeX sinh lại khớp nội dung báo cáo. Đã kiểm tra 15.000 dòng dự đoán ghép cặp ở 50% dữ liệu qua ba seed, khớp thứ tự chỉ số manifest, nhãn/nhóm lỗi, confusion matrix, số ảnh đúng và hash trong provenance.
 
-Quy tắc nghiệm thu mới kiểm tra count nguyên của accuracy train/val, giá trị hữu hạn, thời gian không âm, epoch, bước cập nhật, best epoch, total time và hash manifest. Các kiểm tra dựa trên định nghĩa metric hiện tại trong trainer.
+Máy thực nghiệm của Minh đã xác minh checkpoint, chạy test, demo và tái lập từ môi trường sạch theo docs/minh-week4.md và results/minh_week4/handoff.json. Máy checkout hiện tại chỉ có checkpoint pilot. Các trường local_main_checkpoints=18 trong audit đã commit mô tả phiên chạy trên máy thực nghiệm. Kết quả rà local được ghi riêng trong results/hien_week4/saved_delivery_review.json, với local_main_checkpoints=0.
 
-## Sản phẩm
+## Kết quả test cuối
 
-- `scripts/reproduce_week4.py` sinh lại `results/hien_week4/`, gồm per_seed, summary, audit_issues, checkpoint_registry, audit.json và data scaling.
-- Summary giữ cả thống kê đã báo cáo và thống kê của các log qua kiểm tra. Đây là validation. Trạng thái nhất quán log còn cần kiểm tra checkpoint/config gốc để nghiệm thu độc lập.
-- Báo cáo ACL tại `reports/final.tex`, phần Analysis và Limitations trong `reports/sections/`. Bản thảo ghi rõ tình trạng dữ liệu, Swin một epoch và test còn chờ. Tên/MSSV để trống theo yêu cầu trước.
-- Slide tại `slides/week4.tex`, trình bày 11 phút với lịch và ghi chú bên dưới.
-- PDF báo cáo 3 trang, Abstract 181 từ; PDF slide 10 trang. Đã biên dịch và render để kiểm tra bố cục. Source TeX đi kèm để nhóm chỉnh sửa.
-- `scripts/evaluate_final.py` kiểm tra danh sách checkpoint trước khi chạy test với cờ `--execute`. `src/predict.py` xuất nhãn và xác suất từ ảnh 32×32 theo đúng transform của checkpoint.
+| Train | ResNet mean ± SD | ViT mean ± SD |
+|---|---:|---:|
+| 10% | 74,56 ± 0,46% | 51,44 ± 0,25% |
+| 50% | 87,68 ± 0,04% | 67,07 ± 0,10% |
+| 100% | 91,72 ± 0,05% | 74,97 ± 0,58% |
 
-## Lệnh thực hiện
+SD mẫu dùng ddof=1 trên ba cặp seed. Tập test có 10.000 ảnh cho mỗi lượt. Các thí nghiệm ablation và Swin được đánh giá trên validation. Kết quả ablation mới ghi hiệu bỏ PE trừ baseline là -4,66; -6,28; -5,76 điểm %, trung bình -5,57 (SD 0,83). Cần diễn giải cùng việc giảm 6.240 tham số và phạm vi CIFAR-10.
 
-Trong môi trường đã cài requirements:
+## Sản phẩm đã có
 
-```powershell
-python -X utf8 -m scripts.reproduce_week4
-python -X utf8 -m scripts.evaluate_final
+- reports/final.pdf gồm 5 trang A4, ACL final, hai cột. Abstract sau chèn số liệu gồm 207 từ. Source tại reports/final.tex và reports/sections.
+- slides/week4.pdf gồm 10 slide. Kịch bản tổng 11 phút, Lan Anh 220 giây, Minh 210 giây, Hiền 230 giây. Việc bấm giờ diễn tập chờ cả nhóm thực hiện.
+- results/final_test giữ runs.csv, summary.csv và selected_registry.csv. results/hien_week4 giữ audit, bảng từng seed, thống kê và registry. results/minh_week4/paired giữ attention đa lớp, ghép lỗi, confusion matrix và provenance.
+- scripts/check_saved_delivery.py kiểm tra bằng chứng đã commit mà không yêu cầu PyTorch hoặc checkpoint. scripts/week4_tables.py kiểm tra khóa test và sinh bảng báo cáo.
+- src/predict.py xuất nhãn và xác suất ảnh đơn. Demo đã có từ máy Lan Anh và Minh trong results/week4_lanh và results/minh_week4.
+- Gói nội bộ results/hien_week4/hien_week4_internal.zip có source, bảng/hình, PDF và checksum. Gói trọng số do Minh đóng tại runs/handoff/week4/minh_week4.zip, SHA-256 e698e6e066214f5456c9b35d49cf2bac03f58a0b7a311135b238291a37fc68bc.
+
+## Các lệnh kiểm tra và tái lập
+
+Chạy từ gốc repo trong môi trường đã cài requirements-dev.txt.
+
+~~~powershell
+python -X utf8 -m scripts.check_saved_delivery
+python -X utf8 -m scripts.week4_tables --check-test
+python -X utf8 -m scripts.week4_tables
 python -X utf8 -m scripts.package_hien_week4
-# Sau khi đã xử lý lỗi dữ liệu, khóa danh sách và có đủ checkpoint/config:
-python -X utf8 -m scripts.evaluate_final --execute --device cuda
-python -X utf8 -m src.predict --image path/to/image32.png --checkpoint path/to/best.pt --device cuda
-```
+~~~
 
-Không gộp trực tiếp summary có protocol/source khác nhau. Khi nhận run gốc, đối chiếu cấu hình nhóm theo model, tỷ lệ và cặp seed, xác nhận số tham số, môi trường và source. Giữ run lỗi để truy vết. Sau khi thay bằng bằng chứng đúng, chạy lại script để cập nhật trạng thái.
+Khi đã giải nén gói trọng số và xác minh SHA-256, dùng các bước trong docs/minh-week4.md để kiểm tra checkpoint và tái lập demo. Test cuối đã có kết quả đã khóa, scripts.week4_tables --check-test đối chiếu các kết quả này với registry.
 
-Môi trường kiểm tra tuần 4 hiện chỉ có Python runtime tài liệu. Đã cài thư viện audit/vẽ/pytest vào tmp của repo để sinh lại bảng. PyTorch/CUDA và checkpoint chính còn thiếu nên chưa chạy demo suy luận, test cuối hoặc kiểm tra tái lập toàn bộ từ môi trường train sạch.
+Kiểm tra ngày 02/12 dùng Python runtime tài liệu và thư viện audit/vẽ trong tmp/week4_deps. Chín kiểm thử gồm kiểm tra accuracy/time/SD, khóa danh tính test và sản phẩm bàn giao đã đạt. Kiểm thử đầy đủ liên quan PyTorch/CUDA cần môi trường train, chưa chạy lại trên máy này.
 
-Ba kiểm thử mới cho accuracy đếm ảnh, thời gian và SD đều đạt. Đã chạy kiểm tra trước test, xác nhận cả 18 run còn thiếu checkpoint/config local và sáu log ViT cần xử lý. Đã sửa nhánh collect của `scripts/run_lanh_week3.py` để báo thiếu checkpoint thay vì in “Verified” chỉ sau khi đọc CSV. Gói `results/hien_week4/hien_week4_internal.zip` có report, slide, bảng kiểm tra và source tái lập kèm SHA-256; chưa gồm các trọng số thực nghiệm.
+## Nội dung trình bày của Hiền
 
-## Lịch trình slide 11 phút
+Slide 2 (70 giây) giải thích mẫu số 45.000 ảnh, tập con lồng nhau, split seed và train seed. Slide 6 (60 giây) trình bày data scaling validation, ba seed và SD. Slide 7 (60 giây) trình bày test sau khóa checkpoint, khoảng cách hai mô hình và giới hạn recipe. Slide 8 (40 giây) giải thích CLS → patch block cuối, trung bình head và bốn nhóm lỗi trên cùng ảnh.
 
-| Slide | Nội dung | Người | Giây |
-|---|---|---|---:|
-| 1 | Bài toán | Lan Anh | 40 |
-| 2 | Dữ liệu/split/seed | Hiền | 70 |
-| 3 | ViT và ablation | Lan Anh | 90 |
-| 4 | ResNet/tham số | Minh | 90 |
-| 5 | Recipe/checkpoint | Minh | 60 |
-| 6 | Bảng và data scaling | Hiền | 60 |
-| 7 | Kiểm tra tính hợp lệ | Hiền | 60 |
-| 8 | Attention | Hiền | 40 |
-| 9 | Tái lập/test/demo | Minh | 60 |
-| 10 | Giới hạn/phần còn lại | Lan Anh | 90 |
+Tài liệu vấn đáp chung ở docs/defense_questions.md, phần giải thích kiến trúc và các tình huống code của Lan Anh ở docs/lanh-defense-qa-week4.md.
 
-Tổng Lan Anh 220 giây, Minh 210 giây, Hiền 230 giây. Chưa xác nhận diễn tập thực tế.
+## Việc cần nhóm hoàn tất trước khi nộp
 
-## Các bước còn chờ
-
-1. Lan Anh đối chiếu lại sáu ViT và ba ablation với checkpoint/log gốc, giải thích các lỗi accuracy/time và bàn giao dữ liệu sửa đúng.
-2. Minh chuyển gói checkpoint/config cho 18 baseline và ablation, kèm checksum và phiên bản môi trường. Swin 100 epoch chờ kết quả nếu nhóm tiếp tục phần mở rộng.
-3. Chạy ghép lỗi/attention đa lớp bằng công cụ tuần 3, rồi test cuối sau khi nhóm khóa lựa chọn. Cập nhật report và slide từ kết quả đã kiểm tra.
-4. Điền họ tên/MSSV, mã nhóm, link checkpoint/log và tỷ lệ đóng góp do cả nhóm xác nhận. Khi có mã nhóm đổi tên PDF theo NhomXX_DeTai03.pdf.
-5. Đọc chéo, diễn tập 10–12 phút và vấn đáp. Ghi biên bản tái lập khi thực sự chạy từ môi trường sạch.
+1. Điền họ tên đầy đủ, MSSV và mã nhóm. Tên/MSSV đang để trống theo yêu cầu trước đó.
+2. Xác nhận tỷ lệ đóng góp thực tế, nội dung khai báo AI và bản báo cáo cuối sau đọc chéo.
+3. Cung cấp link checkpoint/log mà người chấm truy cập được, kiểm tra tải file theo checksum.
+4. Diễn tập 10–12 phút và vấn đáp trực tiếp, ghi câu cần sửa sau buổi tập.
+5. Đổi tên báo cáo theo NhomXX_DeTai03.pdf khi đã có mã nhóm, lưu bản nộp và xác nhận nộp theo hạn môn.

@@ -224,7 +224,7 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 - [x] README có lệnh cài, tải dữ liệu, train, evaluate, sinh bảng; môi trường có phiên bản; gói checkpoint đóng bộ `minh_week4.zip` kèm SHA-256.
 - [x] Chạy thử trên GPU và CPU thực tế: suy luận nhãn/xác suất (`demo_resnet.json`, `demo_prediction.json`), xuất attention và sinh lại bảng chính từ kết quả lưu.
 - [x] Có lệnh tái huấn luyện từng cấu hình và đã thực thi kiểm chứng tái lập bitwise + toàn bộ 100 epoch.
-- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`; còn tập hợp đủ 18 checkpoint để chạy test cuối.
+- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`. Máy thực nghiệm đã đánh giá đủ 18 checkpoint trên test. Hiền đối chiếu bản ghi test/registry và 15.000 dự đoán validation ghép cặp ngày 02/12/2026 qua `scripts.check_saved_delivery`.
 - **Phụ thuộc:** T18. **File dự kiến:** `README.md`, `requirements.txt`, `scripts/reproduce.py`, `src/predict.py`. **Quy mô:** M.
 
 ### T21. Slide và vấn đáp chéo — cả ba

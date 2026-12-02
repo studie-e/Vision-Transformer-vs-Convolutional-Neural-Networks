@@ -1,0 +1,38 @@
+{
+  "reviewed_date": "2026-12-02",
+  "validation_records": 28,
+  "validation_issues": 0,
+  "validation_groups": 9,
+  "test_groups": 6,
+  "test_records": 18,
+  "paired_images_checked": 15000,
+  "paired_counts": {
+    "d50_s42": {
+      "both_correct": 3173,
+      "vit_only_wrong": 1247,
+      "resnet_only_wrong": 210,
+      "both_wrong": 370
+    },
+    "d50_s43": {
+      "both_correct": 3244,
+      "vit_only_wrong": 1170,
+      "both_wrong": 398,
+      "resnet_only_wrong": 188
+    },
+    "d50_s44": {
+      "both_correct": 3206,
+      "vit_only_wrong": 1208,
+      "resnet_only_wrong": 208,
+      "both_wrong": 378
+    }
+  },
+  "generated_tables_match": true,
+  "local_main_checkpoints": 0,
+  "evidence_origin": "committed logs, test registry, predictions and producer verification",
+  "test_inference_repeated": false,
+  "source_sha256": {
+    "results/final_test/runs.csv": "6e7c6f8b9cba5962455f0eb4d68bd6ab41c55fcae9bcf97656a705df95a4357c",
+    "results/final_test/selected_registry.csv": "3d24ab713b82d9515d0c29e4d85de42f7ee615d78c056914c43b2398997b719c",
+    "results/hien_week4/per_seed.csv": "e2d43ce3dab3a85ceea57bce530d25185a445d02b17e0f0b1c6b422410fcdc7e"
+  }
+}
