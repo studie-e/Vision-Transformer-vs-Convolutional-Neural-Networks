@@ -37,6 +37,19 @@ python -X utf8 -m scripts.plot_minh_week2
 
 Nếu chưa có CIFAR-10 bản Python, chuẩn bị theo hướng dẫn dữ liệu của Hiền trước khi verify. Thêm `--resume` để tiếp tục một giai đoạn dở. `locked_protocol.json` bảo vệ recipe đã khóa; kết quả tuần 2 chỉ dùng validation, chưa mở test. CSV tuning và các lượt chính được tách tại `results/week2/`; checkpoint/log nằm trong `runs/week2/`.
 
+## Tải checkpoint
+
+Cài Git LFS, rồi chạy `git lfs pull` từ thư mục repo để tải checkpoint về đúng đường dẫn dưới `runs/`. Mỗi lượt có `best.pt` để đánh giá hoặc suy luận và `last.pt` để tiếp tục huấn luyện.
+
+| Lượt chạy | Thư mục |
+|---|---|
+| ResNet seed 42 | `runs/week2/resnet_d{10,50,100}_s42/` |
+| ViT seed 42 | `runs/week2_vit_{10,50,100}_seed42/` |
+| Seed bổ sung, ablation và Swin | `runs/week3/` |
+| Pilot, tuning và tái lập | `runs/minh_week1_*/`, `runs/week2/tuning/`, `runs/week4_repeat/` |
+
+[Danh sách checkpoint tuần 4 và SHA-256](results/hien_week4/checkpoint_registry.csv).
+
 ## Môi trường
 
 Đã kiểm tra trên Windows, Python 3.13.7, GPU hỗ trợ CUDA, PyTorch 2.11.0+cu128. Cài mới trong PowerShell từ thư mục repo:
