@@ -27,7 +27,7 @@
     }
   },
   "generated_tables_match": true,
-  "local_main_checkpoints": 0,
+  "local_main_checkpoints": 18,
   "evidence_origin": "committed logs, test registry, predictions and producer verification",
   "test_inference_repeated": false,
   "source_sha256": {

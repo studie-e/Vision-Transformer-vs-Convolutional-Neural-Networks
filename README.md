@@ -2,9 +2,9 @@
 
 ## Tuần 4 — tái lập, demo và đánh giá cuối
 
-Đối chiếu Hiền ngày 02/12/2026 đã kiểm tra 28 log validation, 18 kết quả test và 15.000 dự đoán validation ghép cặp từ bằng chứng đã lưu. Chạy `python -X utf8 -m scripts.check_saved_delivery` để kiểm tra lại và xem `results/hien_week4/saved_delivery_review.json`. Lệnh này phù hợp khi chưa giải nén gói checkpoint trên máy kiểm tra; audit từ máy GPU vẫn được giữ nguyên để truy vết phiên thực nghiệm.
+Đối chiếu Hiền ngày 02/12/2026 đã kiểm tra 28 log validation, 18 kết quả test và 15.000 dự đoán validation ghép cặp từ bằng chứng đã lưu. Chạy `python -X utf8 -m scripts.check_saved_delivery` để kiểm tra lại và xem `results/hien_week4/saved_delivery_review.json`. Toàn bộ 36 thư mục run đã có sẵn `best.pt`, `last.pt` (qua Git LFS) cùng `config.yaml`, `metadata.json`, `metrics.csv` và log TensorBoard trong repo để đối chiếu checksum trực tiếp sau `git lfs pull`.
 
-[Bàn giao của Minh](docs/minh-week4.md) có lệnh cài môi trường sạch, chạy demo trên ảnh validation, nạp lại checkpoint và đối chiếu số liệu. [Bàn giao tuần 4 của Lan Anh](docs/lanh-week4.md), [tài liệu diễn tập vấn đáp](docs/lanh-defense-qa-week4.md) và [hướng dẫn bàn giao GPU](docs/vit-gpu-week4-minh-handoff.md) ghi rõ phần ViT/ablation và việc thu hồi 9 CSV mô phỏng cũ vào `results/week3/retracted_afe90b0/`. [Quy trình tuần 4](scripts/finish_week4.ps1) thực thi từ các YAML đã khóa. Phân công: Lan Anh phụ trách mô hình, mã và kết quả ViT/ablation; Hiền phụ trách dữ liệu, mã đánh giá, thống kê và kết quả test cuối; Minh phụ trách ResNet, Swin, trainer, kiểm tra tái lập và demo.
+[Bàn giao của Minh](docs/minh-week4.md) và [tài liệu vấn đáp của Minh](docs/minh-defense-qa-week4.md) có lệnh cài môi trường sạch, kiểm tra checksum, chạy demo trên ảnh validation, nạp lại checkpoint và giải thích mã nguồn. [Bàn giao tuần 4 của Lan Anh](docs/lanh-week4.md), [tài liệu diễn tập vấn đáp](docs/lanh-defense-qa-week4.md) và [hướng dẫn bàn giao GPU](docs/vit-gpu-week4-minh-handoff.md) ghi rõ phần ViT/ablation và việc thu hồi 9 CSV mô phỏng cũ vào `results/week3/retracted_afe90b0/`. [Quy trình tuần 4](scripts/finish_week4.ps1) thực thi từ các YAML đã khóa. Phân công: Lan Anh phụ trách mô hình, mã và kết quả ViT/ablation; Hiền phụ trách dữ liệu, mã đánh giá, thống kê và kết quả test cuối; Minh phụ trách ResNet, Swin, trainer, kiểm tra tái lập và demo.
 
 Tài liệu đối chiếu và đóng gói của Hiền gồm [báo cáo ACL](reports/final.pdf), [slide PDF](slides/week4.pdf) và [hướng dẫn bàn giao tuần 4](docs/hien-week4.md). Chạy `python -X utf8 -m scripts.reproduce_week4 --strict` để kiểm tra toàn bộ 28 bản ghi validation (18 baseline, 3 ablation, 6 Swin mở rộng, 1 Swin smoke; `invalid_run_ids: []`), `python -X utf8 -m scripts.evaluate_final` để kiểm tra danh sách 18 checkpoint đã khóa trước test, và `python -X utf8 -m scripts.week4_tables` để sinh bảng số LaTeX từ CSV thật.
 
@@ -37,9 +37,9 @@ python -X utf8 -m scripts.plot_minh_week2
 
 Nếu chưa có CIFAR-10 bản Python, chuẩn bị theo hướng dẫn dữ liệu của Hiền trước khi verify. Thêm `--resume` để tiếp tục một giai đoạn dở. `locked_protocol.json` bảo vệ recipe đã khóa; kết quả tuần 2 chỉ dùng validation, chưa mở test. CSV tuning và các lượt chính được tách tại `results/week2/`; checkpoint/log nằm trong `runs/week2/`.
 
-## Tải checkpoint
+## Tải checkpoint và log từng lượt chạy
 
-Cài Git LFS, rồi chạy `git lfs pull` từ thư mục repo để tải checkpoint về đúng đường dẫn dưới `runs/`. Mỗi lượt có `best.pt` để đánh giá hoặc suy luận và `last.pt` để tiếp tục huấn luyện.
+Cài Git LFS, rồi chạy `git lfs pull` từ thư mục repo để tải toàn bộ `best.pt` và `last.pt` về đúng đường dẫn dưới `runs/` (cùng `config.yaml`, `metadata.json`, `metrics.csv` và `tensorboard/` đã lưu trong Git). Mỗi lượt có `best.pt` để đánh giá hoặc suy luận và `last.pt` để tiếp tục huấn luyện. Kiểm tra toàn bộ mã băm SHA-256 và danh sách khóa bằng `python -X utf8 -m scripts.reproduce_week4 --strict` và `python -X utf8 -m scripts.evaluate_final`.
 
 | Lượt chạy | Thư mục |
 |---|---|
@@ -85,7 +85,7 @@ Pilot tải CIFAR-10 dạng ảnh từ kho fastai, dùng riêng 4.500 ảnh trai
 
 Checkpoint chứa model, optimizer, scheduler, epoch, bước cập nhật, RNG Python/NumPy/PyTorch/CUDA và generator của DataLoader. Resume ở ranh giới epoch; phiên bản đầu yêu cầu `num_workers=0`. Không cam kết tái lập bitwise giữa các máy/phiên bản khác nhau. Chỉ tải checkpoint tin cậy; mã dùng `weights_only=True`.
 
-`data/`, `runs/`, trọng số và dữ liệu lớn được loại khỏi Git. Sao lưu cả thư mục run ra nơi nhóm dùng chung trước khi bàn giao. Theo xác nhận mới của Minh, giảng viên **không yêu cầu gửi lời mời GitHub**; phần quyền chia sẻ log được xác nhận riêng theo yêu cầu môn.
+`data/` cùng các thư mục môi trường tạm hoặc gói nén lớn dưới `runs/` được loại khỏi `.gitignore`, trong khi 36 thư mục run đã xác minh (trọng số `.pt` qua Git LFS kèm `config.yaml`, `metadata.json`, `metrics.csv`, `tensorboard/`) được lưu trực tiếp trong repo để người chấm tải và đối chiếu checksum. Theo xác nhận mới của Minh, giảng viên **không yêu cầu gửi lời mời GitHub**; phần quyền chia sẻ log được xác nhận riêng theo yêu cầu môn.
 
 ## Tích hợp ViT và dữ liệu chính
 

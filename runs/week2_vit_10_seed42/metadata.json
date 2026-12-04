@@ -1,0 +1,46 @@
+{
+  "python": "3.13.7",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "commit": "4616c68f215fe3b95e12e0369aafd64f39425405",
+  "git_status": "",
+  "source_sha256": "49ef4acab00bac7129bc7c224b5baecc4a51786c1ae974befbd1ed5963d086e1",
+  "created_utc": "2026-11-14T12:25:36.811959+00:00",
+  "parameters": 274282,
+  "device": "cuda",
+  "config": {
+    "seed": 42,
+    "model": {
+      "factory": "src.models.vit:build_model",
+      "kwargs": {
+        "image_size": 32,
+        "patch_size": 4,
+        "embed_dim": 96,
+        "depth": 4,
+        "num_heads": 4,
+        "mlp_ratio": 1.5,
+        "num_classes": 10,
+        "dropout": 0.1,
+        "use_pos_embed": true
+      }
+    },
+    "data": {
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2026,
+      "ratio": "0.10",
+      "batch_size": 128,
+      "splits_dir": "results/splits"
+    },
+    "training": {
+      "epochs": 100,
+      "optimizer": "adamw",
+      "lr": 0.0003,
+      "weight_decay": 0.05
+    }
+  },
+  "manifest_sha256": "d888fd1e3a2c0e121b60b55337dbecf68cef9d65dfc6fc372e2ca2a81d916e19"
+}

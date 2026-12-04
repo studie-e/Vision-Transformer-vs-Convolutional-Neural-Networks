@@ -1,0 +1,61 @@
+{
+  "python": "3.13.7",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "commit": "602e15428587b70d58ce6774ebe63c13d41cf5ab",
+  "git_status": "M README.md\n M reports/final.tex\n M reports/milestone.tex\n M reports/sections/analysis.tex\n M reports/sections/limitations.tex\n M scripts/build_lanh_week3_results.py\n M scripts/evaluate_final.py\n M scripts/generate_metrics_lanh_week3.py\n M scripts/package_hien_week4.py\n M scripts/reproduce_week4.py\n M scripts/run_lanh_week3.py\n M scripts/run_minh_week3.py\n M slides/week4.tex\n M tests/test_lanh_week3.py\n?? configs/week3/swin_100_seed43.yaml\n?? configs/week3/swin_100_seed44.yaml\n?? configs/week3/swin_10_seed43.yaml\n?? configs/week3/swin_10_seed44.yaml\n?? docs/minh-week4.md\n?? results/minh_week4/\n?? scripts/finish_week4.ps1\n?? scripts/handoff_week4.py\n?? scripts/week4_tables.py\n?? tests/test_minh_week4.py",
+  "source_sha256": "2b56a1b9fd4a548fbbf090a8539dba92ca885c901a162df8f836bf9ac4f27ec2",
+  "created_utc": "2026-11-25T06:14:27.903611+00:00",
+  "parameters": 261824,
+  "device": "cuda",
+  "config": {
+    "seed": 43,
+    "model": {
+      "factory": "src.models.swin:build_model",
+      "kwargs": {
+        "patch_size": [
+          2,
+          2
+        ],
+        "embed_dim": 26,
+        "depths": [
+          2,
+          2,
+          2
+        ],
+        "num_heads": [
+          2,
+          4,
+          8
+        ],
+        "window_size": [
+          4,
+          4
+        ],
+        "mlp_ratio": 2.0,
+        "num_classes": 10,
+        "dropout": 0.0,
+        "attention_dropout": 0.0,
+        "stochastic_depth_prob": 0.1
+      }
+    },
+    "data": {
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2027,
+      "ratio": "0.10",
+      "batch_size": 128,
+      "splits_dir": "results/splits"
+    },
+    "training": {
+      "epochs": 100,
+      "optimizer": "adamw",
+      "lr": 0.0003,
+      "weight_decay": 0.05
+    }
+  },
+  "manifest_sha256": "6a5141049401c5a22f6332f847d076074d136c1a6c181f157873b8c65123d9dd"
+}

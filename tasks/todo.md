@@ -221,10 +221,10 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 
 Đã kiểm tra tái lập môi trường sạch (`runs/week4_env`), so khớp bitwise lượt lặp lại `resnet_10_seed42`, demo suy luận `src.predict` (cả ResNet và ViT), xuất attention và đóng gói bàn giao.
 
-- [x] README có lệnh cài, tải dữ liệu, train, evaluate, sinh bảng; môi trường có phiên bản; gói checkpoint đóng bộ `minh_week4.zip` kèm SHA-256.
+- [x] README có lệnh cài, tải dữ liệu, `git lfs pull` tải checkpoint kèm log/config/metadata từng run, train, evaluate, sinh bảng; môi trường có phiên bản; gói sao lưu cục bộ `minh_week4.zip` kèm SHA-256.
 - [x] Chạy thử trên GPU và CPU thực tế: suy luận nhãn/xác suất (`demo_resnet.json`, `demo_prediction.json`), xuất attention và sinh lại bảng chính từ kết quả lưu.
 - [x] Có lệnh tái huấn luyện từng cấu hình và đã thực thi kiểm chứng tái lập bitwise + toàn bộ 100 epoch.
-- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`. Máy thực nghiệm đã đánh giá đủ 18 checkpoint trên test. Hiền đối chiếu bản ghi test/registry và 15.000 dự đoán validation ghép cặp ngày 02/12/2026 qua `scripts.check_saved_delivery`.
+- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`. Máy thực nghiệm đã đánh giá đủ 18 checkpoint trên test, công bố trọng số qua Git LFS kèm config/metadata/log để kiểm tra checksum trực tiếp. Hiền đối chiếu bản ghi test/registry và 15.000 dự đoán validation ghép cặp qua `scripts.check_saved_delivery`.
 - **Phụ thuộc:** T18. **File dự kiến:** `README.md`, `requirements.txt`, `scripts/reproduce.py`, `src/predict.py`. **Quy mô:** M.
 
 ### T21. Slide và vấn đáp chéo — cả ba
@@ -232,7 +232,7 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 Đã cập nhật `slides/week4.pdf` (10 slide, lịch 11 phút) khớp với số liệu kiểm toán mới và sơ đồ kiến trúc/attention thực tế; Lan Anh đã hoàn tất kịch bản nói 220 giây (Slide 1, 3, 10), đáp án 13 câu hỏi chung và 3 tình huống sửa code trực tiếp tại [lanh-defense-qa-week4.md](../docs/lanh-defense-qa-week4.md).
 
 - [x] Slide 10–12 phút, mỗi người khoảng 3–4 phút (Lan Anh 220s, Minh 210s, Hiền 230s); số liệu khớp báo cáo; demo `src.predict` đã chạy thử.
-- [x] Lan Anh đã chuẩn bị đầy đủ tài liệu giải thích code ViT, dữ liệu Hiền, ResNet/trainer Minh và 3 tình huống đổi siêu tham số/sửa code trực tiếp (`docs/lanh-defense-qa-week4.md`).
+- [x] Lan Anh và Minh đã chuẩn bị đầy đủ kịch bản nói, đáp án 13 câu hỏi vấn đáp chung và tình huống đổi siêu tham số/sửa code trực tiếp (`docs/lanh-defense-qa-week4.md`, `docs/minh-defense-qa-week4.md`).
 - [ ] Diễn tập thuyết trình và vấn đáp trực tiếp 5–7 phút/người giữa 3 thành viên; ghi câu chưa trả lời được để đọc lại.
 - **Kiểm tra:** bấm giờ, hỏi ngẫu nhiên code, kiểm tra demo trên máy sẽ dùng.
 - **Phụ thuộc:** T19, T20. **File dự kiến:** `slides/`, `docs/defense_questions.md`. **Quy mô:** M.

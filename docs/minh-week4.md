@@ -18,13 +18,17 @@ Nguồn kiến trúc và khai báo dùng AI nằm trong `reports/final.tex`, `re
 
 ## Tái lập từ môi trường sạch và chạy demo
 
-Chạy từ gốc repo trên Windows với Python 3.13, dữ liệu CIFAR-10 tại `data/` và ba manifest tại `results/splits/`. Nếu kiểm tra trên máy khác, giải nén gói `runs/handoff/week4/minh_week4.zip` tại gốc repo (đối chiếu SHA-256 trong `runs/handoff/week4/minh_week4.sha256.txt` và `results/minh_week4/handoff.json`) để khôi phục đúng cây thư mục `runs/`.
+Chạy từ gốc repo trên Windows với Python 3.13, dữ liệu CIFAR-10 tại `data/` và ba manifest tại `results/splits/`. Trọng số `best.pt`, `last.pt` (qua Git LFS) cùng `config.yaml`, `metadata.json`, `metrics.csv` và log TensorBoard của toàn bộ 36 thư mục run đã được công bố trực tiếp dưới `runs/`; chỉ cần chạy `git lfs pull` sau khi clone rồi kiểm tra checksum bằng các lệnh dưới đây (ngoài ra bản sao lưu cục bộ `runs/handoff/week4/minh_week4.zip` kèm `runs/handoff/week4/minh_week4.sha256.txt` vẫn được lưu đối chiếu trong `results/minh_week4/handoff.json`).
 
 ```powershell
+git lfs pull
 python -m venv runs/week4_env
 runs/week4_env/Scripts/python -m pip install -r requirements-dev.txt
 runs/week4_env/Scripts/python -m pip check
 runs/week4_env/Scripts/python -X utf8 -m src.data --verify --verify-labels
+runs/week4_env/Scripts/python -X utf8 -m scripts.reproduce_week4 --strict
+runs/week4_env/Scripts/python -X utf8 -m scripts.evaluate_final
+runs/week4_env/Scripts/python -X utf8 -m scripts.check_saved_delivery
 runs/week4_env/Scripts/python -X utf8 -m src.predict --image results/minh_week4/demo_input.png --checkpoint runs/week2/resnet_d100_s42/best.pt --out results/minh_week4/demo_resnet.json --device cpu
 ```
 
@@ -53,7 +57,7 @@ Khi MiKTeX `lualatex` trên máy thiếu gói `lua-uni-data`, script tự độn
 
 - **90 giây — Slide ResNet:** Đi theo một ảnh 32×32 qua stem 3×3 và ba stage 16/32/64. Giải thích nhánh tắt giữ đường truyền gradient, projection 1×1 đổi kênh và kích thước để cộng được hai tensor. Đối chiếu 272.474 tham số của ResNet với 274.282 của ViT (lệch 0,66%).
 - **60 giây — Slide huấn luyện & checkpoint:** Giải thích CrossEntropyLoss nhận logits thô, SGD + cosine annealing cho ResNet, kiểm tra `manifest_sha256` khi resume, tách vai trò `best.pt` (suy luận/đánh giá) và `last.pt` (khôi phục optimizer, scheduler, RNG).
-- **60 giây — Slide tái lập & demo:** Trình bày ảnh validation cố định chỉ số 23171, đầu ra xác suất 10 lớp và SHA-256 của `src.predict`, kết quả tái lập bitwise ResNet 10% seed 42; nếu hội đồng hỏi về Swin, giải thích patch 2×2, patch merging qua lưới 16×16 → 8×8 → 4×4 và cửa sổ dịch chuyển 4×4 trong phạm vi mở rộng trên validation.
+- **60 giây — Slide tái lập & demo:** Trình bày ảnh validation cố định chỉ số 23171, đầu ra xác suất 10 lớp và SHA-256 của `src.predict`, kết quả tái lập bitwise ResNet 10% seed 42; nếu hội đồng hỏi về Swin, giải thích patch 2×2, patch merging qua lưới 16×16 → 8×8 → 4×4 và cửa sổ dịch chuyển 4×4 trong phạm vi mở rộng trên validation. Toàn bộ kịch bản nói chi tiết, đáp án 13 câu hỏi vấn đáp và 4 tình huống sửa code trực tiếp nằm tại [`docs/minh-defense-qa-week4.md`](minh-defense-qa-week4.md).
 
 ## Các mục còn cần cả nhóm xác nhận trước khi nộp
 

@@ -3,6 +3,7 @@
 
 import json
 import statistics
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -182,3 +183,22 @@ def test_preflight_blocks_incomplete_registry():
     )])
     assert any('18 locked' in e for e in errors)
     assert any('vit_10_seed43' in e for e in errors)
+
+
+def test_git_lfs_run_directories_include_configs_metadata_and_logs():
+    if not Path('.git').exists():
+        pytest.skip('Requires Git working tree')
+    tracked = set(
+        subprocess.check_output(['git', 'ls-files', 'runs/'], text=True, encoding='utf-8')
+        .splitlines()
+    )
+    run_dirs = sorted({str(Path(p).parent.as_posix()) for p in tracked if p.endswith('.pt')})
+    assert len(run_dirs) >= 36
+    for run_dir in run_dirs:
+        for required in ('best.pt', 'last.pt', 'config.yaml', 'metadata.json', 'metrics.csv'):
+            assert f'{run_dir}/{required}' in tracked, f'Untracked {run_dir}/{required}'
+        assert any(
+            p.startswith(f'{run_dir}/tensorboard/events.out.tfevents.') for p in tracked
+        ), f'Untracked TensorBoard log in {run_dir}'
+        assert f'{run_dir}/predictions_val.json' not in tracked
+

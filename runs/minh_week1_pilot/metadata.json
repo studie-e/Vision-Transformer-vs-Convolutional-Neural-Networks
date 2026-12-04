@@ -1,0 +1,41 @@
+{
+  "python": "3.13.7",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "commit": "f9a17bef7ee8d4c244f8773287c0a59665d00f02",
+  "git_status": "D \"~$ t\\303\\240i b\\303\\240i t\\341\\272\\255p l\\341\\273\\233n m\\303\\264n H\\341\\273\\215c s\\303\\242u.docx\"\n?? .gitignore\n?? configs/\n?? requirements-dev.txt\n?? requirements.txt\n?? src/\n?? tests/",
+  "source_sha256": "683577fd1856792d93cec53166a3cce9a67a70296dcdd5cea1d0745eba2ea9f0",
+  "created_utc": "2026-11-12T12:15:12.881992+00:00",
+  "parameters": 272474,
+  "device": "cuda",
+  "config": {
+    "seed": 17,
+    "model": {
+      "factory": "src.models.resnet:build_model",
+      "kwargs": {
+        "width": 16,
+        "blocks_per_stage": 3,
+        "num_classes": 10
+      }
+    },
+    "data": {
+      "factory": "src.pilot_data:build_loaders",
+      "source": "fastai",
+      "root": "data",
+      "download": true,
+      "split_seed": 2026,
+      "train_samples": 4500,
+      "val_samples": 1000,
+      "batch_size": 128
+    },
+    "training": {
+      "epochs": 3,
+      "optimizer": "sgd",
+      "lr": 0.05,
+      "momentum": 0.9,
+      "weight_decay": 0.0005
+    }
+  }
+}

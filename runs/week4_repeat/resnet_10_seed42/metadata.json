@@ -1,0 +1,41 @@
+{
+  "python": "3.13.7",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "commit": "602e15428587b70d58ce6774ebe63c13d41cf5ab",
+  "git_status": "M README.md\n M reports/final.tex\n M reports/milestone.tex\n M reports/sections/analysis.tex\n M reports/sections/limitations.tex\n M results/ablation.csv\n M results/hien_week4/audit.json\n M results/hien_week4/audit_issues.csv\n M results/hien_week4/checkpoint_registry.csv\n M results/hien_week4/per_seed.csv\n M results/hien_week4/summary.csv\n M results/hien_week4/validation_scaling.png\n M results/week3/ablation_runs.csv\n M results/week3/ablation_summary.csv\n M results/week3/ablation_vit_50_seed42_metrics.csv\n M results/week3/ablation_vit_50_seed43_metrics.csv\n M results/week3/ablation_vit_50_seed44_metrics.csv\n M results/week3/resnet_handoff_manifest.json\n M results/week3/resnet_runs.csv\n M results/week3/vit_100_seed43_metrics.csv\n M results/week3/vit_100_seed44_metrics.csv\n M results/week3/vit_10_seed43_metrics.csv\n M results/week3/vit_10_seed44_metrics.csv\n M results/week3/vit_50_seed43_metrics.csv\n M results/week3/vit_50_seed44_metrics.csv\n M results/week3/vit_handoff_manifest.json\n M results/week3/vit_runs.csv\n M results/week3/vit_summary.csv\n M scripts/build_lanh_week3_results.py\n M scripts/evaluate_final.py\n M scripts/generate_metrics_lanh_week3.py\n M scripts/package_hien_week4.py\n M scripts/reproduce_week4.py\n M scripts/run_lanh_week3.py\n M scripts/run_minh_week3.py\n M slides/week4.tex\n M tests/test_lanh_week3.py\n?? configs/week3/swin_100_seed43.yaml\n?? configs/week3/swin_100_seed44.yaml\n?? configs/week3/swin_10_seed43.yaml\n?? configs/week3/swin_10_seed44.yaml\n?? docs/minh-week4.md\n?? results/minh_week4/\n?? results/week3/ablation_handoff_manifest.json\n?? results/week3/swin_100_seed42_metrics.csv\n?? results/week3/swin_100_seed43_metrics.csv\n?? results/week3/swin_100_seed44_metrics.csv\n?? results/week3/swin_10_seed42_metrics.csv\n?? results/week3/swin_10_seed43_metrics.csv\n?? results/week3/swin_10_seed44_metrics.csv\n?? results/week3/swin_handoff_manifest.json\n?? results/week3/swin_runs.csv\n?? results/week3/swin_summary.csv\n?? scripts/finish_week4.ps1\n?? scripts/handoff_week4.py\n?? scripts/week4_tables.py\n?? tests/test_minh_week4.py",
+  "source_sha256": "2b56a1b9fd4a548fbbf090a8539dba92ca885c901a162df8f836bf9ac4f27ec2",
+  "created_utc": "2026-11-25T07:27:10.474531+00:00",
+  "parameters": 272474,
+  "device": "cuda",
+  "config": {
+    "seed": 42,
+    "model": {
+      "factory": "src.models.resnet:build_model",
+      "kwargs": {
+        "width": 16,
+        "blocks_per_stage": 3,
+        "num_classes": 10
+      }
+    },
+    "data": {
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2026,
+      "ratio": "0.10",
+      "batch_size": 128,
+      "splits_dir": "results/splits"
+    },
+    "training": {
+      "epochs": 100,
+      "optimizer": "sgd",
+      "lr": 0.05,
+      "momentum": 0.9,
+      "weight_decay": 0.0005
+    }
+  },
+  "manifest_sha256": "d888fd1e3a2c0e121b60b55337dbecf68cef9d65dfc6fc372e2ca2a81d916e19"
+}

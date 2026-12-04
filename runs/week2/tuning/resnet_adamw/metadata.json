@@ -1,0 +1,40 @@
+{
+  "python": "3.13.7",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "commit": "6211fe076b3fab37b1bf60a2c2ea56debcf5198f",
+  "git_status": "?? configs/week2/\n?? scripts/run_minh_week2.py\n?? src/models/swin.py\n?? tests/test_minh_week2.py",
+  "source_sha256": "13399304c170e55b98cde1ab859f5652ffab15a2ee1dfae04e7513f35fac9edb",
+  "created_utc": "2026-11-14T09:53:13.164542+00:00",
+  "parameters": 272474,
+  "device": "cuda",
+  "config": {
+    "seed": 42,
+    "model": {
+      "factory": "src.models.resnet:build_model",
+      "kwargs": {
+        "width": 16,
+        "blocks_per_stage": 3,
+        "num_classes": 10
+      }
+    },
+    "data": {
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2026,
+      "ratio": "0.50",
+      "batch_size": 128,
+      "splits_dir": "results/splits"
+    },
+    "training": {
+      "epochs": 10,
+      "optimizer": "adamw",
+      "lr": 0.001,
+      "weight_decay": 0.05
+    }
+  },
+  "manifest_sha256": "d888fd1e3a2c0e121b60b55337dbecf68cef9d65dfc6fc372e2ca2a81d916e19"
+}
