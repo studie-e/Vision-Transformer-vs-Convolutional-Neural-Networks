@@ -1,7 +1,7 @@
 {
   "docs/defense_questions.md": "c43d1cadbc9c6407ec09c55aa779e028b680715589a9edd55acd7d0d2b9089f1",
   "docs/experiment_protocol.md": "190de1d1b4625f2c5986ec8a0c229ff12d7a8158351f670747cb1e4fd5da64a3",
-  "docs/hien-week4.md": "d229d178c4ceffb297823c965a369f769016105c2aab0993691a8ac3e0a0e9a5",
+  "docs/hien-week4.md": "a5216b9d1dfec3fc1f8041f81c528e4fd019f960466919656fd886818dd61659",
   "docs/minh-week4.md": "7331416ae74ebe2660130c5aa57c58f80f5a8a78e35cc358c0dd1359f4dd442a",
   "reports/acl.sty": "7def961ac900a2bbcc091da0ee71796b277e6d14a707c9eed52b76ef5d25ae2a",
   "reports/acl_natbib.bst": "99dbb3c8e53f0df971ae882f02c35d37ac2bf387558518b822db16109a799f44",
@@ -110,19 +110,19 @@
   "results/week4_lanh/demo_prediction.json": "d194d12f4594deb7af51d1c846a8ef367a8d3551de70f2090878a62afd51e66b",
   "results/week4_lanh/demo_sample_32x32.png": "95268d7a21c81f18dff4e22113d4bc01d8d821648b81c067d074f2e8e723c75a",
   "results/week4_lanh/visualizations/1_vit_0.10_attention.png": "c3883aea0e190bc7a3acf9a78895836db1d8ea433c6b9b02057282b4aa81b4dd",
-  "scripts/check_saved_delivery.py": "2d260c827b33118f04f9b18ddbf13e27c229037c9239e3f530632f6349b9e2b4",
+  "scripts/check_saved_delivery.py": "f737095f58f651eee8c6bbf76b8fd09f7d6269e4f0200e3d4b664321a6a4fd28",
   "scripts/evaluate_final.py": "7844acd0a2a330a4d09e08dce84663b0bdf8307a49408707d2d8191565524a55",
   "scripts/finish_week4.ps1": "e1763d46ae91b4ce42f5bfcc0fb897e56f35e0a9beadf1398d835faaa3eed7b3",
   "scripts/handoff_week4.py": "7a0d9275db18f04b7b4eee04e130350b30d7162d62edbf09f3a4e46b9d0f946d",
   "scripts/make_vit_diagram.py": "12835f037fdb1eaa8564b47852d2d11641932f4a832e1c4bf03f20f08a359a51",
   "scripts/package_hien_week4.py": "4c76f1f05cb4b423a4f38290333c00e91675b7e7cbddd42a54b80d9afd9abee2",
-  "scripts/reproduce_week4.py": "f593c5ec45b0fd6ee7424b73b9005c20201626aed983d9f7ad7c9734b3894620",
+  "scripts/reproduce_week4.py": "f7a2dc589f0d39b362a1e5cc663f832fafefe303f2a1f5f08bb497d773fd3562",
   "scripts/run_lanh_week3.py": "863a104ebe865a93352081aad74fd7247464b11f0ee2816615adc691608b87c7",
   "scripts/run_minh_week3.py": "12f251385c74a3b147306a8885f7f45702b3d531d53976b935c32912ce0ddccd",
-  "scripts/week4_tables.py": "665aff7f51f7487aa4c92c69cefd4583841b265a244ae5e4c48bb1c15b6b69b4",
+  "scripts/week4_tables.py": "0f7565b3eead771db6a0afad803b0987ad5d4df7e13c146870b53d60f8d57ee2",
   "slides/week4.pdf": "0a277d743ad5c514a521c905c3f373007acb991b80125c87461bf134c4f24cbd",
   "slides/week4.tex": "fbaca8855cc15a2484f0da81df762419d511d7f817eb1a02e11378f9e0ba82cd",
   "src/predict.py": "e8bda463bdfea1b08223999ce307bc37d09e03f0eafa69e2be5026e9387a516a",
-  "tests/test_final_saved_evidence.py": "e638699219c562d0cf6be169197fa0969f4d67948b2a369655df8c8dc947187b",
-  "tests/test_week4_audit.py": "021e1676beeb99fc5356b49a622956f606b8a80d22d474a189c0ad78243e2f64"
+  "tests/test_final_saved_evidence.py": "257c2aef2cd77937524fdb328958a639f9c00fa3dc52b25ba7ea648f64276612",
+  "tests/test_week4_audit.py": "3b3e1d4fffcf28472292eb581e37347556aa4569058c9ab48991d173c7b9da8a"
 }

@@ -1,13 +1,13 @@
 # Báo cáo Thực thi Thí nghiệm Tuần 2 — Vision Transformer (ViT)
-## Ghi nhận: Hiền và Minh hỗ trợ Lan Anh
+## Người phụ trách: Lan Anh (ViT); phối hợp dữ liệu/đánh giá: Hiền, môi trường trainer: Minh
 
 ---
 
-## 1. Bối cảnh và Phân công Hỗ trợ Nội bộ
+## 1. Phân công theo Đề tài
 
-- **Mô hình và Kiến trúc:** Toàn bộ mã nguồn Vision Transformer (ViT 274.282 tham số) do **Lan Anh** tự cài đặt hoàn chỉnh từ đầu bằng PyTorch ([`src/models/vit.py`](../src/models/vit.py)), đã kiểm thử gradient, parameter parity với ResNet (chênh 0,66%) và khảo sát siêu tham số ban đầu.
-- **Hạ tầng phần cứng:** Theo thỏa thuận hàng đợi tài nguyên trong [kế hoạch chung](../tasks/plan.md), máy tính của **Minh** có hạ tầng GPU RTX (CUDA). Do đó, **Minh đảm nhận vận hành chạy 3 lượt huấn luyện 100 epoch của ViT trên GPU hỗ trợ Lan Anh** để đảm bảo tiến độ chung của nhóm.
-- **Dữ liệu và Nghiệm thu:** **Hiền** chuẩn bị bộ cấu hình chuẩn (`configs/week2/`), pipeline dữ liệu CIFAR-10 phân tầng theo seed, và chịu trách nhiệm tiếp nhận toàn bộ thư mục run từ Minh để đối chiếu dữ liệu, vẽ biểu đồ learning curve, ma trận nhầm lẫn và bản đồ chú ý (attention map).
+- **Mô hình và Thí nghiệm ViT:** Toàn bộ mã nguồn Vision Transformer (ViT 274.282 tham số) và các lượt thí nghiệm ViT do **Lan Anh** phụ trách ([`src/models/vit.py`](../src/models/vit.py)), đã kiểm thử gradient, parameter parity với ResNet (chênh 0,66%) và khảo sát siêu tham số ban đầu.
+- **Trainer và Mô hình ResNet:** **Minh** phụ trách `src/train.py`, `src/checkpoint.py`, môi trường CUDA và các lượt ResNet tương đương tham số.
+- **Dữ liệu và Nghiệm thu:** **Hiền** phụ trách bộ cấu hình chuẩn (`configs/week2/`), pipeline dữ liệu CIFAR-10 phân tầng theo seed, đối chiếu dữ liệu, vẽ biểu đồ learning curve, ma trận nhầm lẫn và bản đồ chú ý (attention map).
 
 ---
 
@@ -28,7 +28,7 @@ Cả nhóm đã thống nhất khóa chặt chẽ toàn bộ giao thức thí ng
 
 ---
 
-## 3. Hướng dẫn Từng bước cho Minh Vận hành trên GPU
+## 3. Lệnh Thực thi Chuẩn trên GPU CUDA
 
 ### Bước 1: Đồng bộ mã nguồn & Kiểm tra Dữ liệu
 ```powershell
@@ -71,7 +71,7 @@ python -X utf8 -m src.train --config configs/week2/vit_100.yaml --run-dir runs/w
 
 ## 4. Xử lý Sự cố & Khôi phục (Resume)
 
-Nếu tiến trình huấn luyện bị ngắt giữa chừng (mất điện, tắt máy đột ngột), Minh không cần chạy lại từ đầu mà dùng tùy chọn `--resume` trỏ vào `last.pt` của đúng thư mục đó. Mô hình sẽ nạp lại đầy đủ trọng số, optimizer, scheduler và trạng thái RNG:
+Nếu tiến trình huấn luyện bị ngắt giữa chừng (mất điện, tắt máy đột ngột), không cần chạy lại từ đầu mà dùng tùy chọn `--resume` trỏ vào `last.pt` của đúng thư mục đó. Mô hình sẽ nạp lại đầy đủ trọng số, optimizer, scheduler và trạng thái RNG:
 
 ```powershell
 # Ví dụ nối lại lượt 100% nếu bị ngắt:
@@ -91,7 +91,7 @@ Mỗi thư mục hoàn thành (`runs/week2_vit_*_seed42/`) phải có đầy đ�
 5. `last.pt`: Checkpoint epoch 100 cuối cùng.
 
 ### 5.2. Hiền Tiếp nhận và Xử lý Bằng Chứng (T12)
-Sau khi nhận thư mục từ Minh, Hiền chạy lệnh trực quan hóa tự động:
+Sau khi hoàn tất các thư mục run, Hiền chạy lệnh trực quan hóa tự động:
 ```powershell
 python -X utf8 -m src.visualize `
   --run runs/week2_vit_10_seed42 `
@@ -109,10 +109,10 @@ Script này tự động:
 
 ---
 
-## 6. Ghi nhận Đóng góp và Liêm chính Học thuật
+## 6. Phân công Đóng góp
 
-- **Lan Anh:** Tự cài đặt toàn bộ mô hình ViT, thiết kế module trích xuất attention weights, thực hiện khảo sát siêu tham số ban đầu, soạn thảo bản thảo phương pháp luận kiến trúc.
-- **Minh (Hỗ trợ):** Cung cấp tài nguyên GPU cá nhân (RTX), vận hành chạy 3 lượt huấn luyện 100 epoch theo hàng đợi dùng chung.
-- **Hiền (Hỗ trợ):** Khóa cấu hình YAML, kiểm tra phân tầng dữ liệu, tiếp nhận checkpoint và trích xuất dữ liệu trực quan hóa cho báo cáo.
+- **Lan Anh:** Tự cài đặt toàn bộ mô hình ViT, thiết kế module trích xuất attention weights, khảo sát siêu tham số, phụ trách các lượt huấn luyện ViT và phần viết phương pháp kiến trúc.
+- **Minh:** Phụ trách mô hình ResNet, trainer/checkpoint chung (`src/train.py`, `src/checkpoint.py`) và kiểm tra khả năng tái lập.
+- **Hiền:** Phụ trách cấu hình YAML giao thức chung, phân tầng dữ liệu, kiểm toán kết quả và trực quan hóa cho báo cáo.
 
-Ghi nhận thực thi GPU của Minh: [báo cáo sáu lượt P0 và gói chuyển Hiền](../results/team_week2/README.md).
+Kết quả tổng hợp sáu lượt P0: [báo cáo sáu lượt P0](../results/team_week2/README.md).

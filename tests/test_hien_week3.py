@@ -1,3 +1,4 @@
+# Người phụ trách: Hiền (kiểm thử ghép lỗi trên cùng ảnh và chọn vị trí attention cố định).
 import pytest
 
 from scripts.analyze_hien_week3 import paired_errors, fixed_positions

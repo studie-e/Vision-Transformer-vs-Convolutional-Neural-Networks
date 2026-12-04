@@ -4,7 +4,7 @@
 
 Đối chiếu Hiền ngày 02/12/2026 đã kiểm tra 28 log validation, 18 kết quả test và 15.000 dự đoán validation ghép cặp từ bằng chứng đã lưu. Chạy `python -X utf8 -m scripts.check_saved_delivery` để kiểm tra lại và xem `results/hien_week4/saved_delivery_review.json`. Toàn bộ 36 thư mục run đã có sẵn `best.pt`, `last.pt` (qua Git LFS) cùng `config.yaml`, `metadata.json`, `metrics.csv` và log TensorBoard trong repo để đối chiếu checksum trực tiếp sau `git lfs pull`.
 
-[Bàn giao của Minh](docs/minh-week4.md) và [tài liệu vấn đáp của Minh](docs/minh-defense-qa-week4.md) có lệnh cài môi trường sạch, kiểm tra checksum, chạy demo trên ảnh validation, nạp lại checkpoint và giải thích mã nguồn. [Bàn giao tuần 4 của Lan Anh](docs/lanh-week4.md), [tài liệu diễn tập vấn đáp](docs/lanh-defense-qa-week4.md) và [hướng dẫn bàn giao GPU](docs/vit-gpu-week4-minh-handoff.md) ghi rõ phần ViT/ablation và việc thu hồi 9 CSV mô phỏng cũ vào `results/week3/retracted_afe90b0/`. [Quy trình tuần 4](scripts/finish_week4.ps1) thực thi từ các YAML đã khóa. Phân công: Lan Anh phụ trách mô hình, mã và kết quả ViT/ablation; Hiền phụ trách dữ liệu, mã đánh giá, thống kê và kết quả test cuối; Minh phụ trách ResNet, Swin, trainer, kiểm tra tái lập và demo.
+[Bàn giao của Minh](docs/minh-week4.md) và [tài liệu vấn đáp của Minh](docs/minh-defense-qa-week4.md) có lệnh cài môi trường sạch, kiểm tra checksum, chạy demo trên ảnh validation, nạp lại checkpoint và giải thích mã nguồn. [Bàn giao tuần 4 của Lan Anh](docs/lanh-week4.md), [tài liệu diễn tập vấn đáp](docs/lanh-defense-qa-week4.md) và [hồ sơ thực thi ViT/ablation](docs/vit-gpu-week4-minh-handoff.md) ghi rõ phần ViT/ablation và việc thu hồi 9 CSV mô phỏng cũ vào `results/week3/retracted_afe90b0/`. [Quy trình tuần 4](scripts/finish_week4.ps1) thực thi từ các YAML đã khóa. Phân công: Lan Anh phụ trách mô hình, mã và kết quả ViT/ablation; Hiền phụ trách dữ liệu, mã đánh giá, thống kê và kết quả test cuối; Minh phụ trách ResNet, Swin, trainer, kiểm tra tái lập và demo.
 
 Tài liệu đối chiếu và đóng gói của Hiền gồm [báo cáo ACL](reports/final.pdf), [slide PDF](slides/week4.pdf) và [hướng dẫn bàn giao tuần 4](docs/hien-week4.md). Chạy `python -X utf8 -m scripts.reproduce_week4 --strict` để kiểm tra toàn bộ 28 bản ghi validation (18 baseline, 3 ablation, 6 Swin mở rộng, 1 Swin smoke; `invalid_run_ids: []`), `python -X utf8 -m scripts.evaluate_final` để kiểm tra danh sách 18 checkpoint đã khóa trước test, và `python -X utf8 -m scripts.week4_tables` để sinh bảng số LaTeX từ CSV thật.
 
@@ -14,7 +14,7 @@ Phần dữ liệu chính, evaluator, bảng từng seed/mean/std và proposal: 
 
 ## Giao thức nhóm hiện hành (P0)
 
-Dùng [sáu YAML hiện hành](configs/week2/README.md) và [hướng dẫn nhóm](docs/bao-cao-tuan2-lan-anh-ho-tro.md): ViT **AdamW lr 0.0003, wd 0.05, dropout 0.1**; ResNet **SGD lr 0.05, momentum 0.9, wd 0.0005**. Cùng 100 epoch, batch 128, split seed 2026/train seed 42; giữ test cuối.
+Dùng [sáu YAML hiện hành](configs/week2/README.md) và [tài liệu giao thức ViT tuần 2](docs/bao-cao-tuan2-lan-anh-ho-tro.md): ViT **AdamW lr 0.0003, wd 0.05, dropout 0.1**; ResNet **SGD lr 0.05, momentum 0.9, wd 0.0005**. Cùng 100 epoch, batch 128, split seed 2026/train seed 42; giữ test cuối.
 
 Phần tuning/khóa cũ bên dưới được giữ để truy vết; ưu tiên YAML `vit_10.yaml`, `vit_50.yaml`, `vit_100.yaml` khi chạy P0 hiện hành.
 

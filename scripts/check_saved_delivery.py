@@ -1,3 +1,4 @@
+# Người phụ trách: Hiền (đối chiếu bằng chứng validation, test đã khóa và dự đoán ghép cặp đã lưu).
 """Cross-check the committed delivery without running training or test inference."""
 import hashlib
 import json

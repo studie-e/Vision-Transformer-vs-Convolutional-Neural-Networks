@@ -1,3 +1,4 @@
+# Người phụ trách: Hiền (kiểm thử quy tắc kiểm toán log, độ lệch chuẩn mẫu và chế độ strict tuần 4).
 import pytest
 from scripts.reproduce_week4 import check_history, mean_std
 

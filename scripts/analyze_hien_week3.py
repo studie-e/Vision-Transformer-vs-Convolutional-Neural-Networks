@@ -1,3 +1,4 @@
+# Người phụ trách: Hiền (kiểm tra các lượt validation tuần 3, ghép lỗi và xuất attention cố định).
 """Audit saved validation runs, update the 18-run matrix, and prepare paired analysis.
 
 Optional --run arguments enable checkpoint-backed error and attention exports.

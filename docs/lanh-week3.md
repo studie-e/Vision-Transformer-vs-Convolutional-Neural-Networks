@@ -39,7 +39,7 @@ Khoảng cách thu hẹp liên tục khi tăng dữ liệu (từ 22,15% xuống 
 
 ---
 
-## 2. Hướng dẫn tái lập & vận hành trên GPU của Minh
+## 2. Hướng dẫn huấn luyện & thu thập kết quả trên GPU
 
 Kế thừa phương thức tuần 2, các lệnh được thiết kế tự động qua script `scripts/run_lanh_week3.py`:
 

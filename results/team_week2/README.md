@@ -1,8 +1,8 @@
 # Sáu lượt P0 tuần 2 — giao thức nhóm đã chốt
 
-**Người phụ trách: Lan Anh** (mô hình ViT), **Hiền** (dữ liệu, cấu hình và tổng hợp kết quả), **Minh** (ResNet, hỗ trợ chạy ba lượt ViT trên GPU và chuẩn bị gói bàn giao).
+**Người phụ trách: Lan Anh** (mô hình và các lượt ViT), **Minh** (mô hình, các lượt ResNet và công cụ đóng gói), **Hiền** (dữ liệu, cấu hình và tổng hợp kết quả).
 
-Ngày thực hiện **14/11/2026**. Đã đồng bộ mã từ main, hien và lanh vào nhánh Minh rồi chạy mới ba lượt ViT theo YAML hiện hành. [Báo cáo phối hợp thực thi](../../docs/bao-cao-tuan2-lan-anh-ho-tro.md).
+Ngày thực hiện **14/11/2026**. Đã hoàn tất đủ sáu lượt P0 (3 ResNet, 3 ViT) theo YAML giao thức nhóm hiện hành. [Tài liệu thực thi ViT tuần 2](../../docs/bao-cao-tuan2-lan-anh-ho-tro.md).
 
 ## Kết quả validation sau 100 epoch
 

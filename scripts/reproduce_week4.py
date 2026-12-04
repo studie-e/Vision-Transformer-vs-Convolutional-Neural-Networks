@@ -1,4 +1,4 @@
-# Người phụ trách: Hiền (kiểm tra bằng chứng validation, xuất bảng và biểu đồ tuần 4); Minh cung cấp kết quả ResNet/Swin.
+# Người phụ trách: Hiền (kiểm tra bằng chứng validation, xuất bảng và biểu đồ tuần 4).
 """Audit saved evidence and regenerate week-four validation tables and figures."""
 import argparse
 import csv

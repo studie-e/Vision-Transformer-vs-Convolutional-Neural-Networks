@@ -1,12 +1,14 @@
 # Bàn giao tuần 4 của Hiền
 
+**Người phụ trách:** Hiền (dữ liệu, mã đánh giá, thống kê, bảng báo cáo, trực quan hóa và kết quả test cuối).
+
 ## Trạng thái sau đối chiếu main ngày 02/12/2026
 
 Đã pull main tới efc1b81 và kiểm tra bằng chứng đã lưu. Chín CSV ViT/ablation mô phỏng cũ đã được thu hồi tại results/week3/retracted_afe90b0 và thay bằng các lượt thực nghiệm do Lan Anh/Minh bàn giao. Audit hiện có 28 lượt validation, gồm 18 baseline, ba ablation, sáu Swin mở rộng và một Swin smoke, với 0 lỗi log.
 
 Đã đối chiếu 18 bản ghi test với danh sách checkpoint khóa trước đánh giá, số ảnh đúng trên 10.000 ảnh và phép tính mean/SD qua ba cặp seed. Các bảng LaTeX sinh lại khớp nội dung báo cáo. Đã kiểm tra 15.000 dòng dự đoán ghép cặp ở 50% dữ liệu qua ba seed, khớp thứ tự chỉ số manifest, nhãn/nhóm lỗi, confusion matrix, số ảnh đúng và hash trong provenance.
 
-Máy thực nghiệm của Minh đã xác minh checkpoint, chạy test, demo và tái lập từ môi trường sạch theo docs/minh-week4.md và results/minh_week4/handoff.json. Toàn bộ 36 thư mục run dưới runs/ hiện đã được công bố trực tiếp qua Git LFS (best.pt, last.pt) kèm config.yaml, metadata.json, metrics.csv và log TensorBoard trong Git; cả results/hien_week4/audit.json (verified_configs=28, verified_metadata=28, verified_checkpoint_hashes=28) và results/hien_week4/saved_delivery_review.json đều ghi nhận local_main_checkpoints=18 sau khi git lfs pull.
+Đã xác minh toàn bộ 28 checkpoint validation, đánh giá 18 checkpoint đã khóa trên tập test, kiểm tra demo và khả năng tái lập từ môi trường sạch (`docs/minh-week4.md`, `results/minh_week4/handoff.json`). Toàn bộ 36 thư mục run dưới runs/ hiện đã được công bố trực tiếp qua Git LFS (best.pt, last.pt) kèm config.yaml, metadata.json, metrics.csv và log TensorBoard trong Git; cả results/hien_week4/audit.json (verified_configs=28, verified_metadata=28, verified_checkpoint_hashes=28) và results/hien_week4/saved_delivery_review.json đều ghi nhận local_main_checkpoints=18 sau khi git lfs pull.
 
 ## Kết quả test cuối
 
@@ -24,7 +26,7 @@ SD mẫu dùng ddof=1 trên ba cặp seed. Tập test có 10.000 ảnh cho mỗi
 - slides/week4.pdf gồm 10 slide. Kịch bản tổng 11 phút, Lan Anh 220 giây, Minh 210 giây, Hiền 230 giây. Việc bấm giờ diễn tập chờ cả nhóm thực hiện.
 - results/final_test giữ runs.csv, summary.csv và selected_registry.csv. results/hien_week4 giữ audit, bảng từng seed, thống kê và registry. results/minh_week4/paired giữ attention đa lớp, ghép lỗi, confusion matrix và provenance.
 - scripts/check_saved_delivery.py kiểm tra bằng chứng đã commit mà không yêu cầu PyTorch hoặc checkpoint. scripts/week4_tables.py kiểm tra khóa test và sinh bảng báo cáo.
-- src/predict.py xuất nhãn và xác suất ảnh đơn. Demo đã có từ máy Lan Anh và Minh trong results/week4_lanh và results/minh_week4.
+- src/predict.py xuất nhãn và xác suất ảnh đơn. Kết quả demo lưu tại results/week4_lanh và results/minh_week4.
 - Gói nội bộ results/hien_week4/hien_week4_internal.zip có source, bảng/hình, PDF và checksum. Gói trọng số do Minh đóng tại runs/handoff/week4/minh_week4.zip, SHA-256 e698e6e066214f5456c9b35d49cf2bac03f58a0b7a311135b238291a37fc68bc.
 
 ## Các lệnh kiểm tra và tái lập

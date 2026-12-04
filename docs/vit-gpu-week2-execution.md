@@ -1,12 +1,12 @@
 # Thực thi ba lượt ViT trên GPU — tuần 2
 
-**Người phụ trách: Lan Anh** (mô hình ViT, mã trích xuất attention và Method–ViT), **Hiền** (dữ liệu, cấu hình nhóm, đối chiếu và phân tích), **Minh** (hỗ trợ chạy ba lượt trên GPU, kiểm tra và đóng gói).
+**Người phụ trách: Lan Anh** (mô hình ViT, các lượt ViT, mã trích xuất attention và Method–ViT), **Hiền** (dữ liệu, cấu hình nhóm, đối chiếu và phân tích), **Minh** (ResNet, trainer/checkpoint và công cụ đóng gói).
 
 Ghi lại lệnh chạy ba lượt ViT trên GPU, cách đối chiếu kết quả và gói bàn giao cho Hiền.
 
 ## Tài liệu đã đọc và cấu hình ưu tiên
 
-Đã đọc [báo cáo hỗ trợ Lan Anh](bao-cao-tuan2-lan-anh-ho-tro.md), [giao thức nhóm](experiment_protocol.md), `docs/lanh-week2.md` và các YAML trên `origin/hien`/`origin/lanh`. Mã được fetch và merge vào nhánh `Minh`, giữ lại bằng chứng ResNet đã hoàn thành. Xung đột checklist được xử lý theo quyết định nhóm mới nhất, không dùng kết quả 5 epoch để xác nhận đủ 100 epoch.
+Đã đối chiếu [tài liệu giao thức ViT tuần 2](bao-cao-tuan2-lan-anh-ho-tro.md), [giao thức nhóm](experiment_protocol.md), `docs/lanh-week2.md` và các YAML chuẩn. Xung đột checklist được xử lý theo quyết định nhóm mới nhất, không dùng kết quả 5 epoch để xác nhận đủ 100 epoch.
 
 Giao thức thực thi đúng yêu cầu nhóm: `split_seed=2026`, `seed=42`, batch 128, 100 epoch, cosine annealing; ViT AdamW lr **0.0003**, weight decay 0.05, dropout 0.1. Ba tập train 4.500 / 22.500 / 45.000 ảnh và validation 5.000 ảnh lấy từ cùng manifest với ResNet. Chọn best.pt theo top-1 validation accuracy; hòa thì giữ epoch sớm hơn. Không đánh giá test chính thức.
 

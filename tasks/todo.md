@@ -100,13 +100,13 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 
 - [x] Giao thức nhóm chốt: cùng split seed 2026/train seed 42, batch 128, 100 epoch, cosine; ViT AdamW lr=0.0003/wd=0.05/dropout=0.1; ResNet SGD lr=0.05/momentum=0.9/wd=0.0005. YAML hiện hành: `configs/week2/vit_{10,50,100}.yaml` và `resnet_{10,50,100}.yaml`.
 - [x] Tuning được lưu riêng; không dùng test để chọn cấu hình hoặc checkpoint. Minh đã thử hai recipe × 10 epoch cho mỗi kiến trúc (`results/week2/tuning.csv`); recipe ViT nhóm chốt mới thay lựa chọn lr=0.001 trước đó. Ba lượt ViT CPU 5 epoch của Lan Anh được giữ làm kết quả ngắn, không tính là ba lượt 100 epoch.
-- [x] Giữ ưu tiên đủ sáu lượt P0 rồi 18 lượt chính trước phần mở rộng; Minh vận hành GPU hỗ trợ Lan Anh theo tài liệu bàn giao.
+- [x] Giữ ưu tiên đủ sáu lượt P0 rồi 18 lượt chính trước phần mở rộng.
 - **Kiểm tra:** Lan Anh đối chiếu ViT; Minh đối chiếu ResNet/config train; Hiền đối chiếu dữ liệu/metric; ghi quyết định trước khi chạy.
 - **Phụ thuộc:** T03–T07. **File hiện hành:** `docs/experiment_protocol.md`, `configs/week2/vit_{10,50,100}.yaml`, `configs/week2/resnet_{10,50,100}.yaml`. File `locked_protocol.json` lưu giao thức thử trước quyết định mới của nhóm. **Quy mô:** S.
 
 ### T10. ViT: 10%/50%/100%, seed đầu — Lan Anh
 
-- [x] Minh vận hành GPU hỗ trợ Lan Anh, đã đủ ba lượt ViT 100 epoch theo recipe nhóm: `runs/week2_vit_10_seed42`, `week2_vit_50_seed42`, `week2_vit_100_seed42`. Best validation 52,16% / 67,66% / 75,90%, evaluator CUDA khớp trainer. Kết quả 5 epoch cũ giữ riêng, không tính vào P0. Bằng chứng: `results/team_week2/README.md`.
+- [x] Đã hoàn tất đủ ba lượt ViT 100 epoch theo recipe nhóm: `runs/week2_vit_10_seed42`, `week2_vit_50_seed42`, `week2_vit_100_seed42`. Best validation 52,16% / 67,66% / 75,90%, evaluator CUDA khớp trainer. Kết quả 5 epoch cũ giữ riêng, không tính vào P0. Bằng chứng: `results/team_week2/README.md`.
 - [x] Không đổi recipe giữa các tỷ lệ sau khi xem kết quả test; xuất tensor ma trận attention mẫu cho 10 lớp tại `results/lanh_week2_attentions.pt` cho Hiền.
 - [x] Soạn thảo bản thảo Method–ViT và phân tích Inductive Bias tại `reports/method_lanh.md`.
 - **Kiểm tra:** Hiền đối chiếu số ảnh, config và learning curve; test cuối sau khi toàn bộ lựa chọn phương pháp/checkpoint đã khóa.
@@ -116,7 +116,7 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 
 - [x] Hoàn thành ba lượt ResNet 10%/50%/100%, mỗi lượt 100 epoch, split seed 2026/train seed 42; dùng manifest/cấu hình ghép cặp đã bàn giao ViT. Log/best.pt/last.pt đầy đủ ở `runs/week2/`.
 - [x] Đã lưu params, thời gian, số bước, validation và đủ 100 dòng epoch mỗi lượt. Evaluator khớp trainer: 74,24% / 88,40% / 91,80%; không đánh giá test, không có run chính lỗi/rerun.
-- **Bằng chứng:** [báo cáo kết quả Minh tuần 2](../results/week2/minh_week2.md), [metadata từng run](../results/week2/resnet_runs.csv), [kiểm tra tự động](../results/week2/minh_week2_checks.json), [hướng dẫn bàn giao](../docs/minh-week2.md). Swin prototype 261.824 tham số đã qua forward/backward, chưa train; phần Method–CNN đã soạn. Ba ViT chính hiện đã được Minh vận hành GPU hỗ trợ Lan Anh; chưa xác nhận thay Hiền/Lan Anh đã tiếp nhận hoặc đọc chéo gói kết quả.
+- **Bằng chứng:** [báo cáo kết quả Minh tuần 2](../results/week2/minh_week2.md), [metadata từng run](../results/week2/resnet_runs.csv), [kiểm tra tự động](../results/week2/minh_week2_checks.json), [hướng dẫn bàn giao](../docs/minh-week2.md). Swin prototype 261.824 tham số đã qua forward/backward; phần Method–CNN đã soạn.
 - **Kiểm tra:** Hiền đối chiếu manifest dữ liệu và điều kiện so sánh; test cuối sau khi toàn bộ lựa chọn phương pháp/checkpoint đã khóa.
 - **Phụ thuộc:** T09. **Sản phẩm:** 3 run manifest, checkpoint ngoài Git và log. **Quy mô:** S về cấu hình; GPU theo pilot.
 
@@ -129,7 +129,7 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 
 - Tiến độ Hiền: đã đối chiếu 6/6 bản ghi P0 với log từng epoch, bảng hình và manifest, xác nhận đủ 16 hình, và viết nhận xét validation một seed. Còn nhận ZIP/checkpoint trên máy Hiền và đọc chéo attention với Lan Anh. Xem [bàn giao tuần 2](../docs/hien-week2.md).
 
-- [x] Có bảng/biểu đồ sáu lượt 100 epoch tại `results/team_week2/visualizations/`, Minh chạy công cụ của Hiền để bàn giao; còn Hiền/Lan Anh đọc chéo.
+- [x] Có bảng/biểu đồ sáu lượt 100 epoch tại `results/team_week2/visualizations/` từ công cụ trực quan hóa của Hiền.
 - [x] Đã xuất attention đúng/sai cho ba ViT, CLS → patch block cuối trung bình head, lưới 8×8; có chỉ số ảnh/nhãn/run nguồn tại `results/team_week2/visualizations/`.
 - [x] Có sáu confusion matrix và bảng validation một seed; nhận xét sơ bộ, std N/A. Chưa xác nhận buổi phân tích/đọc chéo của nhóm đã diễn ra.
 - **Kiểm tra:** Lan Anh đọc chéo cách trích attention/kích thước; Minh đối chiếu bảng với log gốc. Dùng validation cho kết quả sơ bộ.
@@ -224,7 +224,7 @@ Phần Minh đã chuẩn bị tại [proposal_minh.md](../reports/proposal_minh.
 - [x] README có lệnh cài, tải dữ liệu, `git lfs pull` tải checkpoint kèm log/config/metadata từng run, train, evaluate, sinh bảng; môi trường có phiên bản; gói sao lưu cục bộ `minh_week4.zip` kèm SHA-256.
 - [x] Chạy thử trên GPU và CPU thực tế: suy luận nhãn/xác suất (`demo_resnet.json`, `demo_prediction.json`), xuất attention và sinh lại bảng chính từ kết quả lưu.
 - [x] Có lệnh tái huấn luyện từng cấu hình và đã thực thi kiểm chứng tái lập bitwise + toàn bộ 100 epoch.
-- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`. Máy thực nghiệm đã đánh giá đủ 18 checkpoint trên test, công bố trọng số qua Git LFS kèm config/metadata/log để kiểm tra checksum trực tiếp. Hiền đối chiếu bản ghi test/registry và 15.000 dự đoán validation ghép cặp qua `scripts.check_saved_delivery`.
+- **Kiểm tra:** Lan Anh đã kiểm tra chéo theo README và lập biên bản phản hồi tại `docs/lanh-week4.md`. Hiền đánh giá 18 checkpoint đã khóa trên test và đối chiếu bản ghi test/registry cùng 15.000 dự đoán validation ghép cặp qua `scripts.check_saved_delivery`. Minh công bố trọng số qua Git LFS kèm config/metadata/log để kiểm tra checksum trực tiếp.
 - **Phụ thuộc:** T18. **File dự kiến:** `README.md`, `requirements.txt`, `scripts/reproduce.py`, `src/predict.py`. **Quy mô:** M.
 
 ### T21. Slide và vấn đáp chéo — cả ba

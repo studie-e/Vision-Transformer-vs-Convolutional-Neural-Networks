@@ -1,3 +1,4 @@
+# Người phụ trách: Hiền (kiểm thử khóa danh tính và mã băm của bằng chứng test cuối).
 """Verify saved test evidence without requiring training weights or CUDA."""
 import shutil
 from pathlib import Path

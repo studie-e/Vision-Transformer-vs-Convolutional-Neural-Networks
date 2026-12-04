@@ -1,4 +1,4 @@
-# Người phụ trách: Hiền (thống kê và xuất bảng báo cáo); Minh đóng góp kết quả ResNet/Swin và demo.
+# Người phụ trách: Hiền (thống kê, kiểm tra khóa test và xuất bảng báo cáo).
 """Sinh bảng LaTeX từ log, checkpoint đã kiểm tra và kết quả test của 18 baseline."""
 import argparse
 import json
@@ -164,7 +164,7 @@ def describe_ablation(differences):
     return values, trend
 
 
-# Hiền xuất bảng từ CSV theo các cặp seed cố định. Minh cung cấp CSV của Swin và JSON demo/ghép cặp.
+# Hiền xuất bảng từ CSV theo các cặp seed cố định.
 def generate_tables(audit_dir=Path('results/hien_week4'), test_dir=Path('results/final_test'),
                     paired_dir=Path('results/minh_week4/paired'),
                     demo_json=Path('results/minh_week4/demo_resnet.json'),

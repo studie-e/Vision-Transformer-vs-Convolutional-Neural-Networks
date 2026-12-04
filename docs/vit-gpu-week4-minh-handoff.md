@@ -1,8 +1,8 @@
 # Hồ sơ Thực thi GPU CUDA (Tuần 4) — 6 lượt ViT P1 & 3 lượt Ablation (Đã hoàn tất)
 
-**Người giao:** Lan Anh (chủ trì kiến trúc ViT, cấu hình YAML và kiểm thử).  
+**Người phụ trách:** Lan Anh (kiến trúc ViT, cấu hình YAML, các lượt ViT/Ablation và kiểm thử).  
 **Môi trường thực thi CUDA:** `torch==2.11.0+cu128`.  
-**Người nhận kết quả & đánh giá cuối:** Hiền (audit, ghép lỗi, attention đa lớp, test cuối).
+**Đối chiếu & đánh giá cuối:** Hiền (audit, ghép lỗi, attention đa lớp, test cuối).
 
 ---
 

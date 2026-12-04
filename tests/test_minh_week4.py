@@ -1,4 +1,4 @@
-# Người đóng góp: Minh (kiểm thử quy trình tái lập, xuất bảng và khóa checkpoint tuần 4).
+# Người phụ trách: Minh (kiểm thử quy trình tái lập và đối chiếu bàn giao tuần 4).
 """Kiểm thử đơn vị cho các công cụ tuần 4: bảng số LaTeX, kiểm tra khóa test và đối chiếu tái lập."""
 
 import json
