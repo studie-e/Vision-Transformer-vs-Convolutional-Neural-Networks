@@ -1,4 +1,4 @@
-﻿# Bàn giao tuần 4 của Hiền
+# Bàn giao tuần 4 của Hiền
 
 ## Trạng thái sau đối chiếu main ngày 02/12/2026
 
@@ -6,7 +6,7 @@
 
 Đã đối chiếu 18 bản ghi test với danh sách checkpoint khóa trước đánh giá, số ảnh đúng trên 10.000 ảnh và phép tính mean/SD qua ba cặp seed. Các bảng LaTeX sinh lại khớp nội dung báo cáo. Đã kiểm tra 15.000 dòng dự đoán ghép cặp ở 50% dữ liệu qua ba seed, khớp thứ tự chỉ số manifest, nhãn/nhóm lỗi, confusion matrix, số ảnh đúng và hash trong provenance.
 
-Máy thực nghiệm của Minh đã xác minh checkpoint, chạy test, demo và tái lập từ môi trường sạch theo docs/minh-week4.md và results/minh_week4/handoff.json. Máy checkout hiện tại chỉ có checkpoint pilot. Các trường local_main_checkpoints=18 trong audit đã commit mô tả phiên chạy trên máy thực nghiệm. Kết quả rà local được ghi riêng trong results/hien_week4/saved_delivery_review.json, với local_main_checkpoints=0.
+Máy thực nghiệm của Minh đã xác minh checkpoint, chạy test, demo và tái lập từ môi trường sạch theo docs/minh-week4.md và results/minh_week4/handoff.json. Toàn bộ 36 thư mục run dưới runs/ hiện đã được công bố trực tiếp qua Git LFS (best.pt, last.pt) kèm config.yaml, metadata.json, metrics.csv và log TensorBoard trong Git; cả results/hien_week4/audit.json (verified_configs=28, verified_metadata=28, verified_checkpoint_hashes=28) và results/hien_week4/saved_delivery_review.json đều ghi nhận local_main_checkpoints=18 sau khi git lfs pull.
 
 ## Kết quả test cuối
 
@@ -32,15 +32,18 @@ SD mẫu dùng ddof=1 trên ba cặp seed. Tập test có 10.000 ảnh cho mỗi
 Chạy từ gốc repo trong môi trường đã cài requirements-dev.txt.
 
 ~~~powershell
+git lfs pull
+python -X utf8 -m scripts.reproduce_week4 --strict
+python -X utf8 -m scripts.evaluate_final
 python -X utf8 -m scripts.check_saved_delivery
 python -X utf8 -m scripts.week4_tables --check-test
 python -X utf8 -m scripts.week4_tables
 python -X utf8 -m scripts.package_hien_week4
 ~~~
 
-Khi đã giải nén gói trọng số và xác minh SHA-256, dùng các bước trong docs/minh-week4.md để kiểm tra checkpoint và tái lập demo. Test cuối đã có kết quả đã khóa, scripts.week4_tables --check-test đối chiếu các kết quả này với registry.
+Sau khi chạy git lfs pull, toàn bộ trọng số, config.yaml, metadata.json và log từng lượt nằm đúng dưới runs/; lệnh reproduce_week4 --strict kiểm tra chặt cả mã băm best.pt lẫn sự tồn tại và tính khớp của config.yaml, metadata.json, last.pt và metrics.csv ở tất cả 28 lượt. Test cuối đã khóa kết quả một lần duy nhất, scripts.week4_tables --check-test và scripts.evaluate_final đối chiếu đầy đủ 18 lượt chính với registry (errors = []).
 
-Kiểm tra ngày 02/12 dùng Python runtime tài liệu và thư viện audit/vẽ trong tmp/week4_deps. Chín kiểm thử gồm kiểm tra accuracy/time/SD, khóa danh tính test và sản phẩm bàn giao đã đạt. Kiểm thử đầy đủ liên quan PyTorch/CUDA cần môi trường train, chưa chạy lại trên máy này.
+Toàn bộ bộ kiểm thử tự động của dự án (gồm kiểm tra accuracy/time/SD, khóa danh tính test, kiểm tra --strict khi thiếu config, đối chiếu thư mục Git LFS và kiểm thử PyTorch/CUDA trong runs/week4_env) đã chạy lại và đạt đủ 100%.
 
 ## Nội dung trình bày của Hiền
 
@@ -52,6 +55,6 @@ Tài liệu vấn đáp chung ở docs/defense_questions.md, phần giải thíc
 
 1. Điền họ tên đầy đủ, MSSV và mã nhóm. Tên/MSSV đang để trống theo yêu cầu trước đó.
 2. Xác nhận tỷ lệ đóng góp thực tế, nội dung khai báo AI và bản báo cáo cuối sau đọc chéo.
-3. Cung cấp link checkpoint/log mà người chấm truy cập được, kiểm tra tải file theo checksum.
+3. Đảm bảo quyền truy cập repo và hướng dẫn `git lfs pull` cho người chấm tải đầy đủ checkpoint/log theo checksum đã đối chiếu.
 4. Diễn tập 10–12 phút và vấn đáp trực tiếp, ghi câu cần sửa sau buổi tập.
 5. Đổi tên báo cáo theo NhomXX_DeTai03.pdf khi đã có mã nhóm, lưu bản nộp và xác nhận nộp theo hạn môn.

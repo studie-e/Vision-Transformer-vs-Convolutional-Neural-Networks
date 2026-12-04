@@ -10,6 +10,9 @@
   "local_main_checkpoints": 18,
   "local_all_checkpoints": 28,
   "verified_checkpoint_hashes": 28,
+  "local_all_configs": 28,
+  "verified_configs": 28,
+  "verified_metadata": 28,
   "test_evaluated": true,
   "sources": {
     "results/team_week2/p0_runs.csv": "963a4b8083a270c50833c891a7fb06a502cccbd383caf8771eab106f760d64d7",

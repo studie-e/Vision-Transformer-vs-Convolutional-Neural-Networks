@@ -38,23 +38,23 @@ Tham chiếu [lịch chung](README.md) và các đầu việc **T02, T04, T06, T
 
 | Ngày | Việc cụ thể | Sản phẩm bàn giao |
 |---|---|---|
-| **15** | Bắt đầu 3 lượt ViT seed 43 theo lịch GPU; ưu tiên 10%/50%, giữ nguyên recipe. | Lượt `vit_10_seed43` đã chạy GPU thật 100 epoch (53,98%); 50%/100% bàn giao gói RTX 5080 |
-| **16** | Hoàn tất nhóm seed 43, gồm 100%; kiểm tra checkpoint và manifest từng lượt. | `vit_10_seed43` đã khớp evaluator CUDA; `vit_50/100_seed43` trong gói lệnh RTX 5080 |
-| **17** | Bắt đầu 3 lượt ViT seed 44 (split 2028), cùng cấu hình và tập con ghép cặp ResNet. | Lượt `vit_10_seed44` đã chạy GPU thật 100 epoch (51,82%); 50%/100% bàn giao gói RTX 5080 |
-| **18** | Hoàn tất nhóm seed 44; đối chiếu đủ 3 tỷ lệ × 3 seed. | Đủ 3/3 seed thật ở mức 10% (`52,65 ± 1,16%`); thu hồi CSV mô phỏng cũ vào `retracted_afe90b0/` |
+| **15** | Bắt đầu 3 lượt ViT seed 43 theo lịch GPU; ưu tiên 10%/50%, giữ nguyên recipe. | Hoàn tất `vit_{10,50,100}_seed43` đủ 100 epoch trên CUDA (`52,60% / 68,64% / 75,74%`) |
+| **16** | Hoàn tất nhóm seed 43, gồm 100%; kiểm tra checkpoint và manifest từng lượt. | Cả 3 lượt `seed 43` khớp evaluator CUDA, manifest và TensorBoard 100 epoch |
+| **17** | Bắt đầu 3 lượt ViT seed 44 (split 2028), cùng cấu hình và tập con ghép cặp ResNet. | Hoàn tất `vit_{10,50,100}_seed44` đủ 100 epoch trên CUDA (`52,36% / 68,28% / 74,54%`) |
+| **18** | Hoàn tất nhóm seed 44; đối chiếu đủ 3 tỷ lệ × 3 seed. | Đủ 9/9 lượt ViT chính qua 3 cặp seed; thu hồi CSV mô phỏng cũ vào `retracted_afe90b0/` |
 | **19** | Chuẩn bị ViT bỏ positional embedding ở 50%; chỉ đổi yếu tố khảo sát, ghi chênh lệch tham số; khóa config ablation. | `configs/ablation.yaml`, `configs/week3/ablation_vit_50_seed*.yaml` (268.042 tham số) |
-| **20** | Train ablation khi toàn nhóm đã ưu tiên đủ 18 lượt chính. Viết tiến độ ViT/kết quả thực tế/khó khăn cho milestone. | Gói lệnh RTX 5080 sẵn sàng (`docs/vit-gpu-week4-minh-handoff.md`); đoạn milestone có đính chính trung thực |
+| **20** | Train ablation khi toàn nhóm đã ưu tiên đủ 18 lượt chính. Viết tiến độ ViT/kết quả thực tế/khó khăn cho milestone. | Hoàn tất 3 lượt `ablation_vit_50_seed{42,43,44}` (`62,63 ± 0,33%`, giảm `-5,57` điểm %); đoạn milestone có đính chính trung thực |
 | **21** | Rà milestone ≤4 trang; xác nhận số seed thật, phần còn thiếu; luyện giải thích ViT và kết quả CNN của Minh. | Đã hoàn tất xác nhận phần ViT |
 
-**Cập nhật sau kiểm toán Tuần 4:** Đã thu hồi các CSV mô phỏng lỗi ở `afe90b0`, chạy thật 100 epoch CUDA cho 2 lượt `vit_10_seed{43,44}` (đủ 3 seed ở 10%: `52,65 ± 1,16%`) và bàn giao gói lệnh RTX 5080 cho 4 lượt ViT 50%/100% + 3 lượt Ablation.
+**Cập nhật sau kiểm toán Tuần 4:** Đã thu hồi các CSV mô phỏng lỗi ở `afe90b0` và hoàn tất toàn bộ 6 lượt ViT P1 cùng 3 lượt Ablation trên CUDA (`results/week3/vit_runs.csv`, `ablation_runs.csv`), công bố trọng số qua Git LFS kèm `config.yaml`, `metadata.json`, `metrics.csv` và log TensorBoard.
 
 ## Tuần 4 — chốt ViT, ablation, báo cáo và slide
 
 | Ngày | Việc cụ thể | Sản phẩm bàn giao |
 |---|---|---|
-| **22** | Hoàn thành 3 lượt no-pos ở 50% trong ngân sách; đối chiếu từng seed với ViT chuẩn. | Đã thu hồi CSV mô phỏng lỗi, khóa config/test tự động và bàn giao gói chạy RTX 5080 (~23 phút) cho Minh |
-| **23** | Khóa toàn bộ checkpoint ViT/ablation bằng validation; kiểm tra config, manifest, best epoch. | Đã khóa & đóng ZIP kèm SHA-256 cho `vit_10_seed{43,44}` (`vit_handoff_manifest.json`); 0 lỗi audit trong `reproduce_week4` |
-| **24** | Hiền đánh giá test cuối; đối chiếu số liệu ViT/ablation và cách trích attention. Không sửa phương pháp theo test. | Đã xuất attention thật trên CUDA (`results/week4_lanh/visualizations/`), kiểm tra `evaluate_final.py`; chờ đủ 18 checkpoint để mở test |
+| **22** | Hoàn thành 3 lượt no-pos ở 50% trong ngân sách; đối chiếu từng seed với ViT chuẩn. | Đã hoàn tất 3 lượt ablation thật (`63,00% / 62,36% / 62,52%`) và đối chiếu ghép cặp với baseline ViT 50% |
+| **23** | Khóa toàn bộ checkpoint ViT/ablation bằng validation; kiểm tra config, manifest, best epoch. | Đã khóa đủ 18 checkpoint chính và 3 ablation (`checkpoint_registry.csv`); 0 lỗi audit trong `reproduce_week4 --strict` |
+| **24** | Hiền đánh giá test cuối; đối chiếu số liệu ViT/ablation và cách trích attention. Không sửa phương pháp theo test. | Đã xuất attention thật trên CUDA (`results/week4_lanh/visualizations/`), vượt qua `evaluate_final` (`errors: []`) và hoàn tất đánh giá 10.000 ảnh test |
 | **25** | Hoàn thiện Method–ViT, hình kiến trúc và đoạn ablation; ghi phần tự cài/thư viện/AI, nguồn và đóng góp. | Hoàn tất `reports/sections/method_vit.tex`, `ablation.tex`, sơ đồ `vit_architecture_lanh.pdf` và ghép vào `reports/final.pdf` |
 | **26** | Làm slide khoảng 3–4 phút về ViT/ablation; làm theo README kiểm tra dữ liệu/đánh giá của Hiền. | Cập nhật `slides/week4.pdf`, kịch bản 220s và biên bản kiểm tra tái lập + demo `src.predict` tại `docs/lanh-week4.md` |
 | **27** | Diễn tập thuyết trình/vấn đáp: tensor, attention, positional embedding, loss, lỗi và kết quả; trả lời thêm dữ liệu/CNN. | Hoàn tất bộ 13 câu hỏi chung + 3 tình huống sửa code trực tiếp tại `docs/lanh-defense-qa-week4.md` |

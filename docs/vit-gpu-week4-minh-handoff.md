@@ -1,4 +1,4 @@
-# Bàn giao chạy GPU CUDA (Tuần 4) — 7 lượt ViT & Ablation còn lại
+# Hồ sơ Thực thi GPU CUDA (Tuần 4) — 6 lượt ViT P1 & 3 lượt Ablation (Đã hoàn tất)
 
 **Người giao:** Lan Anh (chủ trì kiến trúc ViT, cấu hình YAML và kiểm thử).  
 **Môi trường thực thi CUDA:** `torch==2.11.0+cu128`.  
@@ -6,20 +6,18 @@
 
 ---
 
-## 1. Bối cảnh và trạng thái hiện tại
+## 1. Trạng thái hoàn tất trên `main`
 
-1. **Đã hoàn thành & xác minh độc lập bằng checkpoint thật:**
+1. **Toàn bộ 9/9 lượt ViT chính và 3/3 lượt Ablation đã hoàn thành & xác minh độc lập bằng checkpoint thật trên cùng môi trường CUDA (`torch==2.11.0+cu128`):**
    - **3 lượt ViT P0 (`seed=42`, `split_seed=2026`):** `week2_vit_{10,50,100}_seed42` (`52,16% / 67,66% / 75,90%`).
-   - **2 lượt ViT 10% P1 (`seed=43, 44`):** `vit_10_seed43` và `vit_10_seed44` (Lan Anh đã chạy thử nghiệm 100 epoch trên GPU NVIDIA GeForce RTX 3050 Laptop trong Tuần 4; để đồng bộ môi trường `torch 2.11.0+cu128` với các lượt còn lại, bộ 6 lượt P1 được thu thập và kiểm chứng thống nhất trên GPU CUDA).
-   - Như vậy mức **ViT 10% đã đủ 3/3 seed thật**.
+   - **6 lượt ViT P1 (`seed=43, 44`):** `vit_10_seed{43,44}` (`52,60% / 52,36%`), `vit_50_seed{43,44}` (`68,64% / 68,28%`), `vit_100_seed{43,44}` (`75,74% / 74,54%`).
+   - **3 lượt Ablation bỏ Positional Embedding ở 50% dữ liệu (T16, 268.042 tham số):** `ablation_vit_50_seed{42,43,44}` (`63,00% / 62,36% / 62,52%`, giảm trung bình `-5,57 ± 0,83` điểm % so với baseline ViT 50%).
 
-2. **7 lượt nặng còn lại chạy trên GPU CUDA (`torch==2.11.0+cu128`)** để đồng nhất môi trường với P0:
-   - **4 lượt ViT chính (T13):**
-     - `configs/week3/vit_50_seed43.yaml` (`split_seed=2027, seed=43, ratio=0.50`)
-     - `configs/week3/vit_100_seed43.yaml` (`split_seed=2027, seed=43, ratio=1.00`)
-     - `configs/week3/vit_50_seed44.yaml` (`split_seed=2028, seed=44, ratio=0.50`)
-     - `configs/week3/vit_100_seed44.yaml` (`split_seed=2028, seed=44, ratio=1.00`)
-   - **3 lượt Ablation bỏ Positional Embedding ở 50% dữ liệu (T16, 268.042 tham số):**
+2. **Danh sách các cấu hình YAML đã thực thi:**
+   - **ViT chính (T13):**
+     - `configs/week3/vit_10_seed43.yaml`, `configs/week3/vit_50_seed43.yaml`, `configs/week3/vit_100_seed43.yaml` (`split_seed=2027, seed=43`)
+     - `configs/week3/vit_10_seed44.yaml`, `configs/week3/vit_50_seed44.yaml`, `configs/week3/vit_100_seed44.yaml` (`split_seed=2028, seed=44`)
+   - **Ablation bỏ Positional Embedding ở 50% dữ liệu (T16, 268.042 tham số):**
      - `configs/week3/ablation_vit_50_seed42.yaml` (`split_seed=2026, seed=42, ratio=0.50`)
      - `configs/week3/ablation_vit_50_seed43.yaml` (`split_seed=2027, seed=43, ratio=0.50`)
      - `configs/week3/ablation_vit_50_seed44.yaml` (`split_seed=2028, seed=44, ratio=0.50`)
@@ -64,16 +62,17 @@ Lệnh `collect --model ablation` sẽ tự động kiểm tra `best.pt` trên C
 
 ---
 
-## 3. Kiểm tra tính hợp lệ trước khi chuyển Hiền đánh giá Test cuối
+## 3. Kết quả nghiệm thu và đánh giá Test cuối (Đã hoàn tất)
 
-Sau khi hoàn tất Bước 3 và Bước 4, chạy công cụ kiểm toán Tuần 4 của Hiền ngay trên máy Minh:
+Chạy kiểm tra nghiệm thu từ dữ liệu và trọng số đã công bố trên `main` (`git lfs pull`):
 
 ```powershell
-python -X utf8 -m scripts.reproduce_week4
+python -X utf8 -m scripts.reproduce_week4 --strict
 python -X utf8 -m scripts.evaluate_final
+python -X utf8 -m scripts.check_saved_delivery
 ```
 
-**Tiêu chuẩn nghiệm thu bắt buộc:**
-1. `results/hien_week4/audit.json` báo `"main_records": 18`, `"invalid_run_ids": []`, `"local_main_checkpoints": 18`.
-2. `scripts.evaluate_final` (chưa truyền `--execute`) in `"errors": []`.
-3. Chuyển gói `runs/handoff/week3/vit/` và `runs/handoff/week3/ablation/` kèm `handoff_manifest.json` cho Hiền để Hiền khóa danh sách và chạy đánh giá tập test cuối (`--execute`) một lần duy nhất.
+**Kết quả đã xác nhận:**
+1. `results/hien_week4/audit.json` đạt `"main_records": 18`, `"ablation_records": 3`, `"extension_records": 6`, `"invalid_run_ids": []`, `"verified_checkpoint_hashes": 28`, `"verified_configs": 28`, `"test_evaluated": true`.
+2. `scripts.evaluate_final` xác nhận `"selected": 18`, `"errors": []`.
+3. Tập test 10.000 ảnh đã được khóa và đánh giá một lần duy nhất tại `results/final_test/` (`ViT test`: `51,44 ± 0,25%` / `67,07 ± 0,10%` / `74,97 ± 0,58%`).

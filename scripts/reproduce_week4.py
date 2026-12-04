@@ -80,7 +80,7 @@ def check_history(history, row, epochs=100):
     return errors
 
 
-def collect(root=Path('.'), require_swin=False):
+def collect(root=Path('.'), require_swin=False, strict=False):
     sources = [
         ('results/team_week2/p0_runs.csv', 'main', 'p0'),
         ('results/week3/resnet_runs.csv', 'main', 'resnet'),
@@ -131,18 +131,51 @@ def collect(root=Path('.'), require_swin=False):
             cfg_rel = Path(row['config_path'].replace('\\', '/'))
             ckpt_path = root / ckpt_rel
             cfg_path = root / cfg_rel
+            last_path = ckpt_path.with_name('last.pt')
+            meta_path = ckpt_path.with_name('metadata.json')
+            run_log_path = ckpt_path.with_name('metrics.csv')
             ckpt_present = ckpt_path.is_file()
             cfg_present = cfg_path.is_file()
+            last_present = last_path.is_file()
+            meta_present = meta_path.is_file()
+            run_log_present = run_log_path.is_file()
             ckpt_sha_verified = False
+            cfg_verified = False
+            meta_verified = False
+            if strict:
+                if not ckpt_present:
+                    errors.append('missing_checkpoint')
+                if not last_present:
+                    errors.append('missing_last_checkpoint')
+                if not cfg_present:
+                    errors.append('missing_config')
+                if not meta_present:
+                    errors.append('missing_metadata')
+                if not run_log_present:
+                    errors.append('missing_run_metrics')
             if ckpt_present:
                 if hashlib.sha256(ckpt_path.read_bytes()).hexdigest() != row['checkpoint_sha256']:
                     errors.append('checkpoint_sha256')
                 else:
                     ckpt_sha_verified = True
             recipe_path = root / expected_recipe_path(scope, architecture, pct, seed)
-            if cfg_present and recipe_path.is_file():
-                if yaml.safe_load(cfg_path.read_text(encoding='utf-8')) != yaml.safe_load(recipe_path.read_text(encoding='utf-8')):
+            if not recipe_path.is_file():
+                errors.append('missing_recipe')
+            elif cfg_present:
+                cfg_data = yaml.safe_load(cfg_path.read_text(encoding='utf-8'))
+                if cfg_data != yaml.safe_load(recipe_path.read_text(encoding='utf-8')):
                     errors.append('config_recipe')
+                else:
+                    cfg_verified = True
+                if meta_present:
+                    meta_data = json.loads(meta_path.read_text(encoding='utf-8'))
+                    if (meta_data.get('config') != cfg_data
+                            or meta_data.get('manifest_sha256') != row['manifest_sha256']):
+                        errors.append('metadata_config')
+                    else:
+                        meta_verified = True
+            if run_log_present and load_runs(run_log_path) != history:
+                errors.append('run_metrics_mismatch')
             for error in errors:
                 issues.append(dict(run_id=row['run_id'], evidence=rel_log.as_posix(), issue=error))
             status = 'invalid_saved_log' if errors else 'saved_log_consistent'
@@ -158,6 +191,10 @@ def collect(root=Path('.'), require_swin=False):
                 config_path=cfg_rel.as_posix(), audit_status=status,
                 checkpoint_present=ckpt_present,
                 config_present=cfg_present,
+                config_verified=cfg_verified,
+                metadata_present=meta_present,
+                metadata_verified=meta_verified,
+                last_checkpoint_present=last_present,
                 selected_by='best validation accuracy; earliest tied epoch'))
     return records, issues, registry
 
@@ -168,7 +205,7 @@ def main():
                         help='Require full 18 main, 3 ablation, 6 Swin runs with zero issues and verified local checkpoints.')
     args = parser.parse_args()
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    records, issues, registry = collect(require_swin=args.strict)
+    records, issues, registry = collect(require_swin=args.strict, strict=args.strict)
     write_csv(OUTPUT / 'per_seed.csv', records, list(records[0]))
     write_csv(OUTPUT / 'audit_issues.csv', issues, ['run_id', 'evidence', 'issue'])
     write_csv(OUTPUT / 'checkpoint_registry.csv', registry, list(registry[0]))
@@ -209,6 +246,9 @@ def main():
         'local_main_checkpoints': sum(r['scope'] == 'main' and r['checkpoint_present'] for r in registry),
         'local_all_checkpoints': sum(bool(r['checkpoint_present']) for r in registry),
         'verified_checkpoint_hashes': sum(bool(r['checkpoint_sha256_verified']) for r in registry),
+        'local_all_configs': sum(bool(r['config_present']) for r in registry),
+        'verified_configs': sum(bool(r['config_verified']) for r in registry),
+        'verified_metadata': sum(bool(r['metadata_verified']) for r in registry),
         'test_evaluated': Path('results/final_test/summary.csv').is_file(),
         'sources': {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in sorted(
             {'results/team_week2/p0_runs.csv', 'results/week3/resnet_runs.csv',
@@ -221,7 +261,11 @@ def main():
     print(json.dumps(plan, indent=2))
     if args.strict:
         if (plan['main_records'] != 18 or plan['ablation_records'] != 3 or plan['extension_records'] != 6
-                or plan['invalid_run_ids'] or plan['verified_checkpoint_hashes'] != plan['total_records']):
+                or plan['invalid_run_ids']
+                or plan['verified_checkpoint_hashes'] != plan['total_records']
+                or plan['local_all_configs'] != plan['total_records']
+                or plan['verified_configs'] != plan['total_records']
+                or plan['verified_metadata'] != plan['total_records']):
             raise ValueError(f'Strict week-4 audit failed: {json.dumps(plan)}')
 
 
