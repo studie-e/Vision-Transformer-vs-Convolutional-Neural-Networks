@@ -17,9 +17,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import yaml
-from torchvision.datasets import CIFAR10
 
-from src.data import build_loaders, load_manifest
+from src.data import build_loaders, load_manifest, dataset_type, splits_directory
 from src.evaluate import build_run_row, evaluate_checkpoint
 from src.train import factory
 
@@ -50,7 +49,7 @@ def inspect_run(directory, device=None):
         raise ValueError(f'{directory}: missing run metadata')
     data = config['data']
     model = config['model']['factory'].split(':')[0].split('.')[-1]
-    manifest = load_manifest(data['split_seed'], data.get('splits_dir', 'results/splits'))
+    manifest = load_manifest(data['split_seed'], data.get('splits_dir', splits_directory(data.get('dataset', 'cifar10'))))
     row.update(architecture=model, evaluation_device=str(device), train_images=len(manifest['subsets'][row['ratio']]),
                metrics_path=(directory / 'metrics.csv').as_posix())
     return config, result, row, history
@@ -71,7 +70,7 @@ def attention_examples(directory, config, result, output, device='cpu'):
     """Use the first correct and incorrect images in the fixed manifest order."""
     _, loader = build_loaders(config)
     dataset = loader.dataset
-    raw = CIFAR10(config['data']['root'], train=True, download=False)
+    raw = dataset_type(config['data'].get('dataset', 'cifar10'))(config['data']['root'], train=True, download=False)
     model = factory(config['model']['factory'])(config)
     state = torch.load(directory / 'best.pt', weights_only=True, map_location='cpu')
     model.load_state_dict(state['model'])
@@ -140,13 +139,16 @@ def main():
         axis.set(xlabel='Epoch', ylabel='Accuracy', title=f'{args.label}: {name}')
         axis.legend()
         save_figure(fig, args.out / f'{name}_curve.png')
-        confusion = np.zeros((10, 10), dtype=int)
+        nclasses = len(result['class_names'])
+        confusion = np.zeros((nclasses, nclasses), dtype=int)
         np.add.at(confusion, (result['labels'], result['predictions']), 1)
         fig, axis = plt.subplots(figsize=(8, 6))
         fig.colorbar(axis.imshow(confusion, cmap='Blues'), ax=axis)
         axis.set(xlabel='Predicted', ylabel='True', title=f'{args.label}: {name}')
-        axis.set_xticks(range(10), result['class_names'], rotation=45)
-        axis.set_yticks(range(10), result['class_names'])
+        ticks = list(range(0, nclasses, max(1, nclasses // 10)))
+        tick_names = [result['class_names'][i] for i in ticks]
+        axis.set_xticks(ticks, tick_names, rotation=45)
+        axis.set_yticks(ticks, tick_names)
         save_figure(fig, args.out / f'{name}_confusion.png')
         if row['architecture'] == 'vit':
             attention_examples(directory, config, result, args.out / f'{name}_attention.png',

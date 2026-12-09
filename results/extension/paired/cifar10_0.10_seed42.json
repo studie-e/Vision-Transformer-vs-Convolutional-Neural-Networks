@@ -1,0 +1,96 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "split": "val",
+    "split_seed": 2026,
+    "train_seed": 42,
+    "ratio": "0.10",
+    "manifest_sha256": "d888fd1e3a2c0e121b60b55337dbecf68cef9d65dfc6fc372e2ca2a81d916e19"
+  },
+  "all_images": {
+    "total": 5000,
+    "both_correct": 2219,
+    "first_only": 388,
+    "second_only": 1493,
+    "both_wrong": 900
+  },
+  "per_class": {
+    "airplane": {
+      "total": 500,
+      "both_correct": 248,
+      "first_only": 40,
+      "second_only": 135,
+      "both_wrong": 77
+    },
+    "automobile": {
+      "total": 500,
+      "both_correct": 257,
+      "first_only": 25,
+      "second_only": 174,
+      "both_wrong": 44
+    },
+    "bird": {
+      "total": 500,
+      "both_correct": 167,
+      "first_only": 55,
+      "second_only": 158,
+      "both_wrong": 120
+    },
+    "cat": {
+      "total": 500,
+      "both_correct": 93,
+      "first_only": 42,
+      "second_only": 180,
+      "both_wrong": 185
+    },
+    "deer": {
+      "total": 500,
+      "both_correct": 201,
+      "first_only": 37,
+      "second_only": 156,
+      "both_wrong": 106
+    },
+    "dog": {
+      "total": 500,
+      "both_correct": 211,
+      "first_only": 60,
+      "second_only": 118,
+      "both_wrong": 111
+    },
+    "frog": {
+      "total": 500,
+      "both_correct": 294,
+      "first_only": 34,
+      "second_only": 96,
+      "both_wrong": 76
+    },
+    "horse": {
+      "total": 500,
+      "both_correct": 239,
+      "first_only": 31,
+      "second_only": 143,
+      "both_wrong": 87
+    },
+    "ship": {
+      "total": 500,
+      "both_correct": 298,
+      "first_only": 39,
+      "second_only": 127,
+      "both_wrong": 36
+    },
+    "truck": {
+      "total": 500,
+      "both_correct": 211,
+      "first_only": 25,
+      "second_only": 206,
+      "both_wrong": 58
+    }
+  },
+  "first": "vit",
+  "second": "resnet",
+  "checkpoint_sha256": {
+    "resnet": "8f5ccdf6926bfb23afe3263b6d902b51444e8d762c101466e06c23245afc3e82",
+    "vit": "483cdb623f86d5f77ec698f22c8f65aef1ba73e699995c5ad7c13f64a54b9816"
+  },
+  "device": "cpu"
+}

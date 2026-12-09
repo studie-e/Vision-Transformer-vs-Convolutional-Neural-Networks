@@ -1,0 +1,96 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "split": "val",
+    "split_seed": 2027,
+    "train_seed": 43,
+    "ratio": "1.00",
+    "manifest_sha256": "6a5141049401c5a22f6332f847d076074d136c1a6c181f157873b8c65123d9dd"
+  },
+  "all_images": {
+    "total": 5000,
+    "both_correct": 3625,
+    "first_only": 162,
+    "second_only": 967,
+    "both_wrong": 246
+  },
+  "per_class": {
+    "airplane": {
+      "total": 500,
+      "both_correct": 395,
+      "first_only": 11,
+      "second_only": 77,
+      "both_wrong": 17
+    },
+    "automobile": {
+      "total": 500,
+      "both_correct": 423,
+      "first_only": 11,
+      "second_only": 55,
+      "both_wrong": 11
+    },
+    "bird": {
+      "total": 500,
+      "both_correct": 284,
+      "first_only": 16,
+      "second_only": 162,
+      "both_wrong": 38
+    },
+    "cat": {
+      "total": 500,
+      "both_correct": 225,
+      "first_only": 20,
+      "second_only": 190,
+      "both_wrong": 65
+    },
+    "deer": {
+      "total": 500,
+      "both_correct": 326,
+      "first_only": 21,
+      "second_only": 130,
+      "both_wrong": 23
+    },
+    "dog": {
+      "total": 500,
+      "both_correct": 339,
+      "first_only": 27,
+      "second_only": 96,
+      "both_wrong": 38
+    },
+    "frog": {
+      "total": 500,
+      "both_correct": 405,
+      "first_only": 14,
+      "second_only": 65,
+      "both_wrong": 16
+    },
+    "horse": {
+      "total": 500,
+      "both_correct": 403,
+      "first_only": 15,
+      "second_only": 66,
+      "both_wrong": 16
+    },
+    "ship": {
+      "total": 500,
+      "both_correct": 419,
+      "first_only": 14,
+      "second_only": 60,
+      "both_wrong": 7
+    },
+    "truck": {
+      "total": 500,
+      "both_correct": 406,
+      "first_only": 13,
+      "second_only": 66,
+      "both_wrong": 15
+    }
+  },
+  "first": "vit",
+  "second": "resnet",
+  "checkpoint_sha256": {
+    "resnet": "dca54b77e323047ced0f5fb11312d16c0d8d95876ee4b77c82c21603a308ef9e",
+    "vit": "d09ec77c4e185671d80bc8fdb23705e8915d2b5b5271e167d81c030cfbfc8170"
+  },
+  "device": "cpu"
+}

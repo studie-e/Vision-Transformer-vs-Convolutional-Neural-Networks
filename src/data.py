@@ -48,7 +48,20 @@ RATIOS = (0.10, 0.50, 1.00)
 # ---------------------------------------------------------------------------
 
 # Hiền phụ trách augmentation và chuẩn hóa ảnh train.
-def make_train_transform():
+def dataset_type(name):
+    return {'cifar10': datasets.CIFAR10, 'cifar100': datasets.CIFAR100}[name]
+
+
+def splits_directory(name):
+    return {'cifar10': 'results/splits', 'cifar100': 'results/splits/cifar100'}[name]
+
+
+def normalization(name):
+    return {'cifar10': (CIFAR10_MEAN, CIFAR10_STD),
+            'cifar100': ((0.5071, 0.4867, 0.4408), (0.2675, 0.2565, 0.2761))}[name]
+
+
+def make_train_transform(dataset='cifar10'):
     """Transform cho tập train: augmentation → ToTensor → Normalize.
 
     RandomCrop và RandomHorizontalFlip là augmentation cơ bản phổ biến cho CIFAR-10.
@@ -61,16 +74,16 @@ def make_train_transform():
         transforms.RandomHorizontalFlip(),
         # Chuyển ảnh PIL/numpy sang tensor float [0,1] rồi chuẩn hóa về phân phối chuẩn.
         transforms.ToTensor(),
-        transforms.Normalize(CIFAR10_MEAN, CIFAR10_STD),
+        transforms.Normalize(*normalization(dataset)),
     ])
 
 
 # Hiền phụ trách chuyển tensor và chuẩn hóa ảnh validation/test.
-def make_eval_transform():
+def make_eval_transform(dataset='cifar10'):
     """Transform cho val/test: chỉ ToTensor và Normalize, không augmentation."""
     return transforms.Compose([
         transforms.ToTensor(),
-        transforms.Normalize(CIFAR10_MEAN, CIFAR10_STD),
+        transforms.Normalize(*normalization(dataset)),
     ])
 
 
@@ -79,7 +92,7 @@ def make_eval_transform():
 # ---------------------------------------------------------------------------
 
 # Hiền phụ trách lấy ngẫu nhiên số chỉ số bằng nhau cho từng lớp.
-def _stratified_indices(targets, n_per_class, rng):
+def _stratified_indices(targets, n_per_class, rng, num_classes=10):
     """Lấy n_per_class chỉ số cho mỗi lớp theo thứ tự ngẫu nhiên từ rng.
 
     Đầu vào:
@@ -92,12 +105,12 @@ def _stratified_indices(targets, n_per_class, rng):
     Phân tầng: đảm bảo mỗi lớp có đúng n_per_class ảnh, không lệch phân phối.
     """
     # Nhóm chỉ số theo nhãn trước.
-    class_indices = [[] for _ in range(NUM_CLASSES)]
+    class_indices = [[] for _ in range(num_classes)]
     for idx, label in enumerate(targets):
         class_indices[int(label)].append(idx)
 
     selected = []
-    for cls_idx in range(NUM_CLASSES):
+    for cls_idx in range(num_classes):
         pool = class_indices[cls_idx]
         # Xáo trộn trong từng lớp theo rng; không dùng random toàn cục để tránh ảnh hưởng RNG ngoài.
         perm = torch.randperm(len(pool), generator=rng).tolist()
@@ -110,7 +123,7 @@ def _stratified_indices(targets, n_per_class, rng):
 
 
 # Hiền phụ trách tách train/validation và tạo các tập con lồng nhau theo seed.
-def make_splits(split_seed, root='data', download=False):
+def make_splits(split_seed, root='data', download=False, dataset='cifar10'):
     """Tạo split 45k/5k train/val từ tập train CIFAR-10 và tập con 10%/50%/100%.
 
     Đầu vào:
@@ -130,7 +143,9 @@ def make_splits(split_seed, root='data', download=False):
         Đạt được bằng cách lấy dần: 450/lớp, 2250/lớp, 4500/lớp từ cùng thứ tự ngẫu nhiên.
     """
     # Nạp dataset chỉ để lấy nhãn; không cần transform vì chỉ dùng chỉ số và nhãn.
-    base = datasets.CIFAR10(root=root, train=True, download=download)
+    base = dataset_type(dataset)(root=root, train=True, download=download)
+    classes = CLASSES if dataset == 'cifar10' else tuple(base.classes)
+    num_classes = len(classes)
     # 50.000 ảnh CIFAR-10 train, 5.000 ảnh/lớp; kiểm tra để phát hiện lỗi tải sớm.
     if len(base) != 50_000:
         raise ValueError(f'CIFAR-10 train cần 50.000 ảnh; tìm thấy {len(base)}')
@@ -139,7 +154,7 @@ def make_splits(split_seed, root='data', download=False):
 
     # --- Bước 1: tách 5.000 validation phân tầng (500/lớp) từ 50.000 ảnh train gốc ---
     # 500 ảnh/lớp × 10 lớp = 5.000 val; phần còn lại (4.500/lớp) là train.
-    val_indices = _stratified_indices(base.targets, n_per_class=500, rng=rng)
+    val_indices = _stratified_indices(base.targets, n_per_class=5000 // num_classes, rng=rng, num_classes=num_classes)
     val_set = set(val_indices)
 
     # Các chỉ số không thuộc val là train; giữ thứ tự ổn định bằng cách lọc theo thứ tự gốc.
@@ -155,26 +170,26 @@ def make_splits(split_seed, root='data', download=False):
 
     # Xáo trộn train_indices theo lớp để lấy tập con phân tầng và lồng nhau.
     # Dùng rng tiếp theo sau bước 1 để bảo đảm cùng split_seed cho ra cùng kết quả.
-    class_train = [[] for _ in range(NUM_CLASSES)]
+    class_train = [[] for _ in range(num_classes)]
     for local_i, global_i in enumerate(train_indices):
         class_train[train_targets[local_i]].append(global_i)
 
     # Xáo trộn trong từng lớp một lần duy nhất → lấy 450/2250/4500 theo thứ tự này.
     ordered_per_class = []
-    for cls in range(NUM_CLASSES):
+    for cls in range(num_classes):
         perm = torch.randperm(len(class_train[cls]), generator=rng).tolist()
         ordered_per_class.append([class_train[cls][perm[i]] for i in range(len(class_train[cls]))])
 
     n_per_class = {
-        '0.10': 450,    # 10% × 4.500/lớp
-        '0.50': 2_250,  # 50% × 4.500/lớp
-        '1.00': 4_500,  # 100% × 4.500/lớp
+        '0.10': 4500 // num_classes,    # 10% × 4.500/lớp
+        '0.50': 22500 // num_classes,  # 50% × 4.500/lớp
+        '1.00': 45000 // num_classes,  # 100% × 4.500/lớp
     }
     subsets = {}
     for ratio_str, n in n_per_class.items():
         # Lấy n đầu tiên từ mỗi lớp; vì cùng thứ tự nên 10% ⊂ 50% ⊂ 100%.
         subset = []
-        for cls in range(NUM_CLASSES):
+        for cls in range(num_classes):
             subset.extend(ordered_per_class[cls][:n])
         subsets[ratio_str] = subset
 
@@ -186,10 +201,10 @@ def make_splits(split_seed, root='data', download=False):
     # --- Bước 3: thống kê số ảnh/lớp để kiểm tra ---
     # Hiền phụ trách đếm số ảnh của từng lớp trong danh sách chỉ số.
     def count_per_class(indices):
-        counts = [0] * NUM_CLASSES
+        counts = [0] * num_classes
         for i in indices:
             counts[base.targets[i]] += 1
-        return dict(zip(CLASSES, counts))
+        return dict(zip(classes, counts))
 
     stats = {
         'train_total': len(train_indices),
@@ -201,6 +216,7 @@ def make_splits(split_seed, root='data', download=False):
     }
 
     return {
+        **({'dataset': dataset, 'classes': list(classes)} if dataset == 'cifar100' else {}),
         'train_indices': train_indices,
         'val_indices': val_indices,
         'subsets': subsets,
@@ -263,6 +279,10 @@ def validate_manifest(m, targets=None, split_seed=None):
     """Validate actual indices; optionally recompute balance from CIFAR labels."""
     if split_seed is not None and m['split_seed'] != split_seed:
         raise ValueError('Manifest split_seed mismatch')
+    classes = m.get('classes', CLASSES)
+    num_classes = {'cifar10': 10, 'cifar100': 100}[m.get('dataset', 'cifar10')]
+    if len(classes) != num_classes or len(set(classes)) != num_classes:
+        raise ValueError('Invalid manifest classes')
     groups = {'train': m['train_indices'], 'val': m['val_indices'], **m['subsets']}
     sizes = {'train': 45000, 'val': 5000, '0.10': 4500, '0.50': 22500, '1.00': 45000}
     for name, size in sizes.items():
@@ -273,7 +293,7 @@ def validate_manifest(m, targets=None, split_seed=None):
             raise ValueError(f'{name}: invalid index')
         if targets is not None:
             counts = Counter(int(targets[i]) for i in idx)
-            if counts != {c: size // 10 for c in range(10)}:
+            if counts != {c: size // num_classes for c in range(num_classes)}:
                 raise ValueError(f'{name}: not stratified against actual labels')
     train, val = set(groups['train']), set(groups['val'])
     if train & val or train | val != set(range(50000)):
@@ -282,9 +302,9 @@ def validate_manifest(m, targets=None, split_seed=None):
         raise ValueError('Subsets are not nested within training data')
     expected_stats = {
         'train_total': 45000, 'val_total': 5000,
-        'train_per_class': dict.fromkeys(CLASSES, 4500),
-        'val_per_class': dict.fromkeys(CLASSES, 500),
-        'subsets': {r: {'total': sizes[r], 'per_class': dict.fromkeys(CLASSES, sizes[r] // 10)}
+        'train_per_class': dict.fromkeys(classes, 45000 // num_classes),
+        'val_per_class': dict.fromkeys(classes, 5000 // num_classes),
+        'subsets': {r: {'total': sizes[r], 'per_class': dict.fromkeys(classes, sizes[r] // num_classes)}
                     for r in ('0.10', '0.50', '1.00')},
     }
     if m['stats'] != expected_stats:
@@ -323,16 +343,19 @@ def build_loaders(config):
         - num_workers=0 để tương thích với resume xác định của trainer tuần 1.
     """
     data_cfg = config['data']
+    dataset = data_cfg.get('dataset', 'cifar10')
     root        = data_cfg.get('root', 'data')
     download    = data_cfg.get('download', False)
     split_seed  = data_cfg['split_seed']
     ratio       = f"{float(data_cfg['ratio']):.2f}"
     batch_size  = data_cfg.get('batch_size', 128)
-    splits_dir  = data_cfg.get('splits_dir', 'results/splits')
+    splits_dir  = data_cfg.get('splits_dir', splits_directory(dataset))
     train_seed  = config['seed']
 
     # Nạp manifest; không tự tạo split khi chạy build_loaders để tránh sự không nhất quán.
     manifest = load_manifest(split_seed, splits_dir)
+    if manifest.get("dataset", "cifar10") != dataset:
+        raise ValueError("Dataset differs from manifest")
 
     # Lấy danh sách chỉ số tập con theo tỷ lệ.
     if ratio not in manifest['subsets']:
@@ -341,11 +364,13 @@ def build_loaders(config):
     val_idx   = manifest['val_indices']
 
     # Dataset gốc không có transform để dùng lại cho cả train/val với transform khác nhau.
-    train_base = datasets.CIFAR10(root=root, train=True, transform=make_train_transform(),
+    train_base = dataset_type(dataset)(root=root, train=True, transform=make_train_transform(dataset),
                                   download=download)
-    val_base   = datasets.CIFAR10(root=root, train=True, transform=make_eval_transform(),
+    val_base   = dataset_type(dataset)(root=root, train=True, transform=make_eval_transform(dataset),
                                   download=download)
     validate_manifest(manifest, train_base.targets, split_seed)
+    if dataset == 'cifar100' and list(train_base.classes) != manifest['classes']:
+        raise ValueError('Manifest class names differ from CIFAR-100')
 
     train_ds = Subset(train_base, train_idx)
     val_ds   = Subset(val_base,   val_idx)
@@ -371,11 +396,12 @@ def build_test_loader(config):
     Không dùng để tuning hoặc chọn cấu hình.
     """
     data_cfg = config['data']
+    dataset = data_cfg.get('dataset', 'cifar10')
     root       = data_cfg.get('root', 'data')
     download   = data_cfg.get('download', False)
     batch_size = data_cfg.get('batch_size', 128)
 
-    test_ds = datasets.CIFAR10(root=root, train=False, transform=make_eval_transform(),
+    test_ds = dataset_type(dataset)(root=root, train=False, transform=make_eval_transform(dataset),
                                download=download)
     # 10.000 ảnh test; kiểm tra để phát hiện tải thiếu.
     if len(test_ds) != 10_000:
@@ -389,7 +415,7 @@ def build_test_loader(config):
 # ---------------------------------------------------------------------------
 
 # Hiền phụ trách kiểm tra toàn vẹn các manifest đã tạo.
-def _verify_splits(splits_dir='results/splits', seeds=(2026, 2027, 2028), targets=None):
+def _verify_splits(splits_dir='results/splits', seeds=(2026, 2027, 2028), targets=None, dataset='cifar10'):
     """Kiểm tra tính đúng đắn của tất cả manifest đã tạo.
 
     Chạy: python -m src.data --verify
@@ -403,6 +429,8 @@ def _verify_splits(splits_dir='results/splits', seeds=(2026, 2027, 2028), target
             continue
         m = json.loads(path.read_text(encoding='utf-8'))
         try:
+            if m.get('dataset', 'cifar10') != dataset:
+                raise ValueError('Unexpected dataset')
             validate_manifest(m, targets, seed)
         except (ValueError, KeyError, TypeError) as error:
             print(f'[FAIL] seed={seed}: {error}')
@@ -419,12 +447,12 @@ def _verify_splits(splits_dir='results/splits', seeds=(2026, 2027, 2028), target
 
         # Kiểm tra cân bằng lớp trong train (phải là 4.500/lớp)
         for cls, cnt in s['train_per_class'].items():
-            if cnt != 4_500:
+            if cnt != 45000 // len(s['train_per_class']):
                 print(f'[FAIL] seed={seed} train lớp {cls}: {cnt} (cần 4.500)'); ok = False
 
         # Kiểm tra cân bằng lớp trong val (phải là 500/lớp)
         for cls, cnt in s['val_per_class'].items():
-            if cnt != 500:
+            if cnt != 5000 // len(s['val_per_class']):
                 print(f'[FAIL] seed={seed} val lớp {cls}: {cnt} (cần 500)'); ok = False
 
         # Kiểm tra tỷ lệ tập con
@@ -466,6 +494,7 @@ if __name__ == '__main__':
     import argparse, sys
 
     parser = argparse.ArgumentParser(description='Tạo và kiểm tra split CIFAR-10 cho nhóm.')
+    parser.add_argument('--dataset', choices=('cifar10', 'cifar100'), default='cifar10')
     parser.add_argument('--generate', action='store_true',
                         help='Tạo split cho 3 seed (2026, 2027, 2028).')
     parser.add_argument('--verify', action='store_true',
@@ -476,14 +505,15 @@ if __name__ == '__main__':
                         help='Tải CIFAR-10 nếu chưa có.')
     parser.add_argument('--verify-labels', action='store_true',
                         help='Recompute stratification using real CIFAR-10 labels.')
-    parser.add_argument('--splits-dir', default='results/splits',
+    parser.add_argument('--splits-dir', default=None,
                         help='Thư mục lưu manifest (mặc định: results/splits).')
     args = parser.parse_args()
 
+    args.splits_dir = args.splits_dir or splits_directory(args.dataset)
     if args.generate:
         for seed in (2026, 2027, 2028):
             print(f'Đang tạo split seed={seed} ...')
-            split_data = make_splits(split_seed=seed, root=args.root, download=args.download)
+            split_data = make_splits(split_seed=seed, root=args.root, download=args.download, dataset=args.dataset)
             path = save_manifest(split_data, out_dir=args.splits_dir)
             s = split_data['stats']
             print(f'  Lưu tại: {path}')
@@ -493,9 +523,9 @@ if __name__ == '__main__':
         print('Xong. Chạy --verify để kiểm tra.')
 
     if args.verify:
-        targets = (datasets.CIFAR10(root=args.root, train=True, download=args.download).targets
+        targets = (dataset_type(args.dataset)(root=args.root, train=True, download=args.download).targets
                    if args.verify_labels else None)
-        ok = _verify_splits(splits_dir=args.splits_dir, targets=targets)
+        ok = _verify_splits(splits_dir=args.splits_dir, targets=targets, dataset=args.dataset)
         sys.exit(0 if ok else 1)
 
     if not args.generate and not args.verify:

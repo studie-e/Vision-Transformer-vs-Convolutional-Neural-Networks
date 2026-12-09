@@ -1,0 +1,96 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "split": "val",
+    "split_seed": 2028,
+    "train_seed": 44,
+    "ratio": "1.00",
+    "manifest_sha256": "bf81619c7d9590d246f1834c8aa086f62185141accd4ffedec0fa437f29a80ac"
+  },
+  "all_images": {
+    "total": 5000,
+    "both_correct": 3580,
+    "first_only": 147,
+    "second_only": 1011,
+    "both_wrong": 262
+  },
+  "per_class": {
+    "airplane": {
+      "total": 500,
+      "both_correct": 378,
+      "first_only": 18,
+      "second_only": 89,
+      "both_wrong": 15
+    },
+    "automobile": {
+      "total": 500,
+      "both_correct": 420,
+      "first_only": 8,
+      "second_only": 61,
+      "both_wrong": 11
+    },
+    "bird": {
+      "total": 500,
+      "both_correct": 300,
+      "first_only": 20,
+      "second_only": 134,
+      "both_wrong": 46
+    },
+    "cat": {
+      "total": 500,
+      "both_correct": 205,
+      "first_only": 18,
+      "second_only": 208,
+      "both_wrong": 69
+    },
+    "deer": {
+      "total": 500,
+      "both_correct": 342,
+      "first_only": 11,
+      "second_only": 124,
+      "both_wrong": 23
+    },
+    "dog": {
+      "total": 500,
+      "both_correct": 320,
+      "first_only": 32,
+      "second_only": 118,
+      "both_wrong": 30
+    },
+    "frog": {
+      "total": 500,
+      "both_correct": 387,
+      "first_only": 11,
+      "second_only": 83,
+      "both_wrong": 19
+    },
+    "horse": {
+      "total": 500,
+      "both_correct": 398,
+      "first_only": 11,
+      "second_only": 68,
+      "both_wrong": 23
+    },
+    "ship": {
+      "total": 500,
+      "both_correct": 431,
+      "first_only": 8,
+      "second_only": 51,
+      "both_wrong": 10
+    },
+    "truck": {
+      "total": 500,
+      "both_correct": 399,
+      "first_only": 10,
+      "second_only": 75,
+      "both_wrong": 16
+    }
+  },
+  "first": "vit",
+  "second": "resnet",
+  "checkpoint_sha256": {
+    "resnet": "444e15a080de3ab8f0f1cc44f6bc48b1d2729f965f3e176bd4c1e47553b6e030",
+    "vit": "72e74bfca5d81a996c9454201d56047c74fd89f8cdb87ed3f31173fefe044915"
+  },
+  "device": "cpu"
+}

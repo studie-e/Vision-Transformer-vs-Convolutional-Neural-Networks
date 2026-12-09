@@ -7,7 +7,7 @@ from pathlib import Path
 import torch
 from PIL import Image
 
-from src.data import CLASSES, make_eval_transform
+from src.data import CLASSES, make_eval_transform, load_manifest, splits_directory
 from src.evaluate import checked_config
 from src.train import factory
 
@@ -21,6 +21,10 @@ def main():
     args = parser.parse_args()
     state = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
     config = checked_config(state, state['config'])
+    data = config['data']
+    dataset = data.get('dataset', 'cifar10')
+    names = CLASSES if dataset == 'cifar10' else load_manifest(
+        data['split_seed'], data.get('splits_dir', splits_directory(dataset)))['classes']
     model = factory(config['model']['factory'])(config)
     model.load_state_dict(state['model'])
     model.to(args.device).eval()
@@ -28,12 +32,12 @@ def main():
         rgb = original.convert('RGB')
         if rgb.size != (32, 32):
             raise ValueError('Expected a 32x32 image, matching the CIFAR-10 input protocol')
-        tensor = make_eval_transform()(rgb).unsqueeze(0).to(args.device)
+        tensor = make_eval_transform(dataset)(rgb).unsqueeze(0).to(args.device)
     with torch.inference_mode():
         probabilities = model(tensor).softmax(1)[0].cpu().tolist()
     label = max(range(len(probabilities)), key=probabilities.__getitem__)
-    result = dict(label=label, class_name=CLASSES[label],
-                  probabilities=dict(zip(CLASSES, probabilities)),
+    result = dict(label=label, class_name=names[label],
+                  probabilities=dict(zip(names, probabilities, strict=True)),
                   checkpoint_sha256=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
                   device=args.device)
     print(json.dumps(result, indent=2))

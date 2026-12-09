@@ -1,0 +1,16 @@
+{
+  "scope": "integration smoke",
+  "seed": 44,
+  "dataset": "cifar100",
+  "split": "val",
+  "total": 5000,
+  "correct": 215,
+  "metrics": {
+    "fine_accuracy": 0.043,
+    "top5": 0.1336,
+    "intra_errors": 381,
+    "inter_errors": 4404,
+    "coarse_from_fine": 0.1192,
+    "coarse_from_probs": 0.1056
+  }
+}

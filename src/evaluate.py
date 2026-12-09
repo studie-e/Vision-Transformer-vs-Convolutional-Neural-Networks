@@ -26,7 +26,7 @@ import yaml
 from torch import nn
 from torchvision import datasets
 
-from src.data import build_test_loader, load_manifest, make_eval_transform, validate_manifest, manifest_digest, CLASSES
+from src.data import build_test_loader, load_manifest, make_eval_transform, validate_manifest, manifest_digest, CLASSES, dataset_type, splits_directory
 
 
 # Hiền phụ trách đối chiếu cấu hình và manifest với checkpoint đã lưu.
@@ -35,7 +35,10 @@ def checked_config(state, config):
         raise ValueError('Evaluation config differs from checkpoint config')
     if config['data']['factory'] != 'src.data:build_loaders':
         raise ValueError('Evaluator requires the main CIFAR-10 data factory')
-    manifest = load_manifest(config['data']['split_seed'], config['data'].get('splits_dir', 'results/splits'))
+    dataset = config['data'].get('dataset', 'cifar10')
+    manifest = load_manifest(config['data']['split_seed'], config['data'].get('splits_dir', splits_directory(dataset)))
+    if manifest.get('dataset', 'cifar10') != dataset:
+        raise ValueError('Dataset differs from manifest')
     if state.get('manifest_sha256') != manifest_digest(manifest):
         raise ValueError('Checkpoint manifest fingerprint is missing or changed')
     return state['config']
@@ -114,13 +117,14 @@ def evaluate_checkpoint(checkpoint_path, config, split='val', device='cpu'):
     model.eval()
 
     # Tạo loader.
+    dataset = config['data'].get('dataset', 'cifar10')
     if split == 'val':
         manifest = load_manifest(
             config['data']['split_seed'],
-            splits_dir=config['data'].get('splits_dir', 'results/splits'))
+            splits_dir=config['data'].get('splits_dir', splits_directory(dataset)))
         val_indices = manifest['val_indices']
-        base = datasets.CIFAR10(root=config['data'].get('root', 'data'),
-                                train=True, transform=make_eval_transform(),
+        base = dataset_type(dataset)(root=config['data'].get('root', 'data'),
+                                train=True, transform=make_eval_transform(dataset),
                                 download=config['data'].get('download', False))
         validate_manifest(manifest, base.targets, config['data']['split_seed'])
         from torch.utils.data import DataLoader, Subset
@@ -129,6 +133,7 @@ def evaluate_checkpoint(checkpoint_path, config, split='val', device='cpu'):
                             shuffle=False, num_workers=0)
     elif split == 'test':
         loader = build_test_loader(config)
+        base = loader.dataset
     else:
         raise ValueError(f"split phải là 'val' hoặc 'test', nhận được: {split!r}")
 
@@ -138,6 +143,8 @@ def evaluate_checkpoint(checkpoint_path, config, split='val', device='cpu'):
         for images, labels in loader:
             images = images.to(device)
             logits = model(images)                        # [B, C]
+            if logits.ndim != 2 or logits.shape[1] != (100 if dataset == 'cifar100' else 10):
+                raise ValueError('Checkpoint output differs from dataset class count')
             probs  = nn.functional.softmax(logits, dim=1) # [B, C]
             preds  = logits.argmax(dim=1)                 # [B]
             all_preds.extend(preds.cpu().tolist())
@@ -150,7 +157,11 @@ def evaluate_checkpoint(checkpoint_path, config, split='val', device='cpu'):
         'predictions':  all_preds,
         'probabilities': all_probs,
         'labels':       all_labels,
-        'class_names':  list(CLASSES),
+        'class_names': list(CLASSES if dataset == 'cifar10' else base.classes),
+        'dataset': dataset, 'split': split, 'split_seed': config['data']['split_seed'],
+        'train_seed': config['seed'], 'ratio': config['data']['ratio'],
+        'manifest_sha256': state['manifest_sha256'],
+        'image_ids': list(val_indices) if split == 'val' else list(range(len(base))),
     }
 
 

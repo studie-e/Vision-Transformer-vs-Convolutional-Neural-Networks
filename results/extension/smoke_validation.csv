@@ -1,0 +1,16 @@
+run_id,model,ratio,split_seed,train_seed,protocol_id,source_sha256,git_status,manifest_sha256,checkpoint_sha256,params,config_path,commit,checkpoint_path,split,accuracy,correct,total,best_val_accuracy,best_epoch,global_step,checkpoint_step,checkpoint_epoch,train_seconds_total,train_seconds_per_epoch,notes,evaluated_utc
+hien_cifar100_smoke,src.models.vit:build_model,0.10,2028,44,f89d34fac78f8498988899873f24ce14cd5377a50e2d27f08ee8dfe68cd70011,3a71424ab9fed691d2008db1c71b2016fe214a4ddba1813a4c36201242e89b71,"M src/data.py
+ M src/evaluate.py
+ M src/predict.py
+ M src/visualize.py
+?? configs/extension/
+?? docs/hien-buoi-01.md
+?? results/extension/
+?? results/splits/cifar100/
+?? scripts/baseline_class_errors.py
+?? scripts/cifar100_mapping.py
+?? scripts/paired_extension.py
+?? scripts/rq1_effects.py
+?? scripts/validation_translations.py
+?? tests/test_hien_extension.py
+?? tests/test_rq1_effects.py",1815f7b2dba8ee53becd0fbf7908ed6d6613f07e3e05eb7971856c552a82e42a,b39bb365caa9e38ba05d127dff542ef61b36d664290d06729f02ca6e1fd35ba9,283012,configs\extension\hien_cifar100_smoke.yaml,f2c16728ade8de43bf63c4054aaa352a46210edf,runs\extension\hien_cifar100_smoke\best.pt,val,0.043,215,5000,0.043,1,36,36,1,32.20792090000032,32.20792090000032,,2026-12-09T18:14:27.604948+00:00
