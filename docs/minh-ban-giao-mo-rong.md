@@ -131,4 +131,37 @@ python -X utf8 -m scripts.extension_registry --stage merge
 
 ## 5. Đường dẫn checkpoint, config, log và checksum của Minh (Seed `2027/43`)
 
-*(Sẽ cập nhật ngay sau khi hoàn tất huấn luyện và nghiệm thu 12 lượt Mốc A+B của seed `2027/43` vào [`results/extension/registry/seed43_runs.csv`](../results/extension/registry/seed43_runs.csv), [`seed43_checksums.json`](../results/extension/registry/seed43_checksums.json) và [`seed43_checksums.sha256.txt`](../results/extension/registry/seed43_checksums.sha256.txt).)*
+Toàn bộ **12/12 lượt Mốc A+B** của cặp seed `2027/43` (`split_seed=2027`, `train_seed=43`, 100 epoch mỗi lượt) đã huấn luyện hoàn tất trên GPU CUDA, kiểm toán đầy đủ `config.yaml`, `metadata.json`, `metrics.csv`, `last.pt` và `tensorboard/` (`1..100` epoch), và đánh giá lại `best.pt` trên `split: val` (5.000 ảnh, khóa test CIFAR-100):
+
+- **Bảng registry đầy đủ:** [`results/extension/registry/seed43_runs.csv`](../results/extension/registry/seed43_runs.csv)
+- **Bảng tổng hợp toàn nhóm (gồm 18 baseline CIFAR-10 + 12 lượt seed 43):** [`extension_registry.csv`](../results/extension/registry/extension_registry.csv) và [`rq1_val_input.csv`](../results/extension/registry/rq1_val_input.csv)
+- **Tệp checksum độc lập:** [`seed43_checksums.json`](../results/extension/registry/seed43_checksums.json) · [`seed43_checksums.sha256.txt`](../results/extension/registry/seed43_checksums.sha256.txt)
+- *(Ghi chú thời gian cho Hiền: các lượt #6–#12 chạy song song trên GPU để rút ngắn thời gian hoàn thành, nên cột `train_seconds_total` không dùng so tốc độ; phần benchmark tốc độ/VRAM sẽ đo đơn luồng riêng ở Buổi 12–13. Riêng `manifest_sha256` cố định của `2027` là `6a5141049401c5a22f6332f847d076074d136c1a6c181f157873b8c65123d9dd` cho CIFAR-10 và `20ff019c2fb1ae5e8f6a4fe883c96cc3bf759bd355c3b959c4a23662bde6a58e` cho CIFAR-100.)*
+
+| `run_id` | Mốc | Đúng / 5.000 (`val`) | Val Acc | Best Epoch | Thư mục run (`best.pt`, `config.yaml`, `metrics.csv`, `predictions_val.json`) | SHA-256 `best.pt` |
+|---|---|---:|---:|---:|---|---|
+| `cifar10_vit_conv_10_seed43` | A | `2.660` | **53,20%** | 84 | `runs/extension/cifar10_vit_conv_10_seed43/` | `b659e2158b0147f172f881dd6900017655e4ac7d068112ea6291f557b64e6cd7` |
+| `cifar10_vit_conv_50_seed43` | A | `3.394` | **67,88%** | 86 | `runs/extension/cifar10_vit_conv_50_seed43/` | `7d91ebb251a910e15a2c0f0481f0bf6c42b6ba5a7f6abf18c190f99724d38a98` |
+| `cifar10_vit_conv_100_seed43` | A | `3.778` | **75,56%** | 90 | `runs/extension/cifar10_vit_conv_100_seed43/` | `7f080dfe71da8b12d00c58b745a4132d0e7cec1975313e68dbb06fe3e7410d2c` |
+| `cifar100_resnet_10_seed43` | A | `1.492` | **29,84%** | 85 | `runs/extension/cifar100_resnet_10_seed43/` | `2e1c923df0ff4c2cb617f325dc06100876e03b204deb0907852c003543e0da0e` |
+| `cifar100_resnet_50_seed43` | B | `2.937` | **58,74%** | 85 | `runs/extension/cifar100_resnet_50_seed43/` | `81c742b34cf940083842666888cca3f98371127ba5f5b9f81a93a57173f97074` |
+| `cifar100_resnet_100_seed43` | A | `3.364` | **67,28%** | 92 | `runs/extension/cifar100_resnet_100_seed43/` | `94c6c31116778dc4d47fb4dca0c9100669bc589cad5e3f3574401b556db7874c` |
+| `cifar100_vit_10_seed43` | A | `919` | **18,38%** | 82 | `runs/extension/cifar100_vit_10_seed43/` | `be211b5f146cf3cb5584a96ba68f14a1e4d3d36c91a39f41d0cc39c8936d6163` |
+| `cifar100_vit_50_seed43` | B | `1.815` | **36,30%** | 88 | `runs/extension/cifar100_vit_50_seed43/` | `5ff3bdb03d3ac0ea2801d20d1553ead38ef5b21569bd1c08ef66a5545fe05fff` |
+| `cifar100_vit_100_seed43` | A | `2.334` | **46,68%** | 84 | `runs/extension/cifar100_vit_100_seed43/` | `64c601d88475ce63db0fce547ee3d9580fbc9f94f48e1642ab082cb918af1232` |
+| `cifar100_vit_conv_10_seed43` | A | `1.022` | **20,44%** | 93 | `runs/extension/cifar100_vit_conv_10_seed43/` | `27d6e23192e6366420dabafed57354b08a7cb69a10f63c2bd3efd928fada2bca` |
+| `cifar100_vit_conv_50_seed43` | B | `1.816` | **36,32%** | 82 | `runs/extension/cifar100_vit_conv_50_seed43/` | `20794b7729b4ae5078a63efc51535f821c27b82eba5b2dc0436d592312952b61` |
+| `cifar100_vit_conv_100_seed43` | A | `2.313` | **46,26%** | 79 | `runs/extension/cifar100_vit_conv_100_seed43/` | `4f0e12e8ea95b12b0911ad010e67d30d4d6cef1db26fe0d47a5b2a78ef77c357` |
+
+- **Kiểm tra ghép cặp sơ bộ trên seed 43 (`scripts/paired_extension.py`, chỉ đọc validation):**
+  - CIFAR-100 10%: `ViT` vs `ViT-Conv` (`top-1` `18,38%` vs `20,44%`, $\Delta(10\%, 43) = +2,06$ điểm %; `top-5` `44,14%` vs `46,32%`; cùng đúng `572`, chỉ `ViT-Conv` đúng `450`, chỉ `ViT` đúng `347`, cùng sai `3.631`).
+  - CIFAR-100 100%: `ViT` vs `ViT-Conv` (`top-1` `46,68%` vs `46,26%`, $\Delta(100\%, 43) = -0,42$ điểm %; `top-5` `77,24%` vs `76,66%`; cùng đúng `1.820`, chỉ `ViT-Conv` đúng `493`, chỉ `ViT` đúng `514`, cùng sai `2.173`).
+  - Với riêng cặp seed `2027/43` trên CIFAR-100: $I(43) = \Delta(10\%, 43) - \Delta(100\%, 43) = +2{,}48$ điểm %; còn chờ ghép đủ cặp `42` (Lan Anh) và `44` (Hiền) trước khi kết luận qua 3 seed.
+  - Để kiểm tra chéo mã băm SHA-256 trên máy khác sau khi tải các tệp `runs/extension/*/`, chạy:
+    ```powershell
+    Get-Content results/extension/registry/seed43_checksums.sha256.txt | ForEach-Object {
+        $hash, $path = $_ -split '\s+', 2
+        $actual = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
+        if ($actual -ne $hash) { throw "Mismatch: $path" }
+    }
+    ```
