@@ -1,0 +1,33 @@
+# Người phụ trách: Lan Anh (cấu hình vit_conv trên CIFAR100, 100% dữ liệu, seed 43/split 2027, Mốc A).
+# Mã định danh lượt chạy (run_id): cifar100_vit_conv_100_seed43
+seed: 43
+model:
+  factory: src.models.vit_conv:build_model
+  kwargs:
+    image_size: 32
+    patch_size: 4
+    embed_dim: 96
+    depth: 4
+    num_heads: 4
+    mlp_ratio: 1.5
+    num_classes: 100
+    dropout: 0.1
+    use_pos_embed: true
+    stem_channels:
+    - 16
+    - 16
+    - 32
+data:
+  dataset: cifar100
+  factory: src.data:build_loaders
+  root: data
+  download: false
+  split_seed: 2027
+  ratio: '1.00'
+  batch_size: 128
+  splits_dir: results/splits/cifar100
+training:
+  epochs: 100
+  optimizer: adamw
+  lr: 0.0003
+  weight_decay: 0.05

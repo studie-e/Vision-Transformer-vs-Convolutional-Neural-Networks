@@ -1,0 +1,33 @@
+# Người phụ trách: Lan Anh (cấu hình vit_conv trên CIFAR10, 50% dữ liệu, seed 44/split 2028, Mốc A).
+# Mã định danh lượt chạy (run_id): cifar10_vit_conv_50_seed44
+seed: 44
+model:
+  factory: src.models.vit_conv:build_model
+  kwargs:
+    image_size: 32
+    patch_size: 4
+    embed_dim: 96
+    depth: 4
+    num_heads: 4
+    mlp_ratio: 1.5
+    num_classes: 10
+    dropout: 0.1
+    use_pos_embed: true
+    stem_channels:
+    - 16
+    - 16
+    - 32
+data:
+  dataset: cifar10
+  factory: src.data:build_loaders
+  root: data
+  download: false
+  split_seed: 2028
+  ratio: '0.50'
+  batch_size: 128
+  splits_dir: results/splits
+training:
+  epochs: 100
+  optimizer: adamw
+  lr: 0.0003
+  weight_decay: 0.05

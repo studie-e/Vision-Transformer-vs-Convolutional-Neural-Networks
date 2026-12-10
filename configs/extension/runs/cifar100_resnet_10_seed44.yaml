@@ -1,0 +1,24 @@
+# Người phụ trách: Minh (cấu hình resnet trên CIFAR100, 10% dữ liệu, seed 44/split 2028, Mốc A).
+# Mã định danh lượt chạy (run_id): cifar100_resnet_10_seed44
+seed: 44
+model:
+  factory: src.models.resnet:build_model
+  kwargs:
+    width: 16
+    blocks_per_stage: 3
+    num_classes: 100
+data:
+  dataset: cifar100
+  factory: src.data:build_loaders
+  root: data
+  download: false
+  split_seed: 2028
+  ratio: '0.10'
+  batch_size: 128
+  splits_dir: results/splits/cifar100
+training:
+  epochs: 100
+  optimizer: sgd
+  lr: 0.05
+  momentum: 0.9
+  weight_decay: 0.0005
