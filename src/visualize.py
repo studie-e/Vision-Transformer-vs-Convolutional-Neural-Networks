@@ -150,7 +150,7 @@ def main():
         axis.set_xticks(ticks, tick_names, rotation=45)
         axis.set_yticks(ticks, tick_names)
         save_figure(fig, args.out / f'{name}_confusion.png')
-        if row['architecture'] == 'vit':
+        if row['architecture'] in ('vit', 'vit_conv'):
             attention_examples(directory, config, result, args.out / f'{name}_attention.png',
                                device=row['evaluation_device'])
     with (args.out / 'validation.csv').open('w', encoding='utf-8', newline='') as stream:

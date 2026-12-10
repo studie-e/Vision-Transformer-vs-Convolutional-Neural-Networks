@@ -36,11 +36,13 @@ python -m scripts.summarize_hien_baselines
 
 Khi có checkpoint mới, xuất JSON cho hai mô hình bằng `src.evaluate --split val --predictions ...`. Ghép theo ID bằng `python -m scripts.paired_extension vit.json vit_conv.json --hierarchy results/splits/cifar100/hierarchy.json --out paired.json` (bỏ --hierarchy cho CIFAR-10). Với registry đủ ba seed, chạy `python -m scripts.rq1_effects inputs.csv effects.csv`. Chạy cùng backend cho hai mô hình; để so RQ3 với số CPU đã xuất thì đánh giá checkpoint mới bằng CPU hoặc chạy lại cả cặp trên cùng GPU.
 
-## Hai bàn giao cần để mở mốc A
+## Trạng thái bàn giao trước mốc A
+
+Đã tích hợp commit `36c81a0` của Lan Anh và chạy YAML smoke ViT-Conv trên CIFAR-100 bằng CPU (split 2028, train seed 44). Sau 1 epoch và 36 bước, checkpoint nạp lại đạt 203/5.000 ảnh validation đúng. Ghép với smoke ViT gốc trên cùng ảnh cho 56 ảnh cả hai đúng, 159 chỉ ViT đúng, 147 chỉ ViT-Conv đúng và 4.638 cả hai sai. Các số này kiểm tra đường chạy và phép ghép ID. Đánh giá hiệu quả của stem sẽ dùng recipe 100 epoch và ba cặp seed. [Bảng ghép](../results/extension/paired_smoke_vit_conv_seed44.json) · [Attention map từ checkpoint](../results/extension/smoke_vit_conv_seed44_figures/1_vit_conv_0.10_attention.png).
 
 | Người | Cần gửi cho Hiền | Dùng để làm gì |
 |---|---|---|
-| Lan Anh | Mã commit và factory ViT-Conv, YAML/kwargs cho 10 và 100 lớp, bảng shape/params so với ViT gốc, API attention theo layer/head | Smoke đúng biến thể rồi chạy seed 44. Khi có kết quả seed 42, gửi registry cùng best/last, config, metadata, log và hash để phân tích ghép cặp. |
+| Lan Anh | Đã nhận kiến trúc, cấu hình và API attention. Sau huấn luyện cần registry cùng best/last, config, metadata, log và hash của seed 42. | Ghép kết quả chính thức qua ba seed. |
 | Minh | Recipe 100 epoch đã khóa và quy ước registry/run ID chung, GPU hoặc lịch chạy seed 44, phiên bản môi trường và nơi lưu run | Profiling, chạy các baseline và ViT-Conv trên cùng protocol. Gửi thêm gói seed 43 sau train; ở mốc C cần trainer Fixed Updates đã kiểm tra LR, resume và lịch validation. |
 
 Nhóm chốt danh sách checkpoint trước buổi đánh giá test. Sau đó Hiền mới tổng hợp Δ/I chính thức, bảng hierarchical/robustness cho ViT-Conv và kết luận trên CIFAR-100.
