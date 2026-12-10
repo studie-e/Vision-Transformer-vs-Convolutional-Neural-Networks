@@ -1,0 +1,42 @@
+{
+  "python": "3.13.7",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "commit": "e57832dd63189cd3c9520efbcaec95d9a305c68f",
+  "git_status": "",
+  "source_sha256": "a1e3fad3f7e0732c5ddd1630caad292da4982834057ea13328a85db3efe83811",
+  "created_utc": "2026-12-10T14:18:25.812577+00:00",
+  "parameters": 278324,
+  "device": "cuda",
+  "config": {
+    "seed": 43,
+    "model": {
+      "factory": "src.models.resnet:build_model",
+      "kwargs": {
+        "width": 16,
+        "blocks_per_stage": 3,
+        "num_classes": 100
+      }
+    },
+    "data": {
+      "dataset": "cifar100",
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2027,
+      "ratio": "0.50",
+      "batch_size": 128,
+      "splits_dir": "results/splits/cifar100"
+    },
+    "training": {
+      "epochs": 100,
+      "optimizer": "sgd",
+      "lr": 0.05,
+      "momentum": 0.9,
+      "weight_decay": 0.0005
+    }
+  },
+  "manifest_sha256": "20ff019c2fb1ae5e8f6a4fe883c96cc3bf759bd355c3b959c4a23662bde6a58e"
+}
