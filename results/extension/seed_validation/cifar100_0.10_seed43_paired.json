@@ -722,7 +722,7 @@
     "intra_errors": 660,
     "inter_errors": 3421,
     "coarse_from_fine": 0.3158,
-    "coarse_from_probs": 0.3324
+    "coarse_from_probs": 0.3326
   },
   "second": {
     "fine_accuracy": 0.2044,
@@ -744,5 +744,5 @@
       "registry_correct": 1022
     }
   },
-  "eval_device": "cpu"
+  "eval_device": "cuda"
 }

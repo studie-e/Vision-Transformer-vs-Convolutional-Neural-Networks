@@ -10,9 +10,9 @@
   "all_images": {
     "total": 5000,
     "both_correct": 1820,
-    "first_only": 512,
+    "first_only": 514,
     "second_only": 493,
-    "both_wrong": 2175
+    "both_wrong": 2173
   },
   "per_class": {
     "apple": {
@@ -284,9 +284,9 @@
     "kangaroo": {
       "total": 50,
       "both_correct": 14,
-      "first_only": 9,
+      "first_only": 10,
       "second_only": 8,
-      "both_wrong": 19
+      "both_wrong": 18
     },
     "keyboard": {
       "total": 50,
@@ -550,9 +550,9 @@
     "skyscraper": {
       "total": 50,
       "both_correct": 27,
-      "first_only": 6,
+      "first_only": 7,
       "second_only": 4,
-      "both_wrong": 13
+      "both_wrong": 12
     },
     "snail": {
       "total": 50,
@@ -717,11 +717,11 @@
     }
   },
   "first": {
-    "fine_accuracy": 0.4664,
-    "top5": 0.7718,
-    "intra_errors": 665,
-    "inter_errors": 2003,
-    "coarse_from_fine": 0.5994,
+    "fine_accuracy": 0.4668,
+    "top5": 0.7724,
+    "intra_errors": 666,
+    "inter_errors": 2000,
+    "coarse_from_fine": 0.6,
     "coarse_from_probs": 0.6064
   },
   "second": {
@@ -730,7 +730,7 @@
     "intra_errors": 650,
     "inter_errors": 2037,
     "coarse_from_fine": 0.5926,
-    "coarse_from_probs": 0.599
+    "coarse_from_probs": 0.5986
   },
   "models": {
     "first": {
@@ -744,5 +744,5 @@
       "registry_correct": 2313
     }
   },
-  "eval_device": "cpu"
+  "eval_device": "cuda"
 }
