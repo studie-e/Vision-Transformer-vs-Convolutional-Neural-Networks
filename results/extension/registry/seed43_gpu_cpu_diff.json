@@ -1,0 +1,110 @@
+{
+  "generated_utc": "2026-12-11T06:49:53.017352+00:00",
+  "seed": 43,
+  "split_seed": 2027,
+  "dataset": "cifar100",
+  "split": "val",
+  "note": "Reconciles original CUDA predictions_val.json (batch_size=128, fp32) against CPU re-evaluation on identical checkpoint and manifest.",
+  "runs": {
+    "cifar100_vit_10_seed43": {
+      "run_id": "cifar100_vit_10_seed43",
+      "checkpoint_sha256": "be211b5f146cf3cb5584a96ba68f14a1e4d3d36c91a39f41d0cc39c8936d6163",
+      "predictions_sha256": "ba7d2820e7f69afcb93951d26bfcce95a0bed0b74676b8494cc83e33b2c9950d",
+      "delivery_path": "results/extension/predictions/cifar100_vit_10_seed43.json",
+      "gpu_correct": 919,
+      "cpu_correct": 919,
+      "total": 5000,
+      "n_prediction_diffs": 0,
+      "max_abs_prob_diff": 0.001232743263244629,
+      "diffs": []
+    },
+    "cifar100_vit_conv_10_seed43": {
+      "run_id": "cifar100_vit_conv_10_seed43",
+      "checkpoint_sha256": "27d6e23192e6366420dabafed57354b08a7cb69a10f63c2bd3efd928fada2bca",
+      "predictions_sha256": "35ebe028e1a545e7e754aac6be1be4276e401bce6de94cebe9c361486fa04f11",
+      "delivery_path": "results/extension/predictions/cifar100_vit_conv_10_seed43.json",
+      "gpu_correct": 1022,
+      "cpu_correct": 1022,
+      "total": 5000,
+      "n_prediction_diffs": 0,
+      "max_abs_prob_diff": 0.00039145350456237793,
+      "diffs": []
+    },
+    "cifar100_vit_100_seed43": {
+      "run_id": "cifar100_vit_100_seed43",
+      "checkpoint_sha256": "64c601d88475ce63db0fce547ee3d9580fbc9f94f48e1642ab082cb918af1232",
+      "predictions_sha256": "d69ec2ea33c6447f799027949642593bd1614ce6ea498f4e0e6310d61ca5b0c0",
+      "delivery_path": "results/extension/predictions/cifar100_vit_100_seed43.json",
+      "gpu_correct": 2334,
+      "cpu_correct": 2332,
+      "total": 5000,
+      "n_prediction_diffs": 3,
+      "max_abs_prob_diff": 0.0025238394737243652,
+      "diffs": [
+        {
+          "val_index": 810,
+          "image_id": 4502,
+          "label": 16,
+          "label_name": "can",
+          "gpu_pred": 10,
+          "gpu_pred_name": "bowl",
+          "gpu_prob_pred": 0.2312350869178772,
+          "gpu_prob_cpu_pred": 0.23103319108486176,
+          "gpu_correct_flag": false,
+          "cpu_pred": 87,
+          "cpu_pred_name": "television",
+          "cpu_prob_pred": 0.2312762588262558,
+          "cpu_prob_gpu_pred": 0.23058253526687622,
+          "cpu_correct_flag": false,
+          "max_prob_diff": 0.0006525516510009766
+        },
+        {
+          "val_index": 1917,
+          "image_id": 43506,
+          "label": 38,
+          "label_name": "kangaroo",
+          "gpu_pred": 38,
+          "gpu_pred_name": "kangaroo",
+          "gpu_prob_pred": 0.11971168965101242,
+          "gpu_prob_cpu_pred": 0.11963094770908356,
+          "gpu_correct_flag": true,
+          "cpu_pred": 64,
+          "cpu_pred_name": "possum",
+          "cpu_prob_pred": 0.11973284929990768,
+          "cpu_prob_gpu_pred": 0.11964256316423416,
+          "cpu_correct_flag": false,
+          "max_prob_diff": 0.00010817497968673706
+        },
+        {
+          "val_index": 3839,
+          "image_id": 18536,
+          "label": 76,
+          "label_name": "skyscraper",
+          "gpu_pred": 76,
+          "gpu_pred_name": "skyscraper",
+          "gpu_prob_pred": 0.17314642667770386,
+          "gpu_prob_cpu_pred": 0.17287814617156982,
+          "gpu_correct_flag": true,
+          "cpu_pred": 23,
+          "cpu_pred_name": "cloud",
+          "cpu_prob_pred": 0.17322984337806702,
+          "cpu_prob_gpu_pred": 0.17312753200531006,
+          "cpu_correct_flag": false,
+          "max_prob_diff": 0.0003516972064971924
+        }
+      ]
+    },
+    "cifar100_vit_conv_100_seed43": {
+      "run_id": "cifar100_vit_conv_100_seed43",
+      "checkpoint_sha256": "4f0e12e8ea95b12b0911ad010e67d30d4d6cef1db26fe0d47a5b2a78ef77c357",
+      "predictions_sha256": "b877187fd53d8437bb93d73f1e75f6be950d1b355f5537fd64856b9e1ce1a20c",
+      "delivery_path": "results/extension/predictions/cifar100_vit_conv_100_seed43.json",
+      "gpu_correct": 2313,
+      "cpu_correct": 2313,
+      "total": 5000,
+      "n_prediction_diffs": 0,
+      "max_abs_prob_diff": 0.0014473497867584229,
+      "diffs": []
+    }
+  }
+}

@@ -165,3 +165,56 @@ Toàn bộ **12/12 lượt Mốc A+B** của cặp seed `2027/43` (`split_seed=2
         if ($actual -ne $hash) { throw "Mismatch: $path" }
     }
     ```
+
+---
+
+## 6. Bàn giao tệp `predictions_val.json` gốc seed 43 & Đối chiếu ID ảnh GPU vs CPU
+
+Toàn bộ **12 tệp dự đoán validation gốc chạy trên CUDA** của seed 43 đã được xuất và đồng bộ theo cùng quy ước của nhóm tại [`results/extension/predictions/`](../results/extension/predictions/) (`{run_id}.json`, lưu qua Git LFS), trùng khớp từng byte và SHA-256 với [`seed43_checksums.json`](../results/extension/registry/seed43_checksums.json) và trường `predictions_sha256` trong `seed43_runs.csv` (mỗi tệp đã tự động được [`scripts/hien_seed_validation.py`](../scripts/hien_seed_validation.py) nhận diện).
+
+- **Hai tệp CIFAR-100 100% Hiền yêu cầu đối chiếu trực tiếp:**
+  - `cifar100_vit_100_seed43`: [`results/extension/predictions/cifar100_vit_100_seed43.json`](../results/extension/predictions/cifar100_vit_100_seed43.json) · SHA-256 `d69ec2ea33c6447f799027949642593bd1614ce6ea498f4e0e6310d61ca5b0c0` (`2.334/5.000` đúng trên CUDA).
+  - `cifar100_vit_conv_100_seed43`: [`results/extension/predictions/cifar100_vit_conv_100_seed43.json`](../results/extension/predictions/cifar100_vit_conv_100_seed43.json) · SHA-256 `b877187fd53d8437bb93d73f1e75f6be950d1b355f5537fd64856b9e1ce1a20c` (`2.313/5.000` đúng trên CUDA).
+
+- **Đối chiếu từng `image_id` giữa bản CUDA gốc và đánh giá lại trên CPU (`5.000` ảnh validation, lưu tại [`seed43_gpu_cpu_diff.json`](../results/extension/registry/seed43_gpu_cpu_diff.json)):**
+  - `cifar100_vit_10_seed43`: `919` (GPU) vs `919` (CPU) — **`0` ảnh lệch nhãn** (`max_abs_prob_diff = 1,23e-3`).
+  - `cifar100_vit_conv_10_seed43`: `1.022` (GPU) vs `1.022` (CPU) — **`0` ảnh lệch nhãn** (`max_abs_prob_diff = 3,91e-4`).
+  - `cifar100_vit_conv_100_seed43`: `2.313` (GPU) vs `2.313` (CPU) — **`0` ảnh lệch nhãn** (`max_abs_prob_diff = 1,45e-3`).
+  - `cifar100_vit_100_seed43`: `2.334` (GPU) vs `2.332` (CPU) — **đúng `3` ảnh cận biên top-2 đổi `argmax`** (`max_abs_prob_diff = 2,52e-3`), làm giảm ròng `2` ảnh đúng trên CPU:
+
+| `val_index` | `image_id` | Nhãn thật | Dự đoán GPU (`p_top1` / `p_alt`) | Dự đoán CPU (`p_top1` / `p_alt`) | `max_prob_diff` | Tác động đếm đúng |
+|---:|---:|---|---|---|---|---|
+| `810` | `4502` | `16` (`can`) | `10` (`bowl`: `0,2312` vs `0,2310`) | `87` (`television`: `0,2313` vs `0,2306`) | `6,53e-4` | Cả hai sai (`0`) |
+| `1917` | `43506` | `38` (`kangaroo`) | `38` (`kangaroo`: `0,11971` vs `0,11963`) | `64` (`possum`: `0,11973` vs `0,11964`) | `1,08e-4` | Đúng GPU $\rightarrow$ sai CPU (`-1`) |
+| `3839` | `18536` | `76` (`skyscraper`) | `76` (`skyscraper`: `0,17315` vs `0,17288`) | `23` (`cloud`: `0,17323` vs `0,17313`) | `3,52e-4` | Đúng GPU $\rightarrow$ sai CPU (`-1`) |
+
+---
+
+## 7. Bảng chi phí tính toán RQ3 trên cùng GPU & Cấu hình đo
+
+Toàn bộ phép đo được thực hiện đơn luồng trên một GPU CUDA duy nhất qua [`scripts/benchmark_cost.py`](../scripts/benchmark_cost.py), ghi đầy đủ tại [`cost_benchmark.csv`](../results/extension/registry/cost_benchmark.csv) và [`cost_benchmark.json`](../results/extension/registry/cost_benchmark.json).
+
+### 7.1. Cấu hình đo cố định
+- **Phần cứng & Phần mềm:** 1 GPU CUDA (`16.275,75 MiB` VRAM, compute capability `12.0`, `84` multiprocessors), Windows 11, Python `3.13.7`, PyTorch `2.11.0+cu128`, CUDA runtime `12.8`, cuDNN `91900`.
+- **Precision & Determinism (khớp `src/train.py`):** `fp32`, `amp=False`, `float32_matmul_precision=highest`, `allow_tf32=False` cho matmul (`cudnn.allow_tf32=True`), `cudnn.benchmark=False`, `cudnn.deterministic=True`, `torch.use_deterministic_algorithms(True)`, `CUBLAS_WORKSPACE_CONFIG=:4096:8`, `seed=43`.
+- **Dữ liệu & Lịch lặp:** Tensor tổng hợp `3×32×32` tạo sẵn trên GPU (không tính chi phí `DataLoader`/CPU-to-GPU copy); **50 vòng warm-up** trước khi đặt lại peak stats (`torch.cuda.reset_peak_memory_stats`) và đo **300 vòng lặp** bằng `torch.cuda.Event(enable_timing=True)` kèm `torch.cuda.synchronize()` sau mỗi bước.
+- **Đếm MACs/FLOPs (`FlopCounterMode`, `batch_size=1`, ảnh `3×32×32`, quy ước `1 MAC = 2 FLOPs`):**
+  - *ResNet:* đếm `aten.convolution`, `aten.addmm`; **chưa đếm** `BatchNorm2d`, `ReLU`, `AdaptiveAvgPool2d`, phép cộng nhánh residual.
+  - *ViT:* đếm `aten.convolution`, `aten.addmm`, `aten.bmm`; **chưa đếm** `LayerNorm`, `GELU`, `Dropout`, `Softmax`, chia `scale`, cộng `pos_embed`, phép cộng residual.
+  - *ViT-Conv:* đếm `aten.convolution`, `aten.addmm`, `aten.bmm`; **chưa đếm** `BatchNorm2d`, `LayerNorm`, `GELU`, `Dropout`, `Softmax`, chia `scale`, cộng `pos_embed`, phép cộng residual.
+
+### 7.2. Tham số, MACs/FLOPs, Latency, Throughput và Peak Memory
+
+| Dataset | Kiến trúc | Params (`vs ViT`) | MACs (`vs ViT`) | FLOPs | Infer `B=1` (`ms` / `img/s` / `alloc MiB`) | Infer `B=128` (`ms/batch` / `img/s` / `alloc MiB`) | Train step `B=128` (`ms/step` / `img/s` / `alloc MiB`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `cifar10` | `resnet` | `272.474` (`-0,66%`) | `40,813M` (`+100,91%`) | `81,626M` | `1,667` / `599,9` / `36,68` | `1,741` / `73.542,0` / `83,60` | `9,536` / `13.422,9` / `275,70` |
+| `cifar10` | `vit` | `274.282` (`0,00%`) | `20,314M` (`0,00%`) | `40,628M` | `1,841` / `543,2` / `66,60` | `1,977` / `64.750,9` / `137,33` | `7,674` / `16.680,6` / `305,79` |
+| `cifar10` | `vit_conv` | `280.218` (`+2,16%`) | `21,211M` (`+4,42%`) | `42,422M` | `2,011` / `497,2` / `66,63` | `2,311` / `55.384,8` / `137,36` | `10,112` / `12.658,0` / `322,08` |
+| `cifar100` | `resnet` | `278.324` (`-1,66%`) | `40,819M` (`+100,86%`) | `81,638M` | `1,755` / `569,7` / `68,70` | `1,860` / `68.833,1` / `115,62` | `9,949` / `12.865,4` / `275,81` |
+| `cifar100` | `vit` | `283.012` (`0,00%`) | `20,322M` (`0,00%`) | `40,645M` | `1,909` / `523,8` / `66,63` | `2,059` / `62.171,1` / `137,36` | `7,867` / `16.270,0` / `305,96` |
+| `cifar100` | `vit_conv` | `288.948` (`+2,10%`) | `21,219M` (`+4,41%`) | `42,439M` | `2,077` / `481,4` / `66,66` | `2,253` / `56.816,2` / `137,39` | `9,768` / `13.104,6` / `322,26` |
+
+- Lệnh tái lập:
+  ```powershell
+  runs/week4_env/Scripts/python.exe -X utf8 -m scripts.benchmark_cost --device cuda --warmup 50 --iters 300
+  ```
