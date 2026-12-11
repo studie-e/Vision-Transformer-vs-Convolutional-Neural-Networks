@@ -46,3 +46,29 @@ Khi có checkpoint mới, xuất JSON cho hai mô hình bằng `src.evaluate --s
 | Minh | Recipe 100 epoch đã khóa và quy ước registry/run ID chung, GPU hoặc lịch chạy seed 44, phiên bản môi trường và nơi lưu run | Profiling, chạy các baseline và ViT-Conv trên cùng protocol. Gửi thêm gói seed 43 sau train; ở mốc C cần trainer Fixed Updates đã kiểm tra LR, resume và lịch validation. |
 
 Nhóm chốt danh sách checkpoint trước buổi đánh giá test. Sau đó Hiền mới tổng hợp Δ/I chính thức, bảng hierarchical/robustness cho ViT-Conv và kết luận trên CIFAR-100.
+
+## Validation sau khi nhận seed 43 và hoàn tất seed 44
+
+Hiền đã chạy đủ 12 cấu hình seed 44 trên Tesla T4, mỗi cấu hình 100 epoch. Đã đối chiếu 72 SHA-256 của checkpoint, cấu hình, metadata, lịch sử epoch và dự đoán. Registry hiện có 18 baseline CIFAR-10 cùng 24 lượt mở rộng của seed 43 và 44. Các bảng dưới đây dùng validation; thống kê ba seed chờ 12 lượt seed 42.
+
+| Dataset | Seed | Δ 10% | Δ 50% | Δ 100% | I |
+|---|---:|---:|---:|---:|---:|
+| CIFAR-10 | 43 | +0,60 | −0,76 | −0,18 | +0,78 |
+| CIFAR-10 | 44 | −2,54 | −0,42 | +0,74 | −3,28 |
+| CIFAR-100 | 43 | +2,06 | +0,02 | −0,42 | +2,48 |
+| CIFAR-100 | 44 | +0,90 | +1,00 | −0,54 | +1,44 |
+
+Δ là accuracy ViT-Conv trừ ViT gốc, tính bằng điểm phần trăm trên cùng 5.000 ảnh. I bằng Δ ở 10% trừ Δ ở 100%. Trên CIFAR-100, cả hai seed hiện có đều cho lợi ích ở 10% và giảm nhẹ ở 100%. Trên CIFAR-10, I đổi dấu giữa hai seed. [Registry đầu vào](../results/extension/registry/rq1_val_input.csv)
+
+**Lỗi ghép cặp.** Ở CIFAR-100 seed 44, khi dùng 10% dữ liệu có 398 ảnh chỉ ViT-Conv đúng và 353 ảnh chỉ ViT đúng, tăng ròng 45 ảnh. Khi dùng 100%, hai con số là 499 và 526, giảm ròng 27 ảnh. Ở mức 100%, số lỗi nhầm trong cùng superclass giảm từ 678 xuống 649 nhưng số lỗi nhầm sang superclass khác tăng từ 2.014 lên 2.070. Lớp `pine_tree` tăng ròng 9/50 ảnh ở seed 43 và 11/50 ở seed 44, trong khi `dog` trên CIFAR-10 giảm 36/500 và 30/500 ảnh ở cùng mức dữ liệu. Đây là quan sát theo lớp trên từng tập validation. [Bảng theo lớp, số ảnh và checkpoint](../results/extension/seed_validation/)
+
+Các cặp CIFAR-100 seed 44 dùng tệp dự đoán gốc trên Kaggle. Các cặp còn lại được đánh giá lại trên CPU cho cả hai mô hình. Riêng ViT CIFAR-100 100% seed 43 cho 2.332/5.000 ảnh đúng khi chạy lại trên CPU, so với 2.334 trong registry GPU. Bảng Δ/I dùng registry gốc. Bảng ghép ảnh ghi thiết bị và giữ số đúng của registry bên cạnh số đếm thực tế. Cần bản dự đoán gốc của Minh để đối chiếu các ID chênh lệch.
+
+**Độ bền khi dịch ảnh.** Phép đo dùng CPU, padding reflect và cùng 5.000 ảnh cho từng cặp; mỗi độ dịch lấy trung bình bốn hướng. Ví dụ, trên CIFAR-100 seed 44 ở 100%, dịch 4 pixel làm accuracy giảm 2,785 điểm với ViT gốc và 3,530 điểm với ViT-Conv. Các bảng theo seed ghi cả clean accuracy (tử số và mẫu số), mức giảm accuracy, consistency và tỷ lệ giữ đúng trong số ảnh vốn được dự đoán đúng. [Số đếm theo từng checkpoint](../results/extension/robustness/)
+
+Tái lập từ gốc repo sau khi tải các checkpoint bằng Git LFS và chuẩn bị dữ liệu train CIFAR. Bản bàn giao của 12 tệp dự đoán seed 44 nằm ở `results/extension/predictions/{run_id}.json`. Mỗi tệp có cùng nội dung và SHA-256 với `predictions_val.json` tại đường dẫn run trong registry. Script tự tìm bản bàn giao khi thư mục run chưa có tệp gốc. Lệnh sau xuất các bảng của từng seed vào `results/extension/seed_validation/`.
+
+```powershell
+python -m scripts.hien_seed_validation --seed 43 --translations
+python -m scripts.hien_seed_validation --seed 44 --translations
+```

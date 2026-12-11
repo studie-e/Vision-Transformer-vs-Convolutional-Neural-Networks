@@ -1,0 +1,102 @@
+{
+  "protocol": {
+    "dataset": "cifar10",
+    "split": "val",
+    "split_seed": 2027,
+    "train_seed": 43,
+    "ratio": "0.10",
+    "manifest_sha256": "6a5141049401c5a22f6332f847d076074d136c1a6c181f157873b8c65123d9dd"
+  },
+  "all_images": {
+    "total": 5000,
+    "both_correct": 2024,
+    "first_only": 606,
+    "second_only": 636,
+    "both_wrong": 1734
+  },
+  "per_class": {
+    "airplane": {
+      "total": 500,
+      "both_correct": 230,
+      "first_only": 62,
+      "second_only": 62,
+      "both_wrong": 146
+    },
+    "automobile": {
+      "total": 500,
+      "both_correct": 229,
+      "first_only": 34,
+      "second_only": 92,
+      "both_wrong": 145
+    },
+    "bird": {
+      "total": 500,
+      "both_correct": 140,
+      "first_only": 70,
+      "second_only": 59,
+      "both_wrong": 231
+    },
+    "cat": {
+      "total": 500,
+      "both_correct": 81,
+      "first_only": 66,
+      "second_only": 81,
+      "both_wrong": 272
+    },
+    "deer": {
+      "total": 500,
+      "both_correct": 172,
+      "first_only": 71,
+      "second_only": 58,
+      "both_wrong": 199
+    },
+    "dog": {
+      "total": 500,
+      "both_correct": 174,
+      "first_only": 70,
+      "second_only": 59,
+      "both_wrong": 197
+    },
+    "frog": {
+      "total": 500,
+      "both_correct": 276,
+      "first_only": 56,
+      "second_only": 48,
+      "both_wrong": 120
+    },
+    "horse": {
+      "total": 500,
+      "both_correct": 227,
+      "first_only": 54,
+      "second_only": 64,
+      "both_wrong": 155
+    },
+    "ship": {
+      "total": 500,
+      "both_correct": 290,
+      "first_only": 58,
+      "second_only": 39,
+      "both_wrong": 113
+    },
+    "truck": {
+      "total": 500,
+      "both_correct": 205,
+      "first_only": 65,
+      "second_only": 74,
+      "both_wrong": 156
+    }
+  },
+  "models": {
+    "first": {
+      "run_id": "vit_10_seed43",
+      "checkpoint_sha256": "66b0a2ee975a942f2de95cab9f8a6bde273885b6cdc2f96d4f8afb6ba1a1eaa3",
+      "registry_correct": 2630
+    },
+    "second": {
+      "run_id": "cifar10_vit_conv_10_seed43",
+      "checkpoint_sha256": "b659e2158b0147f172f881dd6900017655e4ac7d068112ea6291f557b64e6cd7",
+      "registry_correct": 2660
+    }
+  },
+  "eval_device": "cpu"
+}

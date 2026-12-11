@@ -1,0 +1,748 @@
+{
+  "protocol": {
+    "dataset": "cifar100",
+    "split": "val",
+    "split_seed": 2028,
+    "train_seed": 44,
+    "ratio": "0.10",
+    "manifest_sha256": "1815f7b2dba8ee53becd0fbf7908ed6d6613f07e3e05eb7971856c552a82e42a"
+  },
+  "all_images": {
+    "total": 5000,
+    "both_correct": 581,
+    "first_only": 353,
+    "second_only": 398,
+    "both_wrong": 3668
+  },
+  "per_class": {
+    "apple": {
+      "total": 50,
+      "both_correct": 14,
+      "first_only": 4,
+      "second_only": 4,
+      "both_wrong": 28
+    },
+    "aquarium_fish": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 4,
+      "second_only": 2,
+      "both_wrong": 39
+    },
+    "baby": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 6,
+      "second_only": 2,
+      "both_wrong": 40
+    },
+    "bear": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 1,
+      "both_wrong": 48
+    },
+    "beaver": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 9,
+      "second_only": 3,
+      "both_wrong": 36
+    },
+    "bed": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 3,
+      "second_only": 7,
+      "both_wrong": 38
+    },
+    "bee": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 2,
+      "second_only": 0,
+      "both_wrong": 45
+    },
+    "beetle": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 1,
+      "second_only": 3,
+      "both_wrong": 43
+    },
+    "bicycle": {
+      "total": 50,
+      "both_correct": 6,
+      "first_only": 1,
+      "second_only": 2,
+      "both_wrong": 41
+    },
+    "bottle": {
+      "total": 50,
+      "both_correct": 7,
+      "first_only": 5,
+      "second_only": 3,
+      "both_wrong": 35
+    },
+    "bowl": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 1,
+      "both_wrong": 48
+    },
+    "boy": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 1,
+      "second_only": 6,
+      "both_wrong": 41
+    },
+    "bridge": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 2,
+      "second_only": 4,
+      "both_wrong": 39
+    },
+    "bus": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 2,
+      "second_only": 9,
+      "both_wrong": 36
+    },
+    "butterfly": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 5,
+      "second_only": 3,
+      "both_wrong": 38
+    },
+    "camel": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 5,
+      "second_only": 4,
+      "both_wrong": 38
+    },
+    "can": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 3,
+      "second_only": 4,
+      "both_wrong": 42
+    },
+    "castle": {
+      "total": 50,
+      "both_correct": 8,
+      "first_only": 3,
+      "second_only": 20,
+      "both_wrong": 19
+    },
+    "caterpillar": {
+      "total": 50,
+      "both_correct": 6,
+      "first_only": 3,
+      "second_only": 3,
+      "both_wrong": 38
+    },
+    "cattle": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 5,
+      "second_only": 3,
+      "both_wrong": 38
+    },
+    "chair": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 5,
+      "second_only": 3,
+      "both_wrong": 38
+    },
+    "chimpanzee": {
+      "total": 50,
+      "both_correct": 8,
+      "first_only": 4,
+      "second_only": 5,
+      "both_wrong": 33
+    },
+    "clock": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 3,
+      "second_only": 1,
+      "both_wrong": 46
+    },
+    "cloud": {
+      "total": 50,
+      "both_correct": 18,
+      "first_only": 10,
+      "second_only": 3,
+      "both_wrong": 19
+    },
+    "cockroach": {
+      "total": 50,
+      "both_correct": 24,
+      "first_only": 6,
+      "second_only": 3,
+      "both_wrong": 17
+    },
+    "couch": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 3,
+      "both_wrong": 46
+    },
+    "crab": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 0,
+      "second_only": 2,
+      "both_wrong": 48
+    },
+    "crocodile": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 2,
+      "second_only": 7,
+      "both_wrong": 39
+    },
+    "cup": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 0,
+      "both_wrong": 49
+    },
+    "dinosaur": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 0,
+      "second_only": 3,
+      "both_wrong": 46
+    },
+    "dolphin": {
+      "total": 50,
+      "both_correct": 8,
+      "first_only": 4,
+      "second_only": 10,
+      "both_wrong": 28
+    },
+    "elephant": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 2,
+      "second_only": 5,
+      "both_wrong": 39
+    },
+    "flatfish": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 2,
+      "second_only": 2,
+      "both_wrong": 46
+    },
+    "forest": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 4,
+      "second_only": 8,
+      "both_wrong": 33
+    },
+    "fox": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 5,
+      "both_wrong": 44
+    },
+    "girl": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 2,
+      "second_only": 1,
+      "both_wrong": 47
+    },
+    "hamster": {
+      "total": 50,
+      "both_correct": 13,
+      "first_only": 2,
+      "second_only": 5,
+      "both_wrong": 30
+    },
+    "house": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 6,
+      "second_only": 5,
+      "both_wrong": 38
+    },
+    "kangaroo": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 4,
+      "second_only": 3,
+      "both_wrong": 42
+    },
+    "keyboard": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 2,
+      "second_only": 5,
+      "both_wrong": 39
+    },
+    "lamp": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 2,
+      "second_only": 0,
+      "both_wrong": 48
+    },
+    "lawn_mower": {
+      "total": 50,
+      "both_correct": 14,
+      "first_only": 3,
+      "second_only": 13,
+      "both_wrong": 20
+    },
+    "leopard": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 4,
+      "second_only": 4,
+      "both_wrong": 40
+    },
+    "lion": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 11,
+      "second_only": 6,
+      "both_wrong": 28
+    },
+    "lizard": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 5,
+      "second_only": 1,
+      "both_wrong": 44
+    },
+    "lobster": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 1,
+      "second_only": 6,
+      "both_wrong": 40
+    },
+    "man": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 2,
+      "second_only": 3,
+      "both_wrong": 44
+    },
+    "maple_tree": {
+      "total": 50,
+      "both_correct": 8,
+      "first_only": 3,
+      "second_only": 5,
+      "both_wrong": 34
+    },
+    "motorcycle": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 1,
+      "second_only": 12,
+      "both_wrong": 32
+    },
+    "mountain": {
+      "total": 50,
+      "both_correct": 9,
+      "first_only": 5,
+      "second_only": 6,
+      "both_wrong": 30
+    },
+    "mouse": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "both_wrong": 50
+    },
+    "mushroom": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 3,
+      "second_only": 4,
+      "both_wrong": 39
+    },
+    "oak_tree": {
+      "total": 50,
+      "both_correct": 18,
+      "first_only": 3,
+      "second_only": 12,
+      "both_wrong": 17
+    },
+    "orange": {
+      "total": 50,
+      "both_correct": 23,
+      "first_only": 4,
+      "second_only": 5,
+      "both_wrong": 18
+    },
+    "orchid": {
+      "total": 50,
+      "both_correct": 13,
+      "first_only": 3,
+      "second_only": 3,
+      "both_wrong": 31
+    },
+    "otter": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 1,
+      "both_wrong": 48
+    },
+    "palm_tree": {
+      "total": 50,
+      "both_correct": 6,
+      "first_only": 4,
+      "second_only": 3,
+      "both_wrong": 37
+    },
+    "pear": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 8,
+      "second_only": 5,
+      "both_wrong": 33
+    },
+    "pickup_truck": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 0,
+      "second_only": 10,
+      "both_wrong": 39
+    },
+    "pine_tree": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 4,
+      "second_only": 4,
+      "both_wrong": 39
+    },
+    "plain": {
+      "total": 50,
+      "both_correct": 34,
+      "first_only": 5,
+      "second_only": 0,
+      "both_wrong": 11
+    },
+    "plate": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 2,
+      "second_only": 2,
+      "both_wrong": 44
+    },
+    "poppy": {
+      "total": 50,
+      "both_correct": 20,
+      "first_only": 3,
+      "second_only": 3,
+      "both_wrong": 24
+    },
+    "porcupine": {
+      "total": 50,
+      "both_correct": 7,
+      "first_only": 8,
+      "second_only": 3,
+      "both_wrong": 32
+    },
+    "possum": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 2,
+      "second_only": 2,
+      "both_wrong": 45
+    },
+    "rabbit": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 1,
+      "second_only": 1,
+      "both_wrong": 46
+    },
+    "raccoon": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 3,
+      "second_only": 1,
+      "both_wrong": 41
+    },
+    "ray": {
+      "total": 50,
+      "both_correct": 13,
+      "first_only": 6,
+      "second_only": 3,
+      "both_wrong": 28
+    },
+    "road": {
+      "total": 50,
+      "both_correct": 19,
+      "first_only": 5,
+      "second_only": 10,
+      "both_wrong": 16
+    },
+    "rocket": {
+      "total": 50,
+      "both_correct": 8,
+      "first_only": 8,
+      "second_only": 1,
+      "both_wrong": 33
+    },
+    "rose": {
+      "total": 50,
+      "both_correct": 13,
+      "first_only": 3,
+      "second_only": 2,
+      "both_wrong": 32
+    },
+    "sea": {
+      "total": 50,
+      "both_correct": 20,
+      "first_only": 4,
+      "second_only": 2,
+      "both_wrong": 24
+    },
+    "seal": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 1,
+      "second_only": 0,
+      "both_wrong": 49
+    },
+    "shark": {
+      "total": 50,
+      "both_correct": 12,
+      "first_only": 2,
+      "second_only": 4,
+      "both_wrong": 32
+    },
+    "shrew": {
+      "total": 50,
+      "both_correct": 7,
+      "first_only": 2,
+      "second_only": 3,
+      "both_wrong": 38
+    },
+    "skunk": {
+      "total": 50,
+      "both_correct": 5,
+      "first_only": 1,
+      "second_only": 13,
+      "both_wrong": 31
+    },
+    "skyscraper": {
+      "total": 50,
+      "both_correct": 17,
+      "first_only": 4,
+      "second_only": 9,
+      "both_wrong": 20
+    },
+    "snail": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 4,
+      "second_only": 5,
+      "both_wrong": 40
+    },
+    "snake": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 5,
+      "second_only": 1,
+      "both_wrong": 42
+    },
+    "spider": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 2,
+      "second_only": 4,
+      "both_wrong": 40
+    },
+    "squirrel": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 5,
+      "second_only": 1,
+      "both_wrong": 44
+    },
+    "streetcar": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 4,
+      "second_only": 3,
+      "both_wrong": 43
+    },
+    "sunflower": {
+      "total": 50,
+      "both_correct": 20,
+      "first_only": 9,
+      "second_only": 5,
+      "both_wrong": 16
+    },
+    "sweet_pepper": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 6,
+      "second_only": 5,
+      "both_wrong": 35
+    },
+    "table": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 2,
+      "second_only": 1,
+      "both_wrong": 47
+    },
+    "tank": {
+      "total": 50,
+      "both_correct": 6,
+      "first_only": 4,
+      "second_only": 7,
+      "both_wrong": 33
+    },
+    "telephone": {
+      "total": 50,
+      "both_correct": 6,
+      "first_only": 3,
+      "second_only": 3,
+      "both_wrong": 38
+    },
+    "television": {
+      "total": 50,
+      "both_correct": 0,
+      "first_only": 2,
+      "second_only": 3,
+      "both_wrong": 45
+    },
+    "tiger": {
+      "total": 50,
+      "both_correct": 7,
+      "first_only": 5,
+      "second_only": 4,
+      "both_wrong": 34
+    },
+    "tractor": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 4,
+      "second_only": 3,
+      "both_wrong": 41
+    },
+    "train": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 2,
+      "second_only": 2,
+      "both_wrong": 43
+    },
+    "trout": {
+      "total": 50,
+      "both_correct": 8,
+      "first_only": 3,
+      "second_only": 2,
+      "both_wrong": 37
+    },
+    "tulip": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 3,
+      "second_only": 3,
+      "both_wrong": 42
+    },
+    "turtle": {
+      "total": 50,
+      "both_correct": 2,
+      "first_only": 1,
+      "second_only": 2,
+      "both_wrong": 45
+    },
+    "wardrobe": {
+      "total": 50,
+      "both_correct": 15,
+      "first_only": 12,
+      "second_only": 4,
+      "both_wrong": 19
+    },
+    "whale": {
+      "total": 50,
+      "both_correct": 7,
+      "first_only": 4,
+      "second_only": 4,
+      "both_wrong": 35
+    },
+    "willow_tree": {
+      "total": 50,
+      "both_correct": 7,
+      "first_only": 7,
+      "second_only": 2,
+      "both_wrong": 34
+    },
+    "wolf": {
+      "total": 50,
+      "both_correct": 4,
+      "first_only": 4,
+      "second_only": 5,
+      "both_wrong": 37
+    },
+    "woman": {
+      "total": 50,
+      "both_correct": 1,
+      "first_only": 3,
+      "second_only": 3,
+      "both_wrong": 43
+    },
+    "worm": {
+      "total": 50,
+      "both_correct": 3,
+      "first_only": 5,
+      "second_only": 1,
+      "both_wrong": 41
+    }
+  },
+  "first": {
+    "fine_accuracy": 0.1868,
+    "top5": 0.4372,
+    "intra_errors": 619,
+    "inter_errors": 3447,
+    "coarse_from_fine": 0.3106,
+    "coarse_from_probs": 0.3228
+  },
+  "second": {
+    "fine_accuracy": 0.1958,
+    "top5": 0.4504,
+    "intra_errors": 639,
+    "inter_errors": 3382,
+    "coarse_from_fine": 0.3236,
+    "coarse_from_probs": 0.3352
+  },
+  "models": {
+    "first": {
+      "run_id": "cifar100_vit_10_seed44",
+      "checkpoint_sha256": "465128950bac1e832ff48757dbe92d9b6cde3d24baffc55f7ab104854773892b",
+      "registry_correct": 934
+    },
+    "second": {
+      "run_id": "cifar100_vit_conv_10_seed44",
+      "checkpoint_sha256": "fd9167c832e4be14fc6709ed2d2efc704718ff1532af5fa66dd07fc9725bd9de",
+      "registry_correct": 979
+    }
+  },
+  "eval_device": "cuda"
+}

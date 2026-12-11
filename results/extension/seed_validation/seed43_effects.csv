@@ -1,0 +1,3 @@
+dataset,split,train_seed,split_seed,manifest_sha256,delta_10_pp,delta_50_pp,delta_100_pp,interaction_pp
+cifar10,val,43,2027,6a5141049401c5a22f6332f847d076074d136c1a6c181f157873b8c65123d9dd,0.6,-0.76,-0.18,0.78
+cifar100,val,43,2027,20ff019c2fb1ae5e8f6a4fe883c96cc3bf759bd355c3b959c4a23662bde6a58e,2.06,0.02,-0.42,2.48
