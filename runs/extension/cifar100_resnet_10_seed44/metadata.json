@@ -1,0 +1,42 @@
+{
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda_runtime": "13.0",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "gpu": "Tesla T4",
+  "commit": "580bc3bef95cec01d32edd5b8b2e93f3dd58133b",
+  "git_status": "?? results/extension/registry\n?? runs",
+  "source_sha256": "2322b09811f5557791dfcb645782dceb0eda8519c98d61c90f2ae54d81164020",
+  "created_utc": "2026-12-10T19:22:02.519800+00:00",
+  "parameters": 278324,
+  "device": "cuda",
+  "config": {
+    "seed": 44,
+    "model": {
+      "factory": "src.models.resnet:build_model",
+      "kwargs": {
+        "width": 16,
+        "blocks_per_stage": 3,
+        "num_classes": 100
+      }
+    },
+    "data": {
+      "dataset": "cifar100",
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2028,
+      "ratio": "0.10",
+      "batch_size": 128,
+      "splits_dir": "results/splits/cifar100"
+    },
+    "training": {
+      "epochs": 100,
+      "optimizer": "sgd",
+      "lr": 0.05,
+      "momentum": 0.9,
+      "weight_decay": 0.0005
+    }
+  },
+  "manifest_sha256": "1815f7b2dba8ee53becd0fbf7908ed6d6613f07e3e05eb7971856c552a82e42a"
+}

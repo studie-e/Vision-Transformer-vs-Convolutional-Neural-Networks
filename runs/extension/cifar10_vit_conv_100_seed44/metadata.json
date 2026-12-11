@@ -1,0 +1,52 @@
+{
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "cuda_runtime": "13.0",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "gpu": "Tesla T4",
+  "commit": "580bc3bef95cec01d32edd5b8b2e93f3dd58133b",
+  "git_status": "?? results/extension/registry\n?? runs",
+  "source_sha256": "2322b09811f5557791dfcb645782dceb0eda8519c98d61c90f2ae54d81164020",
+  "created_utc": "2026-12-10T19:42:42.300240+00:00",
+  "parameters": 280218,
+  "device": "cuda",
+  "config": {
+    "seed": 44,
+    "model": {
+      "factory": "src.models.vit_conv:build_model",
+      "kwargs": {
+        "image_size": 32,
+        "patch_size": 4,
+        "embed_dim": 96,
+        "depth": 4,
+        "num_heads": 4,
+        "mlp_ratio": 1.5,
+        "num_classes": 10,
+        "dropout": 0.1,
+        "use_pos_embed": true,
+        "stem_channels": [
+          16,
+          16,
+          32
+        ]
+      }
+    },
+    "data": {
+      "dataset": "cifar10",
+      "factory": "src.data:build_loaders",
+      "root": "data",
+      "download": false,
+      "split_seed": 2028,
+      "ratio": "1.00",
+      "batch_size": 128,
+      "splits_dir": "results/splits"
+    },
+    "training": {
+      "epochs": 100,
+      "optimizer": "adamw",
+      "lr": 0.0003,
+      "weight_decay": 0.05
+    }
+  },
+  "manifest_sha256": "bf81619c7d9590d246f1834c8aa086f62185141accd4ffedec0fa437f29a80ac"
+}
