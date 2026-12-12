@@ -1,0 +1,44 @@
+{
+  "dataset": "cifar100",
+  "split": "val",
+  "split_seed": 2026,
+  "train_seed": 42,
+  "ratio": "0.10",
+  "checkpoint_sha256": "f10a45b9d6f4b5a6f433196b145268d0a5532563731c7fde452574c520e2146d",
+  "manifest_sha256": "4ce0a7c459ca2c11ebcf05768d429aa7586fad5b712b09c9e665269be644fdc5",
+  "device": "cpu",
+  "model": "src.models.vit_conv:build_model",
+  "total": 5000,
+  "clean_correct": 972,
+  "directions": 4,
+  "padding": "reflect",
+  "shifts": {
+    "1": {
+      "correct": 3887,
+      "unchanged": 14398,
+      "retained": 3329,
+      "accuracy": 0.19435,
+      "consistency": 0.7199,
+      "retention": 0.856224279835391,
+      "drop_pp": 0.004999999999999449
+    },
+    "2": {
+      "correct": 3807,
+      "unchanged": 13428,
+      "retained": 3161,
+      "accuracy": 0.19035,
+      "consistency": 0.6714,
+      "retention": 0.8130144032921811,
+      "drop_pp": 0.4049999999999998
+    },
+    "4": {
+      "correct": 3606,
+      "unchanged": 13931,
+      "retained": 3105,
+      "accuracy": 0.1803,
+      "consistency": 0.69655,
+      "retention": 0.7986111111111112,
+      "drop_pp": 1.4100000000000001
+    }
+  }
+}

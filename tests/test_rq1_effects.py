@@ -1,6 +1,7 @@
 import pytest
 
 from scripts.rq1_effects import SEEDS, paired_effects
+from scripts.summarize_seed_validation import check_correct
 
 
 def evaluations():
@@ -27,3 +28,16 @@ def test_reject_unpaired_or_mixed_manifest():
     rows[0]['manifest_sha256'] = 'b' * 64
     with pytest.raises(ValueError, match='Manifest mismatch'):
         paired_effects(rows)
+
+
+def test_seed42_cpu_pairs_use_clean_cpu_count_and_preserve_gpu_reference():
+    row = dict(run_id='week2_vit_10_seed42', checkpoint_sha256='a' * 64, correct='2608')
+    report = dict(eval_device='cpu', all_images=dict(both_correct=1989, first_only=618),
+                  models={'first': dict(run_id=row['run_id'], checkpoint_sha256='a' * 64,
+                                        registry_correct=2608)})
+    check_correct(report, 'first', row, [2607, 2607, 2607])
+    with pytest.raises(ValueError, match='CPU validation count'):
+        check_correct(report, 'first', row, [2607, 2608, 2607])
+    report['eval_device'] = 'cuda'
+    with pytest.raises(ValueError, match='GPU count'):
+        check_correct(report, 'first', row, [2607, 2607, 2607])

@@ -16,8 +16,10 @@ def main():
     reports = {}
     for path in (root / 'robustness').glob('*.json'):
         report = json.loads(path.read_text())
+        if report['dataset'] != 'cifar10' or report['model'] != 'src.models.vit:build_model':
+            continue
         key = round(float(report['ratio']) * 100), report['train_seed']
-        if key in reports or report['dataset'] != 'cifar10' or report['model'] != 'src.models.vit:build_model':
+        if key in reports or key[0] not in (10, 100) or key[1] not in (42, 43, 44):
             raise ValueError(f'Unexpected baseline: {path}')
         reports[key] = report
     def summarize(values):
