@@ -34,15 +34,8 @@
       "cls_mass": 0.0
     }
   },
-  "evaluated_runs": 24,
-  "missing_runs": [
-    "runs/extension/cifar10_vit_conv_10_seed42",
-    "runs/extension/cifar10_vit_conv_100_seed42",
-    "runs/extension/cifar100_vit_10_seed42",
-    "runs/extension/cifar100_vit_100_seed42",
-    "runs/extension/cifar100_vit_conv_10_seed42",
-    "runs/extension/cifar100_vit_conv_100_seed42"
-  ],
+  "evaluated_runs": 30,
+  "missing_runs": [],
   "provenance": [
     {
       "run_id": "week2_vit_10_seed42",
@@ -135,6 +128,36 @@
       "device": "cuda"
     },
     {
+      "run_id": "cifar10_vit_conv_10_seed42",
+      "scope": "rq2_main",
+      "dataset": "cifar10",
+      "architecture": "vit_conv",
+      "use_pos_embed": true,
+      "ratio": "0.10",
+      "split_seed": 2026,
+      "train_seed": 42,
+      "checkpoint_path": "runs/extension/cifar10_vit_conv_10_seed42/best.pt",
+      "checkpoint_sha256": "73945a172d67a3f25f3828574fd41a7c98f60d313d3b7f3d8207ca1142ed86a1",
+      "manifest_sha256": "d888fd1e3a2c0e121b60b55337dbecf68cef9d65dfc6fc372e2ca2a81d916e19",
+      "n_val_images": 5000,
+      "device": "cuda"
+    },
+    {
+      "run_id": "cifar10_vit_conv_100_seed42",
+      "scope": "rq2_main",
+      "dataset": "cifar10",
+      "architecture": "vit_conv",
+      "use_pos_embed": true,
+      "ratio": "1.00",
+      "split_seed": 2026,
+      "train_seed": 42,
+      "checkpoint_path": "runs/extension/cifar10_vit_conv_100_seed42/best.pt",
+      "checkpoint_sha256": "4fdfb31253f9f96c56b3853b94b831970d5875a8b812922bd4f9f51da4e8281a",
+      "manifest_sha256": "d888fd1e3a2c0e121b60b55337dbecf68cef9d65dfc6fc372e2ca2a81d916e19",
+      "n_val_images": 5000,
+      "device": "cuda"
+    },
+    {
       "run_id": "cifar10_vit_conv_10_seed43",
       "scope": "rq2_main",
       "dataset": "cifar10",
@@ -191,6 +214,66 @@
       "checkpoint_path": "runs/extension/cifar10_vit_conv_100_seed44/best.pt",
       "checkpoint_sha256": "2e5e9501fca385f717ffdc1ef933465a682fbc0bd968e99b5cd5fd11d3e5c8d3",
       "manifest_sha256": "bf81619c7d9590d246f1834c8aa086f62185141accd4ffedec0fa437f29a80ac",
+      "n_val_images": 5000,
+      "device": "cuda"
+    },
+    {
+      "run_id": "cifar100_vit_10_seed42",
+      "scope": "rq2_main",
+      "dataset": "cifar100",
+      "architecture": "vit",
+      "use_pos_embed": true,
+      "ratio": "0.10",
+      "split_seed": 2026,
+      "train_seed": 42,
+      "checkpoint_path": "runs/extension/cifar100_vit_10_seed42/best.pt",
+      "checkpoint_sha256": "325d17c80b85068f4b8f6835d1806aae9eefbbf05bb8265351b1f92ea0b15606",
+      "manifest_sha256": "4ce0a7c459ca2c11ebcf05768d429aa7586fad5b712b09c9e665269be644fdc5",
+      "n_val_images": 5000,
+      "device": "cuda"
+    },
+    {
+      "run_id": "cifar100_vit_100_seed42",
+      "scope": "rq2_main",
+      "dataset": "cifar100",
+      "architecture": "vit",
+      "use_pos_embed": true,
+      "ratio": "1.00",
+      "split_seed": 2026,
+      "train_seed": 42,
+      "checkpoint_path": "runs/extension/cifar100_vit_100_seed42/best.pt",
+      "checkpoint_sha256": "a1ed9a9247f44ad55f5e7c31549c253e9e0866092bcc4b9bb1ebe592db46a0dd",
+      "manifest_sha256": "4ce0a7c459ca2c11ebcf05768d429aa7586fad5b712b09c9e665269be644fdc5",
+      "n_val_images": 5000,
+      "device": "cuda"
+    },
+    {
+      "run_id": "cifar100_vit_conv_10_seed42",
+      "scope": "rq2_main",
+      "dataset": "cifar100",
+      "architecture": "vit_conv",
+      "use_pos_embed": true,
+      "ratio": "0.10",
+      "split_seed": 2026,
+      "train_seed": 42,
+      "checkpoint_path": "runs/extension/cifar100_vit_conv_10_seed42/best.pt",
+      "checkpoint_sha256": "f10a45b9d6f4b5a6f433196b145268d0a5532563731c7fde452574c520e2146d",
+      "manifest_sha256": "4ce0a7c459ca2c11ebcf05768d429aa7586fad5b712b09c9e665269be644fdc5",
+      "n_val_images": 5000,
+      "device": "cuda"
+    },
+    {
+      "run_id": "cifar100_vit_conv_100_seed42",
+      "scope": "rq2_main",
+      "dataset": "cifar100",
+      "architecture": "vit_conv",
+      "use_pos_embed": true,
+      "ratio": "1.00",
+      "split_seed": 2026,
+      "train_seed": 42,
+      "checkpoint_path": "runs/extension/cifar100_vit_conv_100_seed42/best.pt",
+      "checkpoint_sha256": "dbbf88f2abf84e66a50cc287596f27f3e457cb70dc22342625d1cf0486953b0a",
+      "manifest_sha256": "4ce0a7c459ca2c11ebcf05768d429aa7586fad5b712b09c9e665269be644fdc5",
       "n_val_images": 5000,
       "device": "cuda"
     },
