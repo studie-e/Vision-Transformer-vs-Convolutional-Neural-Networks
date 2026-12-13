@@ -1,6 +1,7 @@
 runs/**/*.pt filter=lfs diff=lfs merge=lfs -text
 runs/**/events.out.tfevents.* -text
 results/extension/predictions/*.json filter=lfs diff=lfs merge=lfs -text
+results/extension/test/predictions/*.json filter=lfs diff=lfs merge=lfs -text
 runs/extension/*_seed44/config.yaml -text
 runs/extension/*_seed44/metadata.json -text
 runs/extension/*_seed44/metrics.csv -text

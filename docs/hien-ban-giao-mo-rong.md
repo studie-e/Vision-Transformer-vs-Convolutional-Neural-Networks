@@ -94,4 +94,21 @@ python -m scripts.summarize_seed_validation
 
 ### Công việc tiếp theo của nhóm
 
-Mốc A+B và phần phân tích validation RQ1–3 đã có đủ ba seed. Nhóm cần review chéo và duyệt danh sách checkpoint trước buổi đánh giá test. Lan Anh rà bảng attention đã cập nhật theo CSV, đối chiếu hình minh họa với quy tắc chọn ảnh và viết phần phương pháp ViT-Conv. Minh xác nhận ngân sách và trạng thái mốc C Fixed Updates nếu nhóm triển khai. Hiền dùng các bảng đã kiểm tra để ghép kết quả và thảo luận. Mốc C/D phụ thuộc phạm vi nhóm chốt. Kết quả trên đây chưa bao gồm đánh giá test CIFAR-100.
+Mốc A+B và phần phân tích validation RQ1–3 đã có đủ ba seed. Nhóm đã duyệt checkpoint và hoàn tất test bên dưới. Lan Anh rà bảng attention đã cập nhật theo CSV, đối chiếu hình minh họa với quy tắc chọn ảnh và viết phần phương pháp ViT-Conv. Minh phụ trách triển khai Fixed Updates nếu nhóm chốt mốc C. Hiền dùng các bảng đã kiểm tra để ghép kết quả và thảo luận.
+
+## Đánh giá test sau khi duyệt checkpoint
+
+Danh sách 27 checkpoint CIFAR-100 và 9 ViT-Conv CIFAR-10 ở mốc A+B được nhóm duyệt trước khi đánh giá. Tại phiên bản nguồn `2725668`, script đã kiểm tra toàn bộ checkpoint, cấu hình, manifest, lịch sử 100 epoch và quy tắc chọn best trên validation trước lượt test đầu tiên. Đánh giá dùng CPU, FP32, batch theo cấu hình gốc. Từng lượt giữ đủ 10.000 ID ảnh, nhãn, xác suất và hash checkpoint. [Danh sách khóa](../results/extension/test/selected_registry.csv) · [Từng lượt test và checksum dự đoán](../results/extension/test/runs.csv)
+
+| CIFAR-100 | Δ 10% | Δ 50% | Δ 100% | I |
+|---|---:|---:|---:|---:|
+| Seed 42 | +2,40 | +0,71 | −0,51 | +2,91 |
+| Seed 43 | +1,73 | +0,42 | −0,52 | +2,25 |
+| Seed 44 | +1,02 | +1,25 | +0,76 | +0,26 |
+| Trung bình ± SD mẫu | +1,72 ± 0,69 | +0,79 ± 0,42 | −0,09 ± 0,74 | +1,81 ± 1,38 |
+
+Các giá trị là điểm phần trăm. ViT-Conv tăng accuracy test ở 10% và 50% qua cả ba seed. I dương ở cả ba seed, hỗ trợ lợi ích lớn hơn ở 10% so với 100% trong thiết kế này. Ở 100%, dấu Δ đổi theo seed, nên kết quả test chưa cho thấy lợi ích nhất quán khi dùng toàn bộ dữ liệu. ResNet đạt trung bình 31,06%, 57,75% và 66,25% tại 10%, 50% và 100%, vẫn cao hơn cả hai ViT. [Δ/I chưa làm tròn](../results/extension/test/rq1_effects_cifar100.csv) · [Accuracy và SD từng mô hình](../results/extension/test/summary.csv)
+
+ViT-Conv CIFAR-10 đạt accuracy test trung bình 51,44%, 67,16% và 74,74%. CIFAR-10 test đã được xem ở nghiên cứu trước, nên phần mở rộng trên dataset này có tính hậu nghiệm. Bảng Δ/I test ba seed ở đây áp dụng cho CIFAR-100. Các phép robustness và attention đã báo cáo ở trên dùng validation.
+
+Tái lập bằng `python -m scripts.evaluate_extension_test --execute --device cpu`. Script dùng lại tệp test đã lưu khi checkpoint, manifest, thiết bị và số đếm khớp bản khóa. Git LFS lưu các tệp dự đoán tại `results/extension/test/predictions/`. Mốc C được đánh giá bằng validation theo phạm vi đã chốt, kết quả test đã xem cần được ghi rõ trong giới hạn của nghiên cứu tiếp theo.
