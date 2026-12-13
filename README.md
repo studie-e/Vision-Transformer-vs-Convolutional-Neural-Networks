@@ -1,107 +1,155 @@
-# So sánh Vision Transformer và CNN
+# So sánh Vision Transformer và CNN khi thay đổi lượng dữ liệu huấn luyện
 
-## Tuần 4 — tái lập, demo và đánh giá cuối
+**Đề tài 3 · Bài tập lớn môn Học sâu · Nhóm 20**
 
-Đối chiếu Hiền ngày 02/12/2026 đã kiểm tra 28 log validation, 18 kết quả test và 15.000 dự đoán validation ghép cặp từ bằng chứng đã lưu. Chạy `python -X utf8 -m scripts.check_saved_delivery` để kiểm tra lại và xem `results/hien_week4/saved_delivery_review.json`. Toàn bộ 36 thư mục run đã có sẵn `best.pt`, `last.pt` (qua Git LFS) cùng `config.yaml`, `metadata.json`, `metrics.csv` và log TensorBoard trong repo để đối chiếu checksum trực tiếp sau `git lfs pull`.
+Python · PyTorch · torchvision · TensorBoard · Git LFS
 
-[Bàn giao của Minh](docs/minh-week4.md) và [tài liệu vấn đáp của Minh](docs/minh-defense-qa-week4.md) có lệnh cài môi trường sạch, kiểm tra checksum, chạy demo trên ảnh validation, nạp lại checkpoint và giải thích mã nguồn. [Bàn giao tuần 4 của Lan Anh](docs/lanh-week4.md), [tài liệu diễn tập vấn đáp](docs/lanh-defense-qa-week4.md) và [hồ sơ thực thi ViT/ablation](docs/vit-gpu-week4-minh-handoff.md) ghi rõ phần ViT/ablation và việc thu hồi 9 CSV mô phỏng cũ vào `results/week3/retracted_afe90b0/`. [Quy trình tuần 4](scripts/finish_week4.ps1) thực thi từ các YAML đã khóa. Phân công: Lan Anh phụ trách mô hình, mã và kết quả ViT/ablation; Hiền phụ trách dữ liệu, mã đánh giá, thống kê và kết quả test cuối; Minh phụ trách ResNet, Swin, trainer, kiểm tra tái lập và demo.
+Trên CIFAR-10, ResNet đạt độ chính xác test cao hơn ViT ở cả ba mức dữ liệu. Khi tăng tập huấn luyện từ 4.500 lên 45.000 ảnh, khoảng cách trung bình thu hẹp từ **23,12 xuống 16,74 điểm phần trăm**. Nhóm dùng kết quả này để khảo sát hai câu hỏi tiếp theo. Thêm tích chập vào đầu ViT có giúp khi ít ảnh? Tăng số bước huấn luyện trên tập nhỏ bù được bao nhiêu phần chênh lệch?
 
-Tài liệu đối chiếu và đóng gói của Hiền gồm [báo cáo ACL](reports/final.pdf), [slide PDF](slides/week4.pdf) và [hướng dẫn bàn giao tuần 4](docs/hien-week4.md). Chạy `python -X utf8 -m scripts.reproduce_week4 --strict` để kiểm tra toàn bộ 28 bản ghi validation (18 baseline, 3 ablation, 6 Swin mở rộng, 1 Swin smoke; `invalid_run_ids: []`), `python -X utf8 -m scripts.evaluate_final` để kiểm tra danh sách 18 checkpoint đã khóa trước test, và `python -X utf8 -m scripts.week4_tables` để sinh bảng số LaTeX từ CSV thật.
+[Báo cáo ACL (PDF)](reports/Nhom20_DeTai03.pdf) · [Mã nguồn báo cáo cho Overleaf](reports/Nhom20_DeTai03_Overleaf.zip) · [Slide tuần 4](slides/week4.pdf)
 
-Đề tài 3 môn Học sâu. Lan Anh: ViT; Minh: ResNet/trainer/môi trường; Hiền: dữ liệu/đánh giá/attention. [Kế hoạch](tasks/plan.md) · [Checklist](tasks/todo.md) · [Bàn giao tuần 1 của Minh](docs/minh-week1.md).
+## 📖 Mục lục
 
-Phần dữ liệu chính, evaluator, bảng từng seed/mean/std và proposal: [bàn giao tuần 1 của Hiền](docs/hien-week1-handoff.md). Config chạy tích hợp: `configs/hien_smoke.yaml`; lệnh `python -X utf8 -m scripts.check_hien_week1 --device cpu` kiểm tra một epoch trên split chính và lưu bằng chứng pilot riêng.
+1. [Tóm tắt](#tom-tat)
+2. [Dữ liệu](#du-lieu)
+3. [Mô hình và kiến trúc](#mo-hinh)
+4. [Đánh giá](#danh-gia)
+5. [Triển khai và demo](#demo)
+6. [Giới hạn và hướng phát triển](#gioi-han)
+7. [Tác động và ứng dụng](#ung-dung)
+8. [Tác giả và giấy phép](#tac-gia)
 
-## Giao thức nhóm hiện hành (P0)
+<a id="tom-tat"></a>
 
-Dùng [sáu YAML hiện hành](configs/week2/README.md) và [tài liệu giao thức ViT tuần 2](docs/bao-cao-tuan2-lan-anh-ho-tro.md): ViT **AdamW lr 0.0003, wd 0.05, dropout 0.1**; ResNet **SGD lr 0.05, momentum 0.9, wd 0.0005**. Cùng 100 epoch, batch 128, split seed 2026/train seed 42; giữ test cuối.
+## 📖 1. Tóm tắt
 
-Phần tuning/khóa cũ bên dưới được giữ để truy vết; ưu tiên YAML `vit_10.yaml`, `vit_50.yaml`, `vit_100.yaml` khi chạy P0 hiện hành.
+Theo đề bài, nhóm tự cài một ViT nhỏ bằng PyTorch và so sánh với ResNet có số tham số gần bằng nhau. Hai mô hình phân loại cùng các ảnh RGB 32 × 32, huấn luyện từ đầu trên 10%, 50% và 100% dữ liệu CIFAR-10. Đầu ra cho mỗi ảnh gồm nhãn dự đoán và xác suất từng lớp. Với ViT, nhóm còn trích xuất bản đồ attention để xem các token chú ý đến đâu.
 
-**Đã chạy đủ sáu lượt P0 100 epoch:** ViT validation 52,16% / 67,66% / 75,90%; ResNet 74,24% / 88,40% / 91,80%. [Bảng, hình và bằng chứng hiện hành](results/team_week2/README.md). Gói gửi Hiền nằm ở `runs/handoff/team_week2_all_runs.zip` (chưa gửi ra ngoài). `results/runs.csv` chỉ chứa sáu lượt này; kết quả CPU 5 epoch cũ được lưu riêng.
+Phần mở rộng thử bỏ positional embedding, đánh giá Swin và thay lớp chiếu patch bằng convolutional stem (ViT-Conv). Nhóm bổ sung CIFAR-100 để khảo sát phân loại chi tiết hơn, ghép dự đoán theo từng ảnh để phân tích lỗi, và chạy thêm đối chứng giữ cố định số bước cập nhật.
 
-## Tuần 2 của Minh
-
-[Bàn giao và recipe tuần 2](docs/minh-week2.md) · [Method–CNN](reports/method_minh_week2.md). ViT và split chính đã tích hợp; dùng các YAML trong `configs/week2/` cho thí nghiệm chính, giữ `configs/train.yaml` làm pilot tuần 1.
-
-Đã hoàn tất ba lượt ResNet × 100 epoch: validation **74,24% / 88,40% / 91,80%** ở 10%/50%/100% train. Kết quả dùng một seed trên validation. [Kết quả và biểu đồ](results/week2/minh_week2.md) · [CSV metadata](results/week2/resnet_runs.csv).
-
-Đã khóa 100 epoch cho cả ba tỷ lệ, cặp seed `(split=2026, train=42)`. Sau ngân sách tuning ngang nhau, ResNet chọn SGD và ViT chọn AdamW. Cấu hình ViT chính được bàn giao Lan Anh; script dưới đây thực thi ba lượt ResNet của Minh:
-
-```powershell
-python -X utf8 -m src.data --verify --verify-labels
-python -X utf8 -m scripts.run_minh_week2 --stage train
-python -X utf8 -m scripts.run_minh_week2 --stage collect
-python -X utf8 -m scripts.plot_minh_week2
+```text
+configs/       Cấu hình huấn luyện và các biến thể thí nghiệm
+src/           Dữ liệu, mô hình, huấn luyện, đánh giá và suy luận
+scripts/       Tái lập bảng kết quả, kiểm tra checkpoint và phân tích
+tests/         Kiểm thử dữ liệu, mô hình và vòng huấn luyện
+runs/          Checkpoint và log theo từng lượt chạy
+results/       Manifest chia tập, bảng số liệu, dự đoán và hình
+docs/          Giao thức và tài liệu bàn giao của nhóm
+reports/       Báo cáo ACL, nguồn LaTeX và gói Overleaf
+slides/        Tài liệu thuyết trình
 ```
 
-Nếu chưa có CIFAR-10 bản Python, chuẩn bị theo hướng dẫn dữ liệu của Hiền trước khi verify. Thêm `--resume` để tiếp tục một giai đoạn dở. `locked_protocol.json` bảo vệ recipe đã khóa; kết quả tuần 2 chỉ dùng validation, chưa mở test. CSV tuning và các lượt chính được tách tại `results/week2/`; checkpoint/log nằm trong `runs/week2/`.
+<a id="du-lieu"></a>
 
-## Tải checkpoint và log từng lượt chạy
+## 📂 2. Dữ liệu
 
-Cài Git LFS, rồi chạy `git lfs pull` từ thư mục repo để tải toàn bộ `best.pt` và `last.pt` về đúng đường dẫn dưới `runs/` (cùng `config.yaml`, `metadata.json`, `metrics.csv` và `tensorboard/` đã lưu trong Git). Mỗi lượt có `best.pt` để đánh giá hoặc suy luận và `last.pt` để tiếp tục huấn luyện. Kiểm tra toàn bộ mã băm SHA-256 và danh sách khóa bằng `python -X utf8 -m scripts.reproduce_week4 --strict` và `python -X utf8 -m scripts.evaluate_final`.
+CIFAR-10 có 10 lớp. CIFAR-100 có 100 lớp chi tiết thuộc 20 nhóm, cho phép phân biệt lỗi nhầm trong cùng nhóm với lỗi nhầm sang nhóm khác. Mỗi bộ có 50.000 ảnh huấn luyện gốc và 10.000 ảnh test chính thức. [Nguồn dữ liệu CIFAR](https://www.cs.toronto.edu/~kriz/cifar.html)
 
-| Lượt chạy | Thư mục |
+- **Chia tập.** Với mỗi seed chia dữ liệu, nhóm tách phân tầng 5.000 ảnh làm validation. Từ 45.000 ảnh còn lại, nhóm lấy ba tập con lồng nhau gồm 4.500, 22.500 và 45.000 ảnh.
+- **Ghép cặp.** Các kiến trúc dùng chung chỉ số ảnh ở mỗi cặp seed chia tập/huấn luyện: (2026, 42), (2027, 43), (2028, 44).
+- **Tiền xử lý.** Khi huấn luyện, ảnh được crop ngẫu nhiên có padding, lật ngang ngẫu nhiên và chuẩn hóa theo bộ dữ liệu. Khi đánh giá trên ảnh gốc, chỉ chuyển sang tensor và chuẩn hóa.
+
+<a id="mo-hinh"></a>
+
+## 🏗️ 3. Mô hình và kiến trúc
+
+| Mô hình | Thiết kế cho ảnh nhỏ | Tham số trên CIFAR-10 |
+|---|---|---:|
+| ResNet | Ba stage tích chập 16/32/64 kênh, mỗi stage có ba residual block | 272.474 |
+| ViT | Patch 4 × 4, tạo 64 token ảnh và một token CLS. Encoder có bốn tầng, bốn head, chiều ẩn 96 | 274.282 |
+| ViT-Conv | Thay phép chiếu patch bằng ba lớp tích chập 3 × 3 và một lớp 1 × 1, giữ lưới token và encoder của ViT | 280.218 |
+
+Hai baseline chênh khoảng 0,66% tham số. Cả hai dùng cross-entropy, batch 128, lịch learning rate cosine và 100 epoch. ResNet dùng SGD với learning rate 0,05 và momentum 0,9. ViT và ViT-Conv dùng AdamW với learning rate 0,0003 và weight decay 0,05. Nhóm chọn checkpoint có top-1 validation cao nhất, giữ epoch sớm hơn khi hòa điểm. [Mã mô hình](src/models/) · [Cấu hình baseline](configs/week2/README.md) · [Cấu hình mở rộng](configs/extension/)
+
+<a id="danh-gia"></a>
+
+## ✅ 4. Đánh giá
+
+**Thí nghiệm theo đề gốc.** Bảng dưới là top-1 accuracy (%) trên 10.000 ảnh **test CIFAR-10**, trình bày trung bình ± độ lệch chuẩn mẫu qua ba cặp seed. [Bảng nguồn gồm cả validation và test](results/minh_week4/baseline_table.tex)
+
+| Dữ liệu train | Số ảnh | ResNet | ViT |
+|---|---:|---:|---:|
+| 10% | 4.500 | 74,56 ± 0,46 | 51,44 ± 0,25 |
+| 50% | 22.500 | 87,68 ± 0,04 | 67,07 ± 0,10 |
+| 100% | 45.000 | 91,72 ± 0,05 | 74,97 ± 0,58 |
+
+![Độ chính xác validation của ResNet và ViT theo lượng dữ liệu CIFAR-10](results/hien_week4/validation_scaling.png)
+
+**Thí nghiệm mở rộng.**
+
+| Câu hỏi | Kết quả quan sát |
 |---|---|
-| ResNet seed 42 | `runs/week2/resnet_d{10,50,100}_s42/` |
-| ViT seed 42 | `runs/week2_vit_{10,50,100}_seed42/` |
-| Seed bổ sung, ablation và Swin | `runs/week3/` |
-| Pilot, tuning và tái lập | `runs/minh_week1_*/`, `runs/week2/tuning/`, `runs/week4_repeat/` |
+| RQ1 · Thêm tích chập vào ViT giúp ở mức dữ liệu nào? | Trên **test CIFAR-100**, hiệu số ViT-Conv trừ ViT là **+1,72 / +0,79 / −0,09 điểm phần trăm** ở 10/50/100%. Trên validation CIFAR-10, hiệu ứng ở 10% đổi dấu giữa các seed. |
+| RQ2 · Những lỗi nào thay đổi? | Ở CIFAR-100 10%, ViT-Conv giảm lần lượt 207, 103 và 65 lỗi nhầm sang nhóm lớp khác trên validation. Attention tầng đầu lại giảm tỷ trọng chú ý cục bộ so với ViT. |
+| RQ3 · Độ bền và chi phí thay đổi thế nào? | Khi dịch ảnh 4 pixel, ViT-Conv mất nhiều accuracy hơn ViT trong cả 12 cặp so sánh. Trên CIFAR-100, thời gian suy luận trung bình cho batch 128 tăng từ 2,059 lên 2,253 ms trong cùng phép đo GPU. |
+| RQ4 · Huấn luyện lâu hơn bù được bao nhiêu khi ít ảnh? | Khi tăng tập 10% từ 3.600 lên 17.600 bước, khoảng cách **validation CIFAR-10** so với baseline 50% thu hẹp **31,09% với ResNet** và **18,08% với ViT**. |
 
-[Danh sách checkpoint tuần 4 và SHA-256](results/hien_week4/checkpoint_registry.csv).
+[Registry 54 lượt baseline và mở rộng](results/extension/registry/extension_registry.csv) · [Kết quả test](results/extension/test/) · [Attention](results/extension/attention/) · [Đối chứng số bước](results/extension/fixed_updates/rq4_comparison.csv)
 
-## Môi trường
+<a id="demo"></a>
 
-Đã kiểm tra trên Windows, Python 3.13.7, GPU hỗ trợ CUDA, PyTorch 2.11.0+cu128. Cài mới trong PowerShell từ thư mục repo:
+## 🚀 5. Triển khai và demo
+
+Nhóm đã chạy dự án trên Windows với Python 3.13.7 và PyTorch 2.11.0+cu128. Demo một ảnh chạy được trên CPU. Các lệnh dưới đây dùng PowerShell tại thư mục gốc của repo.
+
+**Cài môi trường và lấy checkpoint**
 
 ```powershell
+git lfs install
+git clone https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks.git
+cd Vision-Transformer-vs-Convolutional-Neural-Networks
+git lfs pull
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements-dev.txt
-.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
 ```
 
-Các lệnh `python` bên dưới dùng interpreter đã cài requirements; với môi trường mới, thay bằng `.venv\Scripts\python`. Phiên kiểm tra hiện tại dùng các gói đã có trên máy, chưa phải một lượt cài sạch.
-
-## ResNet và pilot tuần 1
+**Chạy demo ngay với ảnh có sẵn.** Lệnh nạp ResNet đã huấn luyện và ghi nhãn cùng xác suất 10 lớp vào JSON. Có thể đổi đối số `--image` để thử ảnh khác. [Ảnh mẫu](results/minh_week4/demo_input.png) · [Đầu ra đã lưu](results/minh_week4/demo_resnet.json)
 
 ```powershell
-python -m src.inspect_model
-python -m src.train --config configs/overfit.yaml --run-dir runs/resnet_overfit_new
-python -m src.train --config configs/train.yaml --run-dir runs/resnet_pilot_new --stop-after-epoch 1
-python -m src.train --config configs/train.yaml --run-dir runs/resnet_pilot_new --resume runs/resnet_pilot_new/last.pt
-python -m tensorboard.main --logdir runs --host localhost
+python -m src.predict --image results/minh_week4/demo_input.png --checkpoint runs/week2/resnet_d100_s42/best.pt --device cpu --out tmp/demo_prediction.json
 ```
 
-Mở địa chỉ TensorBoard do lệnh cuối in ra. Không dùng lại tên run cũ nếu muốn chạy từ đầu; trainer từ chối ghi đè. `--stop-after-epoch 1` dừng sau epoch 1 nhưng giữ nguyên lịch learning rate của tổng số epoch đã cấu hình. Resume chỉ từ `last.pt` của cùng thư mục run và giữ nguyên config.
-
-Pilot tải CIFAR-10 dạng ảnh từ kho fastai, dùng riêng 4.500 ảnh train/1.000 validation lấy từ **tập train**; không dùng tập test chính thức. Overfit dùng 32 ảnh train và 32 ảnh validation khác nhau. Chuẩn hóa cố định về [-1, 1], không augmentation. Đây là kiểm tra kỹ thuật, **chưa phải split phân tầng 45k/5k hay kết quả 10/50/100% chính thức của Hiền**. [Nguồn kho CIFAR của fastai](https://docs.fast.ai/data.external.html).
-
-## Sản phẩm của mỗi run
-
-- `config.yaml`, `metadata.json`: cấu hình, seed, commit/trạng thái Git, hash mã nguồn, phần cứng và phiên bản.
-- `metrics.csv`: epoch/step/lr, loss/accuracy train và validation, thời gian, bộ nhớ CUDA. Accuracy lưu theo thang 0–1.
-- `tensorboard/`: log có thể mở bằng TensorBoard; chưa tự tải lên dịch vụ ngoài.
-- `best.pt`: checkpoint có validation accuracy cao nhất (hòa thì giữ bản sớm hơn); `last.pt`: để resume.
-
-Checkpoint chứa model, optimizer, scheduler, epoch, bước cập nhật, RNG Python/NumPy/PyTorch/CUDA và generator của DataLoader. Resume ở ranh giới epoch; phiên bản đầu yêu cầu `num_workers=0`. Không cam kết tái lập bitwise giữa các máy/phiên bản khác nhau. Chỉ tải checkpoint tin cậy; mã dùng `weights_only=True`.
-
-`data/` cùng các thư mục môi trường tạm hoặc gói nén lớn dưới `runs/` được loại khỏi `.gitignore`, trong khi 36 thư mục run đã xác minh (trọng số `.pt` qua Git LFS kèm `config.yaml`, `metadata.json`, `metrics.csv`, `tensorboard/`) được lưu trực tiếp trong repo để người chấm tải và đối chiếu checksum. Theo xác nhận mới của Minh, giảng viên **không yêu cầu gửi lời mời GitHub**; phần quyền chia sẻ log được xác nhận riêng theo yêu cầu môn.
-
-## Tích hợp ViT và dữ liệu chính
-
-Trainer nhận factory ở dạng `module:function` trong YAML. Lan Anh cung cấp `build_model(config) -> nn.Module`, đầu vào `[B,3,32,32]`, đầu ra logits `[B,10]`. Hiền cung cấp `build_loaders(config) -> (train_loader, val_loader)`, batch `(images, labels)`; split/seed/phần trăm phải nằm trong config hoặc manifest cố định. Không cần sửa vòng train để đổi mô hình.
-
-Đếm tham số thật của ViT bằng config chứa factory của Lan Anh, rồi tìm chiều rộng ResNet phù hợp:
+**Huấn luyện lại một baseline.** Ví dụ sau chuẩn bị CIFAR-10, kiểm tra nhãn và manifest rồi chạy ViT ở mức 10%. Dùng thư mục run mới để giữ các checkpoint đã công bố.
 
 ```powershell
-python -m src.inspect_model --config configs/vit.yaml
-python -m src.inspect_model --target 272474
+python -X utf8 -m src.data --dataset cifar10 --generate --download
+python -X utf8 -m src.data --dataset cifar10 --verify --verify-labels
+python -m src.train --config configs/week2/vit_10.yaml --run-dir runs/readme_vit10
 ```
 
-Lan Anh đã giao ViT: lệnh thứ nhất đếm 274.282 tham số. Số `272474` ở lệnh thứ hai là ví dụ cú pháp, khi khớp ViT thay bằng `274282`; ResNet hiện tại 272.474 tham số, lệch 0,659%. `configs/resnet.yaml` mô tả riêng mô hình; `configs/train.yaml` là config pilot đầy đủ, còn `configs/week2/` chứa các cấu hình chính.
+**Kiểm tra và tái lập.** Lệnh thứ hai đối chiếu bằng chứng của giai đoạn baseline và các đối chứng tuần 4. Lệnh cuối sinh bảng LaTeX từ số liệu đã lưu. [Quy trình chi tiết](docs/minh-week4.md)
 
-Hiền đã bàn giao evaluator/tổng hợp, Lan Anh đã bàn giao ViT. Các lệnh pilot tuần 1 chỉ train/validation; lệnh tuần 2 dùng dữ liệu chính và đối chiếu evaluator, vẫn chưa mở test. Attention/bảng so sánh đủ hai mô hình thuộc bước tiếp theo của nhóm.
+```powershell
+python -m pytest -q
+python -X utf8 -m scripts.reproduce_week4 --strict
+python -X utf8 -m scripts.week4_tables
+```
 
-## Nguồn và phần tự cài
+<a id="gioi-han"></a>
 
-ResNet cho ảnh nhỏ được viết trong repo, dựa trên [He et al., 2015](https://arxiv.org/abs/1512.03385), dùng projection 1×1 ở chỗ đổi kích thước; không sao chép nguyên thí nghiệm CIFAR của bài gốc. Trainer/checkpoint dùng API PyTorch; [nguồn và ghi chú](docs/minh-week1.md). Mã và tài liệu tuần 1 có hỗ trợ AI; Minh cần đọc, kiểm tra và khai báo đúng phạm vi khi viết báo cáo.
+## 🔍 6. Giới hạn và hướng phát triển
+
+Ba cặp seed thay đổi đồng thời cách chia tập và khởi tạo trọng số. ResNet và ViT dùng optimizer riêng. Vì vậy, chênh lệch quan sát được phản ánh cả kiến trúc và công thức huấn luyện. Đối chứng số bước được thực hiện trên validation CIFAR-10 sau khi nhóm đã xem kết quả test của giai đoạn trước, với phạm vi hai baseline ResNet và ViT.
+
+Hai thí nghiệm tiếp theo có thể tách các ảnh hưởng này rõ hơn: thay đổi độc lập seed chia tập và seed khởi tạo để đo từng nguồn biến thiên, rồi thay từng thành phần của convolutional stem để xác định phần nào tạo ra mức cải thiện ở chế độ ít ảnh.
+
+<a id="ung-dung"></a>
+
+## 🎯 7. Tác động và ứng dụng
+
+- **Chọn baseline cho ảnh nhỏ.** Với 4.500 ảnh CIFAR-10 và ngân sách của nhóm, ResNet đạt 74,56% test accuracy. Đây là mốc tham chiếu cụ thể trước khi thử kiến trúc phức tạp hơn.
+- **Lập ngân sách thí nghiệm.** Đối chứng số bước giúp ước lượng phần cải thiện có thể đạt bằng cách huấn luyện lâu hơn trên số ảnh hiện có.
+- **Giảng dạy và kiểm tra mô hình.** Demo trả về xác suất từng lớp. Manifest, dự đoán từng ảnh và attention map cho phép người đọc lần từ một nhận xét trong báo cáo về các ảnh và checkpoint liên quan. [Phân tích theo seed](results/extension/seed_validation/)
+
+<a id="tac-gia"></a>
+
+## 👥 8. Tác giả và giấy phép
+
+| Thành viên | MSSV | Phần phụ trách |
+|---|---|---|
+| Nguyễn Thị Lan Anh | 24022256 | ViT, ablation positional embedding, ViT-Conv và attention |
+| Nguyễn Nhật Minh | 24022406 | ResNet, Swin, trainer, registry, chi phí tính toán, đối chứng số bước và demo |
+| Nguyễn Thị Hiền | 24022321 | Dữ liệu, giao thức đánh giá, thống kê ghép cặp, phân tích lỗi, độ bền khi dịch ảnh, test và tổng hợp báo cáo |
+
+**Giấy phép:** kho hiện chưa công bố giấy phép riêng cho mã nguồn của nhóm.
