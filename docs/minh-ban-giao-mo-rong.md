@@ -218,3 +218,36 @@ Toàn bộ phép đo được thực hiện đơn luồng trên một GPU CUDA d
   ```powershell
   runs/week4_env/Scripts/python.exe -X utf8 -m scripts.benchmark_cost --device cuda --warmup 50 --iters 300
   ```
+
+---
+
+## 8. Mốc C (`Fixed Updates` — RQ4: Đối chứng 10% ở 17.600 bước trên CIFAR-10)
+
+> **Công bố phạm vi & thời điểm thực hiện:** Mốc C được triển khai **sau khi nhóm đã hoàn tất và quan sát kết quả đánh giá test chính thức tại commit [`e60fe9a`](https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/commit/e60fe9a)**. Phạm vi diễn giải chỉ giới hạn trên **`split: val` (`5.000` ảnh)** của **`CIFAR-10`** cho hai kiến trúc baseline **`ResNet`** và **`ViT` gốc** qua 3 cặp seed (`2026/42`, `2027/43`, `2028/44`), không mở rộng sang `ViT-Conv` hay `CIFAR-100`.
+
+### 8.1. Giao thức khớp bước & Kiểm chứng đối chứng
+- **Vòng lặp theo bước (`src/train.py::_fit_steps`):** Thay vì dừng ở `100 epoch × 36 bước = 3.600` bước như baseline 10%, huấn luyện kéo dài tới **`max_steps = 17.600`** và đánh giá `val` + bước `CosineAnnealingLR(T_max=100)` mỗi **`eval_every_steps = 176` bước** (`100` lần chọn `best.pt`, hòa giữ mốc sớm hơn).
+- **Đối chiếu dãy LR & số mẫu:** Toàn bộ `6/6` lượt đo được **`lr_parity_max_abs_diff = 0.00e+00`** so với dãy `lr` 100 điểm của baseline 50% (`results/team_week2/{resnet,vit}_50_metrics.csv`). Mỗi lượt 10% đi qua **`488` lượt quét đầy đủ + `32` batch đầu của lượt quét `489`**, tổng **`2.200.096` mẫu** (do batch cuối mỗi lượt quét 4.500 ảnh chỉ có 20 mẫu, so với `2.250.000` mẫu của baseline 50% qua 100 epoch).
+- **Kiểm thử tự động ([`tests/test_fixed_updates.py`](../tests/test_fixed_updates.py)):** Kiểm tra ranh giới `175 / 176 / 177` bước (không eval/step LR ở `175` và `177`, eval + step đúng 1 lần ở `176`), khớp chính xác 100 điểm `lr` SGD/AdamW với baseline 50%, và resume xác định tại cả `175`, `176`, `177` khớp từng bit (`rtol=0, atol=0`) với lượt chạy liền.
+
+### 8.2. Kết quả từng lượt & Tổng hợp RQ4 (`split: val`, `5.000` ảnh)
+
+| Kiến trúc | Seed (`split/train`) | `10% (3.6k bước)` | `10% Fixed Updates (17.6k)` (best eval / step) | `50% Baseline (17.6k)` | Tăng do thêm bước | Khoảng cách còn lại thuộc dữ liệu | Tỉ lệ phần trăm giải thích bởi số bước |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `resnet` | `2026 / 42` | `74,24%` (`3.712`) | **`78,54%`** (`3.927`, eval `89` / `15.664`) | `88,40%` (`4.420`) | `+4,30` điểm % | `+9,86` điểm % | `30,37%` |
+| `resnet` | `2027 / 43` | `74,14%` (`3.707`) | **`78,66%`** (`3.933`, eval `82` / `14.432`) | `88,28%` (`4.414`) | `+4,52` điểm % | `+9,62` điểm % | `31,97%` |
+| `resnet` | `2028 / 44` | `74,64%` (`3.732`) | **`78,86%`** (`3.943`, eval `84` / `14.784`) | `88,28%` (`4.414`) | `+4,22` điểm % | `+9,42` điểm % | `30,94%` |
+| **`resnet`** | **Mean ± SD (3 seed)** | **`74,34 ± 0,26%`** | **`78,69 ± 0,16%`** | **`88,32 ± 0,07%`** | **`+4,35 ± 0,16`** | **`+9,63 ± 0,22`** | **`31,09%` / `68,91%`** |
+| `vit` | `2026 / 42` | `52,16%` (`2.608`) | **`55,12%`** (`2.756`, eval `30` / `5.280`) | `67,66%` (`3.383`) | `+2,96` điểm % | `+12,54` điểm % | `19,10%` |
+| `vit` | `2027 / 43` | `52,60%` (`2.630`) | **`55,10%`** (`2.755`, eval `29` / `5.104`) | `68,64%` (`3.432`) | `+2,50` điểm % | `+13,54` điểm % | `15,59%` |
+| `vit` | `2028 / 44` | `52,36%` (`2.618`) | **`55,48%`** (`2.774`, eval `38` / `6.688`) | `68,28%` (`3.414`) | `+3,12` điểm % | `+12,80` điểm % | `19,60%` |
+| **`vit`** | **Mean ± SD (3 seed)** | **`52,37 ± 0,22%`** | **`55,23 ± 0,21%`** | **`68,19 ± 0,50%`** | **`+2,86 ± 0,32`** | **`+12,96 ± 0,52`** | **`18,08%` / `81,92%`** |
+
+- **Diễn giải RQ4:** Khi giữ cố định ngân sách **`17.600` bước cập nhật** trên CIFAR-10, tăng số bước từ `3.600` lên `17.600` chỉ bù được **`+4,35 ± 0,16` điểm % (`31,09%`)** cho `ResNet` và **`+2,86 ± 0,32` điểm % (`18,08%`)** cho `ViT` gốc (trong đó `ViT` đạt đỉnh sớm ở bước `5.104–6.688` rồi quá khớp trên tập `4.500` ảnh, còn `ResNet` tiếp tục tăng tới bước `14.432–15.664`). Phần chênh lệch còn lại (**`+9,63 ± 0,22` điểm % / `68,91%`** ở `ResNet` và **`+12,96 ± 0,52` điểm % / `81,92%`** ở `ViT`) thuộc về **lợi thế của nhiều dữ liệu huấn luyện hơn** ở mức 50%.
+- **Bằng chứng & Tái lập ([`scripts/fixed_updates_rq4.py`](../scripts/fixed_updates_rq4.py)):**
+  - Configs: [`configs/extension/fixed_updates/`](../configs/extension/fixed_updates/) · Runs & Checkpoints: `runs/extension/fixed_updates/` · Predictions: `results/extension/predictions/*_fixed17600_seed*.json`
+  - Bảng & Biểu đồ: [`fixed_updates_runs.csv`](../results/extension/fixed_updates/fixed_updates_runs.csv) · [`rq4_comparison.csv`](../results/extension/fixed_updates/rq4_comparison.csv) · [`rq4_learning_curves.csv`](../results/extension/fixed_updates/rq4_learning_curves.csv) · [`rq4_summary.json`](../results/extension/fixed_updates/rq4_summary.json) · [`rq4_learning_curves.png`](../results/extension/fixed_updates/rq4_learning_curves.png) · [`fixed_updates_checksums.sha256.txt`](../results/extension/fixed_updates/fixed_updates_checksums.sha256.txt)
+  ```powershell
+  runs/week4_env/Scripts/python.exe -X utf8 -m scripts.fixed_updates_rq4 --stage train --device cuda
+  runs/week4_env/Scripts/python.exe -X utf8 -m scripts.fixed_updates_rq4 --stage collect --device cuda
+  ```

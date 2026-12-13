@@ -1,0 +1,48 @@
+{
+  "generated_utc": "2026-12-13T10:04:02.843828+00:00",
+  "milestone": "C",
+  "question": "RQ4",
+  "scope": "CIFAR-10 validation only (ResNet and ViT, 3 seeds 42/43/44); excludes ViT-Conv and CIFAR-100",
+  "executed_after_test_observation": true,
+  "post_test_reference_commit": "e60fe9a",
+  "max_steps": 17600,
+  "eval_every_steps": 176,
+  "scheduler_t_max": 100,
+  "passes_completed_17600": 488,
+  "samples_seen_17600": 2200096,
+  "baseline_50_samples_17600": 2250000,
+  "aggregates": {
+    "resnet": {
+      "acc_10_3600_mean_pct": 74.34,
+      "acc_10_3600_sd_pct": 0.2646,
+      "acc_10_fixed17600_mean_pct": 78.6867,
+      "acc_10_fixed17600_sd_pct": 0.1617,
+      "acc_50_17600_mean_pct": 88.32,
+      "acc_50_17600_sd_pct": 0.0693,
+      "gain_from_updates_mean_pp": 4.3467,
+      "gain_from_updates_sd_pp": 0.1553,
+      "remaining_data_gap_mean_pp": 9.6333,
+      "remaining_data_gap_sd_pp": 0.2203,
+      "total_50_minus_10_mean_pp": 13.98,
+      "total_50_minus_10_sd_pp": 0.2946,
+      "pct_gap_explained_by_updates_mean": 31.09,
+      "pct_gap_remaining_for_data_mean": 68.91
+    },
+    "vit": {
+      "acc_10_3600_mean_pct": 52.3733,
+      "acc_10_3600_sd_pct": 0.2203,
+      "acc_10_fixed17600_mean_pct": 55.2333,
+      "acc_10_fixed17600_sd_pct": 0.2139,
+      "acc_50_17600_mean_pct": 68.1933,
+      "acc_50_17600_sd_pct": 0.4957,
+      "gain_from_updates_mean_pp": 2.86,
+      "gain_from_updates_sd_pp": 0.3219,
+      "remaining_data_gap_mean_pp": 12.96,
+      "remaining_data_gap_sd_pp": 0.5188,
+      "total_50_minus_10_mean_pp": 15.82,
+      "total_50_minus_10_sd_pp": 0.2835,
+      "pct_gap_explained_by_updates_mean": 18.08,
+      "pct_gap_remaining_for_data_mean": 81.92
+    }
+  }
+}
