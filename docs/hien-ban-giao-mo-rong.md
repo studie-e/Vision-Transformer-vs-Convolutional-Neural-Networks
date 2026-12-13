@@ -94,7 +94,7 @@ python -m scripts.summarize_seed_validation
 
 ### Công việc tiếp theo của nhóm
 
-Mốc A+B và phần phân tích validation RQ1–3 đã có đủ ba seed. Nhóm đã duyệt checkpoint và hoàn tất test bên dưới. Lan Anh rà bảng attention đã cập nhật theo CSV, đối chiếu hình minh họa với quy tắc chọn ảnh và viết phần phương pháp ViT-Conv. Minh phụ trách triển khai Fixed Updates nếu nhóm chốt mốc C. Hiền dùng các bảng đã kiểm tra để ghép kết quả và thảo luận.
+Mốc A+B và phần phân tích validation RQ1–3 đã có đủ ba seed. Nhóm đã duyệt checkpoint và hoàn tất test bên dưới. Mốc C cũng đã hoàn thành và được đối chiếu bên dưới. Lan Anh rà hình minh họa và viết phần phương pháp ViT-Conv. Hiền ghép kết quả và thảo luận. Các thành viên review chéo báo cáo và slide trước khi nghiệm thu.
 
 ## Đánh giá test sau khi duyệt checkpoint
 
@@ -112,3 +112,18 @@ Các giá trị là điểm phần trăm. ViT-Conv tăng accuracy test ở 10% v
 ViT-Conv CIFAR-10 đạt accuracy test trung bình 51,44%, 67,16% và 74,74%. CIFAR-10 test đã được xem ở nghiên cứu trước, nên phần mở rộng trên dataset này có tính hậu nghiệm. Bảng Δ/I test ba seed ở đây áp dụng cho CIFAR-100. Các phép robustness và attention đã báo cáo ở trên dùng validation.
 
 Tái lập bằng `python -m scripts.evaluate_extension_test --execute --device cpu`. Script dùng lại tệp test đã lưu khi checkpoint, manifest, thiết bị và số đếm khớp bản khóa. Git LFS lưu các tệp dự đoán tại `results/extension/test/predictions/`. Mốc C được đánh giá bằng validation theo phạm vi đã chốt, kết quả test đã xem cần được ghi rõ trong giới hạn của nghiên cứu tiếp theo.
+
+## Mốc C · Fixed Updates trên validation CIFAR-10
+
+Đã nhận commit `bf2cfd0` của Minh và đối chiếu đủ sáu lượt ResNet/ViT ở 10% dữ liệu qua seed 42/43/44. Cả 36 mã SHA-256 đều khớp. Sáu lịch LR khớp tuyệt đối 100 mốc của baseline 50%. Mỗi lượt chạy 17.600 bước, validation sau mỗi 176 bước, hoàn tất 488 vòng quét và 32 batch của vòng tiếp theo. Tổng 2.200.096 mẫu đã xử lý, so với 2.250.000 của baseline 50%. Dữ liệu train 10% có 4.500 ảnh, batch cuối mỗi vòng có 20 mẫu.
+
+| Mô hình | 10%, 3.600 bước | 10%, 17.600 bước | 50%, 17.600 bước | Gain Fixed Updates | Khoảng cách còn lại |
+|---|---:|---:|---:|---:|---:|
+| ResNet | 74,34 ± 0,26% | 78,69 ± 0,16% | 88,32 ± 0,07% | +4,35 ± 0,16 điểm | 9,63 ± 0,22 điểm |
+| ViT | 52,37 ± 0,22% | 55,23 ± 0,21% | 68,19 ± 0,50% | +2,86 ± 0,32 điểm | 12,96 ± 0,52 điểm |
+
+Các độ lệch chuẩn là SD mẫu qua ba seed. Các gain và khoảng cách được tính ghép cặp trong từng seed trước khi tổng hợp. Gain thu hẹp 31,09% khoảng cách ban đầu ở ResNet và 18,08% ở ViT, tính bằng tỷ số hai giá trị trung bình. ResNet chọn checkpoint tại bước 14.432–15.664, ViT tại bước 5.104–6.688. [Bảng từng seed](../results/extension/fixed_updates/rq4_comparison.csv) · [Lịch học](../results/extension/fixed_updates/rq4_learning_curves.csv)
+
+Đối chứng này cho thấy tăng ngân sách cập nhật trên tập 10% cải thiện accuracy nhưng vẫn còn khoảng cách lớn với tập 50%. Phần khoảng cách còn lại quan sát được ở cùng số bước chưa định lượng riêng tác động nhân quả của lượng dữ liệu. Hai nhánh vẫn khác số mẫu đã xử lý, số vòng quét và thứ tự batch. So với baseline 10% ban đầu, Fixed Updates đồng thời kéo dài lịch cosine theo bước cập nhật. Vì vậy, các tỷ lệ 31,09% và 18,08% mô tả mức thu hẹp khoảng cách theo recipe đã chạy.
+
+Mốc C được triển khai sau khi nhóm đã xem kết quả test tại `e60fe9a`. Phạm vi RQ4 là validation CIFAR-10 của ResNet và ViT gốc. Các kết quả này có tính hậu nghiệm. [Giao thức, trạng thái và số đếm](../results/extension/fixed_updates/rq4_summary.json) · [Bàn giao Minh](minh-ban-giao-mo-rong.md)
