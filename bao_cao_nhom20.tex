@@ -1,0 +1,105 @@
+% !TeX program = pdflatex
+% Compile twice from the project root. Source encoding: UTF-8.
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage{arxiv}
+\usepackage{etoolbox}
+\patchcmd{\abstract}{\scshape Abstract}{Tóm tắt}{}{}
+\renewcommand{\rmdefault}{cmr}
+\renewcommand{\sfdefault}{cmss}
+\usepackage{graphicx,booktabs,amsmath}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\keywordname}{\textbf{Từ khóa}}
+\renewcommand{\today}{Ngày 13 tháng 12 năm 2026}
+\title{Khi nào convolutional stem giúp Vision Transformer học từ ít dữ liệu?\\[3pt]
+\large Thực nghiệm ghép cặp trên CIFAR-10 và CIFAR-100}
+\author{Nguyễn Thị Lan Anh\\24022256 \And Nguyễn Thị Hiền\\24022321 \And Nguyễn Nhật Minh\\24022406}
+\begin{document}
+\maketitle
+\begin{abstract}
+Nhóm khảo sát liệu thay phép chiếu patch của Vision Transformer (ViT) bằng bốn lớp tích chập có cải thiện phân loại ảnh nhỏ khi dữ liệu huấn luyện hạn chế. Ba kiến trúc được huấn luyện từ đầu trên các tập con lồng nhau, dùng ba cặp seed và chọn checkpoint bằng validation. Trên CIFAR-100 test, ViT-Conv tăng trung bình 1,72 điểm phần trăm so với ViT ở 4.500 ảnh train, tăng 0,79 điểm ở 22.500 ảnh và giảm 0,09 điểm ở 45.000 ảnh. Lợi ích ở 10\% lớn hơn ở 100\% trong cả ba seed. Trên CIFAR-10 validation, dấu của hiệu ứng thay đổi giữa các seed. Phân tích từng ảnh cho thấy ở CIFAR-100 10\%, số lỗi nhầm sang nhóm lớp khác giảm ở cả ba seed. Tuy vậy, dịch ảnh 4 pixel làm accuracy của ViT-Conv giảm nhiều hơn ViT trong cả 12 cặp so sánh. Thí nghiệm bổ sung giữ cố định số bước cập nhật cho thấy huấn luyện lâu hơn trên tập nhỏ thu hẹp một phần khoảng cách với tập lớn.
+\end{abstract}
+\keywords{Vision Transformer \and convolutional stem \and hiệu quả dữ liệu \and CIFAR}
+
+\section{Động cơ và câu hỏi nghiên cứu}
+ResNet dùng tích chập và kết nối tắt để học biểu diễn phân cấp \cite{he}. ViT chia ảnh thành token và dùng self-attention để trao đổi thông tin giữa các vị trí \cite{vit}. Trong ảnh $32\times32$, một patch $4\times4$ đã bao phủ một phần đáng kể của vật thể. Nhóm đặt câu hỏi liệu xử lý lân cận trước khi tạo token có giúp mô hình tận dụng tập ảnh nhỏ. Thiết kế kế thừa ý tưởng convolutional stem của Xiao và cộng sự \cite{stem}. Đóng góp của nhóm là biến thể cho ảnh CIFAR với ngân sách tham số gần bằng ViT, cùng phép kiểm chứng ghép cặp trên hai dataset và ba mức dữ liệu.
+
+RQ1 đo mức cải thiện theo lượng dữ liệu. RQ2 xác định những ảnh đổi đúng/sai và thay đổi attention đi kèm. RQ3 kiểm tra độ bền khi dịch ảnh cùng chi phí tính toán của stem. RQ4 khảo sát một yếu tố gây nhiễu khi so sánh tập con ở cùng số epoch: tập nhỏ nhận ít bước cập nhật hơn.
+
+\section{Mô hình và thiết kế thực nghiệm}
+CIFAR-10 có 10 lớp, CIFAR-100 có 100 lớp chi tiết thuộc 20 nhóm \cite{cifar}. Mỗi dataset có 50.000 ảnh train gốc và 10.000 ảnh test. Với mỗi split seed 2026, 2027, 2028, nhóm lấy phân tầng 5.000 ảnh validation và giữ 45.000 ảnh train. Ba tập con lồng nhau chứa 4.500, 22.500 và 45.000 ảnh. Tỷ lệ 10/50/100\% trong bài dùng mẫu số 45.000. Từng kiến trúc dùng cùng chỉ số ảnh và train seed tương ứng 42, 43, 44. Train dùng crop ngẫu nhiên có padding, lật ngang và chuẩn hóa theo dataset. Khi đánh giá chỉ chuyển tensor và chuẩn hóa.
+
+ResNet dùng thân CIFAR với bề rộng ban đầu 16 và ba residual block mỗi stage. ViT chiếu patch thành 64 token trên lưới $8\times8$, thêm CLS và positional embedding học được, rồi đi qua bốn encoder, mỗi encoder có bốn head, chiều ẩn 96 và tỷ lệ MLP bằng 2. ViT-Conv thay phép chiếu patch bằng ba lớp Conv $3\times3$ có số kênh 16, 16, 32 và stride 2, 1, 2; mỗi lớp đi kèm BatchNorm và GELU. Lớp Conv $1\times1$ cuối chiếu sang 96 chiều. Hai ViT dùng chung cấu hình encoder và head theo dataset. Trên CIFAR-100, ViT có 283.012 tham số, ViT-Conv có 288.948 và ResNet có 278.324.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.90\linewidth]{results/extension/attention/vit_vs_vit_conv_stem_diagram.pdf}
+\caption{Hai cách tạo token. Giữ nguyên lưới patch giúp so sánh attention theo cùng đơn vị khoảng cách.}
+\end{figure}
+
+Mỗi lượt chính chạy 100 epoch, batch 128, cross-entropy và cosine annealing. ViT và ViT-Conv dùng AdamW với learning rate $3\times10^{-4}$, weight decay 0,05 và dropout 0,1. ResNet dùng SGD với learning rate 0,05, momentum 0,9 và weight decay $5\times10^{-4}$. Checkpoint được chọn theo top-1 validation cao nhất, hòa lấy epoch sớm nhất. Registry gồm 18 baseline CIFAR-10 và 36 lượt mở rộng. Nhóm kiểm tra hash checkpoint, manifest chứa ID ảnh, cấu hình và lịch sử trước khi đánh giá test. Sáu lượt Fixed Updates được phân tích riêng.
+
+Với tỷ lệ $r$ và cặp seed $s$, đặt $\Delta_{r,s}=100(a_{\mathrm{Conv}}-a_{\mathrm{ViT}})$, trong đó $a$ là tỷ lệ ảnh đúng, và $I_s=\Delta_{10\%,s}-\Delta_{100\%,s}$. $\Delta$ dương biểu thị lợi ích của stem; $I$ dương biểu thị lợi ích lớn hơn ở mức 10\%. Bài báo cáo trung bình và độ lệch chuẩn mẫu của ba hiệu số ghép cặp. Ba lượt dùng chung tập test chính thức và các tập validation có thể giao nhau.
+
+\section{RQ1 · Hiệu quả theo lượng dữ liệu}
+\begin{table}[htbp]\centering
+\caption{Top-1 test trung bình (\%) qua ba seed. Các baseline CIFAR-10 dùng kết quả test đã công bố ở giai đoạn đầu.}
+\begin{tabular}{llrrr}\toprule Dataset & Mô hình & 10\% & 50\% & 100\%\\\midrule
+CIFAR-10 & ResNet & 74,56 & 87,68 & 91,72\\
+& ViT & 51,44 & 67,07 & 74,97\\
+& ViT-Conv & 51,44 & 67,16 & 74,74\\\midrule
+CIFAR-100 & ResNet & 31,06 & 57,75 & 66,25\\
+& ViT & 18,17 & 36,96 & 46,68\\
+& ViT-Conv & 19,89 & 37,75 & 46,59\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[htbp]\centering\small
+\caption{Hiệu số ViT-Conv trừ ViT và tương tác $I$, theo điểm phần trăm (trung bình $\pm$ SD mẫu).}
+\begin{tabular}{llrrrr}\toprule Dataset & Split & $\Delta_{10\%}$ & $\Delta_{50\%}$ & $\Delta_{100\%}$ & $I$\\\midrule
+CIFAR-10 & Val & $-0,46\pm1,80$ & $-0,12\pm0,83$ & $+0,01\pm0,65$ & $-0,47\pm2,44$\\
+CIFAR-100 & Val & $+1,83\pm0,83$ & $+0,41\pm0,52$ & $-0,66\pm0,32$ & $+2,49\pm1,05$\\
+CIFAR-100 & Test & $+1,72\pm0,69$ & $+0,79\pm0,42$ & $-0,09\pm0,74$ & $+1,81\pm1,38$\\\bottomrule
+\end{tabular}\end{table}
+
+Trên CIFAR-100 test, $\Delta_{10\%}$ lần lượt là +2,40, +1,73 và +1,02 điểm. Ở 100\%, các giá trị là $-0,51$, $-0,52$ và $+0,76$. Kết quả hỗ trợ lợi ích khi ít dữ liệu trong ba lần lặp, trong khi lợi ích ở toàn bộ dữ liệu phụ thuộc seed. Trên CIFAR-10 validation, riêng seed 44 cho $\Delta_{10\%}=-2,54$ điểm, trong khi hai seed còn lại đạt +0,56 và +0,60. ResNet dẫn cả hai ViT ở mọi tỷ lệ test với recipe đã chọn.
+
+\section{RQ2 · Lỗi phân cấp và attention}
+Nhóm ghép ID ảnh và nhãn thật trước khi đếm số ảnh mà chỉ một trong hai mô hình dự đoán đúng. Ở CIFAR-100 validation 10\%, ViT-Conv giảm lần lượt 207, 103 và 65 lỗi nhầm sang superclass khác, trong khi số lỗi nhầm trong cùng superclass thay đổi +81, 0 và +20. Như vậy số ảnh đúng tăng ròng 126, 103 và 45 trên 5.000 ảnh mỗi seed. Ở 100\%, lỗi khác superclass tăng 120, 37 và 56, vượt số lỗi cùng superclass giảm 69, 16 và 29. Phép phân rã lấy superclass của fine class có xác suất cao nhất. Ví dụ ở 10\%, lớp \textit{skunk} tăng ròng 16, 14 và 12 ảnh đúng trên 50 ảnh mỗi seed. Đây là ví dụ chọn sau khi xem bảng lớp.
+
+Với 24 checkpoint chính ở hai đầu tỷ lệ và 6 checkpoint đối chứng positional embedding, nhóm bỏ CLS khỏi attention, chuẩn hóa lại theo hàng và đo khoảng cách Euclid kỳ vọng trên lưới patch, entropy chuẩn hóa và khối lượng attention trong bán kính Chebyshev một ô. Cả hai quy ước giữ và bỏ đường chéo đều được lưu. Trên CIFAR-100 layer đầu, khi giữ đường chéo, ViT-Conv giảm tỷ trọng cục bộ so với ViT 2,13 điểm ở 10\% và 6,81 điểm ở 100\%. Bỏ đường chéo vẫn cho mức giảm 5,34 điểm ở 100\%. Attention giảm tính cục bộ ở cả hai mức dữ liệu trong khi $\Delta$ validation đổi dấu. Chỉ số này mô tả hành vi; xác định cơ chế tác động cần đối chứng riêng cho từng thành phần của stem.
+
+\section{RQ3 · Độ bền khi dịch ảnh và chi phí}
+Trên cùng 5.000 ảnh validation, nhóm dịch ảnh 1, 2 hoặc 4 pixel theo bốn hướng, dùng reflect padding trước chuẩn hóa và đánh giá CPU cho cả hai mô hình. Mức giảm bằng accuracy ảnh gốc trừ accuracy trung bình sau dịch. Nhóm còn đo tỷ lệ giữ nguyên nhãn dự đoán và tỷ lệ giữ đúng trong số ảnh vốn dự đoán đúng. Khi dịch 4 pixel, ViT-Conv mất nhiều accuracy hơn trong cả 12 cặp dataset, tỷ lệ và seed. Chênh lệch mức giảm trung bình là +0,88 và +0,80 điểm trên CIFAR-10 ở 10\% và 100\%; trên CIFAR-100 là +0,79 và +0,69 điểm. Vì vậy, cải thiện accuracy ảnh gốc khi ít dữ liệu chưa chuyển thành độ bền cao hơn với phép dịch này.
+
+Benchmark dùng tensor FP32 đã nằm trên cùng GPU CUDA, 50 vòng làm nóng và 300 vòng đo có đồng bộ. Trên CIFAR-100, stem thêm 2,10\% tham số và 4,41\% MAC được đếm. Với batch 128, latency suy luận trung bình tăng từ 2,059 lên 2,253 ms/batch và throughput giảm từ 62.171 xuống 56.816 ảnh/s. Một bước train tăng từ 7,867 lên 9,768 ms và bộ nhớ cấp phát đỉnh tăng từ 305,96 lên 322,26 MiB. Phép đo loại thời gian tải ảnh; phép đếm MAC bỏ qua một số toán tử chuẩn hóa và kích hoạt.
+
+\section{RQ4 · Đối chứng số bước cập nhật}
+Ở cùng 100 epoch, tập 10\% chỉ cho 3.600 bước trong khi tập 50\% cho 17.600 bước. Nhóm huấn luyện thêm ResNet và ViT trên CIFAR-10 10\% đến 17.600 bước, kiểm tra validation mỗi 176 bước và khớp đủ 100 mốc learning rate với baseline 50\%. Mỗi lượt xử lý 2.200.096 mẫu so với 2.250.000 ở baseline 50\%, do batch cuối mỗi vòng quét có kích thước khác nhau.
+
+\begin{table}[htbp]\centering\small
+\caption{Accuracy validation CIFAR-10 (\%) và phần khoảng cách còn lại sau khi khớp số bước (điểm phần trăm).}
+\begin{tabular}{lrrrr}\toprule & 10\%, 3.600 bước & 10\%, 17.600 bước & 50\%, 17.600 bước & Còn lại\\\midrule
+ResNet & $74,34\pm0,26$ & $78,69\pm0,16$ & $88,32\pm0,07$ & $9,63\pm0,22$\\
+ViT & $52,37\pm0,22$ & $55,23\pm0,21$ & $68,19\pm0,50$ & $12,96\pm0,52$\\\bottomrule
+\end{tabular}\end{table}
+
+Tăng ngân sách cập nhật thu hẹp 31,09\% khoảng cách ban đầu của ResNet và 18,08\% của ViT. ResNet đạt đỉnh tại bước 14.432--15.664, còn ViT đạt đỉnh tại 5.104--6.688. Các tỷ lệ trên là mức thu hẹp quan sát được theo hai recipe. Riêng lượng dữ liệu, lịch cosine, số vòng quét và thứ tự batch chưa được tách thành các tác động nhân quả độc lập.
+
+\section{Giới hạn và kết luận}
+Ba cặp seed đồng thời thay đổi khởi tạo và split nên SD phản ánh cả hai nguồn biến thiên. Hai kiến trúc ViT chia sẻ recipe, nhưng thay stem cũng thay độ sâu, phi tuyến và normalization. ResNet dùng optimizer riêng. Các phép dịch chỉ bao phủ một dạng biến đổi ảnh. CIFAR-10 test đã được quan sát ở giai đoạn baseline, còn RQ4 được triển khai trên validation sau khi nhóm đã xem kết quả test của mốc A+B. Kết quả Fixed Updates chỉ áp dụng cho hai baseline CIFAR-10 trong phạm vi đã chạy.
+
+Trong thiết kế này, bằng chứng nhất quán nhất cho convolutional stem nằm ở CIFAR-100 với 4.500 ảnh train. Lợi ích test giảm khi dùng đủ dữ liệu, phép dịch 4 pixel làm mất thêm accuracy, và chi phí tính toán tăng. Nếu mục tiêu duy nhất là top-1 trên hai dataset trong ngân sách này, ResNet đạt kết quả tốt nhất. Nếu mục tiêu là hiểu ViT ở chế độ ít dữ liệu, kết quả ghép cặp cho thấy cần xét đồng thời tập dữ liệu, ngân sách tối ưu và loại lỗi thay đổi.
+
+\section*{Phân công và tái lập}
+Lan Anh phụ trách ViT, ViT-Conv và attention. Minh phụ trách ResNet, trainer, registry, chi phí và Fixed Updates. Hiền phụ trách dữ liệu, giao thức, ghép ảnh, thống kê và đánh giá test. Mã nguồn và kết quả ở \href{https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/tree/fef22e9}{kho dự án, phiên bản fef22e9}. Sau khi tải Git LFS và chuẩn bị dữ liệu CIFAR, có thể tái lập các bảng validation bằng \texttt{python -m scripts.summarize\_seed\_validation}. Các thư mục \texttt{results/extension/seed\_validation}, \texttt{attention}, \texttt{test} và \texttt{fixed\_updates} chứa các bảng có số liệu từng seed, mẫu số và nguồn kiểm tra. Các checkpoint test mốc A+B được duyệt tại \texttt{2725668}; kết quả test được công bố ở \texttt{e60fe9a}. Full suite tại phiên bản phân tích cuối đạt 94/94 kiểm thử.
+
+\begin{thebibliography}{9}
+\bibitem{cifar} A. Krizhevsky. \textit{Learning Multiple Layers of Features from Tiny Images}. University of Toronto, 2009.
+\bibitem{he} K. He, X. Zhang, S. Ren, J. Sun. Deep Residual Learning for Image Recognition. CVPR, 2016.
+\bibitem{vit} A. Dosovitskiy và cộng sự. An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. ICLR, 2021.
+\bibitem{stem} T. Xiao và cộng sự. Early Convolutions Help Transformers See Better. NeurIPS, 2021.
+\end{thebibliography}
+\end{document}
