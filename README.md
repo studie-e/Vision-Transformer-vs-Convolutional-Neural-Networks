@@ -6,8 +6,6 @@ Python · PyTorch · torchvision · TensorBoard · Git LFS
 
 Trên CIFAR-10, ResNet đạt độ chính xác test cao hơn ViT ở cả ba mức dữ liệu. Khi tăng tập huấn luyện từ 4.500 lên 45.000 ảnh, khoảng cách trung bình thu hẹp từ **23,12 xuống 16,74 điểm phần trăm**. Nhóm dùng kết quả này để khảo sát hai câu hỏi tiếp theo. Thêm tích chập vào đầu ViT có giúp khi ít ảnh? Tăng số bước huấn luyện trên tập nhỏ bù được bao nhiêu phần chênh lệch?
 
-[Báo cáo ACL (PDF)](reports/Nhom20_DeTai03.pdf) · [Mã nguồn báo cáo cho Overleaf](reports/Nhom20_DeTai03_Overleaf.zip) · [Slide tuần 4](slides/week4.pdf)
-
 ## 📖 Mục lục
 
 1. [Tóm tắt](#tom-tat)
@@ -21,7 +19,7 @@ Trên CIFAR-10, ResNet đạt độ chính xác test cao hơn ViT ở cả ba m�
 
 <a id="tom-tat"></a>
 
-## 📖 1. Tóm tắt
+##  1. Tóm tắt
 
 Theo đề bài, nhóm tự cài một ViT nhỏ bằng PyTorch và so sánh với ResNet có số tham số gần bằng nhau. Hai mô hình phân loại cùng các ảnh RGB 32 × 32, huấn luyện từ đầu trên 10%, 50% và 100% dữ liệu CIFAR-10. Đầu ra cho mỗi ảnh gồm nhãn dự đoán và xác suất từng lớp. Với ViT, nhóm còn trích xuất bản đồ attention để xem các token chú ý đến đâu.
 
@@ -41,7 +39,7 @@ slides/        Tài liệu thuyết trình
 
 <a id="du-lieu"></a>
 
-## 📂 2. Dữ liệu
+##  2. Dữ liệu
 
 CIFAR-10 có 10 lớp. CIFAR-100 có 100 lớp chi tiết thuộc 20 nhóm, cho phép phân biệt lỗi nhầm trong cùng nhóm với lỗi nhầm sang nhóm khác. Mỗi bộ có 50.000 ảnh huấn luyện gốc và 10.000 ảnh test chính thức. [Nguồn dữ liệu CIFAR](https://www.cs.toronto.edu/~kriz/cifar.html)
 
@@ -51,7 +49,7 @@ CIFAR-10 có 10 lớp. CIFAR-100 có 100 lớp chi tiết thuộc 20 nhóm, cho 
 
 <a id="mo-hinh"></a>
 
-## 🏗️ 3. Mô hình và kiến trúc
+##  3. Mô hình và kiến trúc
 
 | Mô hình | Thiết kế cho ảnh nhỏ | Tham số trên CIFAR-10 |
 |---|---|---:|
@@ -63,7 +61,7 @@ Hai baseline chênh khoảng 0,66% tham số. Cả hai dùng cross-entropy, batc
 
 <a id="danh-gia"></a>
 
-## ✅ 4. Đánh giá
+##  4. Đánh giá
 
 **Thí nghiệm theo đề gốc.** Bảng dưới là top-1 accuracy (%) trên 10.000 ảnh **test CIFAR-10**, trình bày trung bình ± độ lệch chuẩn mẫu qua ba cặp seed. [Bảng nguồn gồm cả validation và test](results/minh_week4/baseline_table.tex)
 
@@ -88,7 +86,7 @@ Hai baseline chênh khoảng 0,66% tham số. Cả hai dùng cross-entropy, batc
 
 <a id="demo"></a>
 
-## 🚀 5. Triển khai và demo
+##  5. Triển khai và demo
 
 Nhóm đã chạy dự án trên Windows với Python 3.13.7 và PyTorch 2.11.0+cu128. Demo một ảnh chạy được trên CPU. Các lệnh dưới đây dùng PowerShell tại thư mục gốc của repo.
 
@@ -128,7 +126,7 @@ python -X utf8 -m scripts.week4_tables
 
 <a id="gioi-han"></a>
 
-## 🔍 6. Giới hạn và hướng phát triển
+##  6. Giới hạn và hướng phát triển
 
 Ba cặp seed thay đổi đồng thời cách chia tập và khởi tạo trọng số. ResNet và ViT dùng optimizer riêng. Vì vậy, chênh lệch quan sát được phản ánh cả kiến trúc và công thức huấn luyện. Đối chứng số bước được thực hiện trên validation CIFAR-10 sau khi nhóm đã xem kết quả test của giai đoạn trước, với phạm vi hai baseline ResNet và ViT.
 
@@ -136,7 +134,7 @@ Hai thí nghiệm tiếp theo có thể tách các ảnh hưởng này rõ hơn:
 
 <a id="ung-dung"></a>
 
-## 🎯 7. Tác động và ứng dụng
+##  7. Tác động và ứng dụng
 
 - **Chọn baseline cho ảnh nhỏ.** Với 4.500 ảnh CIFAR-10 và ngân sách của nhóm, ResNet đạt 74,56% test accuracy. Đây là mốc tham chiếu cụ thể trước khi thử kiến trúc phức tạp hơn.
 - **Lập ngân sách thí nghiệm.** Đối chứng số bước giúp ước lượng phần cải thiện có thể đạt bằng cách huấn luyện lâu hơn trên số ảnh hiện có.
@@ -144,7 +142,7 @@ Hai thí nghiệm tiếp theo có thể tách các ảnh hưởng này rõ hơn:
 
 <a id="tac-gia"></a>
 
-## 👥 8. Tác giả và giấy phép
+##  8. Tác giả và giấy phép
 
 | Thành viên | MSSV | Phần phụ trách |
 |---|---|---|
@@ -152,4 +150,3 @@ Hai thí nghiệm tiếp theo có thể tách các ảnh hưởng này rõ hơn:
 | Nguyễn Nhật Minh | 24022406 | ResNet, Swin, trainer, registry, chi phí tính toán, đối chứng số bước và demo |
 | Nguyễn Thị Hiền | 24022321 | Dữ liệu, giao thức đánh giá, thống kê ghép cặp, phân tích lỗi, độ bền khi dịch ảnh, test và tổng hợp báo cáo |
 
-**Giấy phép:** kho hiện chưa công bố giấy phép riêng cho mã nguồn của nhóm.
