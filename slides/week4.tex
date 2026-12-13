@@ -2,6 +2,7 @@
 \usepackage[paperwidth=280mm,paperheight=157.5mm,margin=16mm]{geometry}
 \usepackage{fontspec}
 \setmainfont{Arial}
+\setmonofont{Courier New}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
@@ -14,12 +15,11 @@
 \begin{document}
 \color{navy}\fontsize{34}{41}\selectfont\textbf{Vision Transformer và ResNet\\trên CIFAR-10}\par
 \color{black}\fontsize{22}{29}\selectfont
-So sánh Data Scaling, Inductive Bias và Ablation Positional Embedding
+So sánh hai kiến trúc theo lượng dữ liệu và khảo sát tác dụng của tích chập trên CIFAR-100.
 
-Lan Anh: \underline{\hspace{2.5cm}} \quad Hiền: \underline{\hspace{2.5cm}} \quad Minh: \underline{\hspace{2.5cm}}
+Nguyễn Thị Lan Anh · 24022256 \quad Nguyễn Thị Hiền · 24022321
 
-Bản hoàn thiện nội bộ Tuần 4 (nhóm tự điền Họ tên/MSSV trước khi nộp)
-
+Nguyễn Nhật Minh · 24022406 \qquad Nhóm 20 · Đề tài 03
 \slide{Dữ liệu dùng chung giữa hai mô hình}
 45.000 ảnh train · 5.000 validation · 10.000 test giữ riêng tới đánh giá cuối
 
@@ -124,4 +124,27 @@ Mô hình & Train & Tham số & Val (\%)\\
 \end{tabular}
 \end{center}
 \input{../results/minh_week4/slide_extension_notes.tex}
+\slide{Thêm tích chập giúp ViT ở mức dữ liệu nào?}
+ViT-Conv giữ cùng encoder và lưới 64 patch. Cụm tích chập thêm 5.936 tham số.
+
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+ViT-Conv trừ ViT (điểm phần trăm) & 10\% & 50\% & 100\%\\\midrule
+CIFAR-10 validation & $-0,46$ & $-0,12$ & $+0,01$\\
+CIFAR-100 test & $+1,72$ & $+0,79$ & $-0,09$\\\bottomrule
+\end{tabular}
+\end{center}
+Ở CIFAR-100 10\%, cả ba seed đều tăng test accuracy. Khi dịch ảnh 4 pixel, accuracy của ViT-Conv giảm nhiều hơn ViT trong cả 12 cặp validation đã khảo sát.
+
+\slide{Tăng số bước trên tập nhỏ bù được bao nhiêu?}
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+CIFAR-10 validation & 10\%, 3.600 bước & 10\%, 17.600 bước & 50\%, 17.600 bước\\\midrule
+ResNet & 74,34\% & 78,69\% & 88,32\%\\
+ViT & 52,37\% & 55,23\% & 68,19\%\\\bottomrule
+\end{tabular}
+\end{center}
+Huấn luyện thêm thu hẹp 31,09\% khoảng cách ban đầu của ResNet và 18,08\% của ViT. Đối chứng này được thực hiện sau khi nhóm đã xem kết quả test.
+
+Trên hai bộ CIFAR, hiệu quả của mỗi kiến trúc phụ thuộc vào lượng ảnh và ngân sách tối ưu. Ba cặp seed thay đổi đồng thời tập chia và khởi tạo.
 \end{document}
