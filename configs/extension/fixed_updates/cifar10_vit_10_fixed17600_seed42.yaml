@@ -1,0 +1,31 @@
+# Người phụ trách: Lan Anh (mô hình ViT gốc); Minh phụ trách trainer Fixed Updates và thực thi Mốc C.
+# Mốc C (RQ4 Fixed Updates): CIFAR-10 10% kéo dài 17.600 bước (eval mỗi 176 bước), seed 42/split 2026.
+# Mã định danh lượt chạy (run_id): cifar10_vit_10_fixed17600_seed42
+seed: 42
+model:
+  factory: src.models.vit:build_model
+  kwargs:
+    image_size: 32
+    patch_size: 4
+    embed_dim: 96
+    depth: 4
+    num_heads: 4
+    mlp_ratio: 1.5
+    num_classes: 10
+    dropout: 0.1
+    use_pos_embed: true
+data:
+  factory: src.data:build_loaders
+  dataset: cifar10
+  root: data
+  download: false
+  split_seed: 2026
+  ratio: '0.10'
+  batch_size: 128
+  splits_dir: results/splits
+training:
+  max_steps: 17600
+  eval_every_steps: 176
+  optimizer: adamw
+  lr: 0.0003
+  weight_decay: 0.05

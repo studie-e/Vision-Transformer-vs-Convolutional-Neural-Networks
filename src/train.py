@@ -161,29 +161,248 @@ def write_metrics(path, history):
             writer.writerows(history)
 
 
+# Hàm _fit_steps: vòng huấn luyện theo số bước cập nhật (Fixed Updates) cho RQ4.
+# Đánh giá validation, cập nhật lịch LR và lưu checkpoint tại mỗi eval_every_steps bước,
+# đồng thời lưu trạng thái vòng quét DataLoader để resume xác định ở bất kỳ bước nào (kể cả 175/176/177).
+# Minh phụ trách huấn luyện theo bước, khớp lịch LR với baseline 50% và resume giữa vòng quét.
+def _fit_steps(model, train_loader, val_loader, optimizer, config, run_dir, device,
+               resume=None, stop_after_step=None):
+    settings = config['training']
+    max_steps = int(settings['max_steps'])
+    eval_every_steps = int(settings['eval_every_steps'])
+    if max_steps < 1 or eval_every_steps < 1:
+        raise ValueError('max_steps and eval_every_steps must be positive')
+    if stop_after_step is not None and not 1 <= stop_after_step <= max_steps:
+        raise ValueError('stop_after_step must lie within [1, max_steps]')
+
+    t_max = int(settings.get('scheduler_t_max', max(1, math.ceil(max_steps / eval_every_steps))))
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=t_max)
+
+    train_dataset = train_loader.dataset
+    n_train = len(train_dataset)
+    batch_size = train_loader.batch_size or n_train
+    use_random_sampler = isinstance(train_loader.sampler, torch.utils.data.RandomSampler)
+    drop_last = bool(getattr(train_loader, 'drop_last', False))
+    manifest_sha = getattr(train_loader, 'manifest_sha256', None)
+
+    global_step = 0
+    eval_index = 0
+    best = -math.inf
+    best_epoch = 0
+    history = []
+    step_state = {
+        'pass_indices': [],
+        'pass_batch_offset': 0,
+        'passes_completed': 0,
+        'samples_seen': 0,
+        'interval_loss_sum': 0.0,
+        'interval_correct': 0,
+        'interval_samples': 0,
+        'interval_steps': 0,
+        'interval_train_seconds': 0.0,
+        'interval_epoch_seconds': 0.0,
+    }
+
+    if resume:
+        state = load_checkpoint(resume)
+        if state['config'] != config:
+            raise ValueError('Resume config differs; use the original config/horizon')
+        if state.get('manifest_sha256') != manifest_sha:
+            raise ValueError('Resume manifest differs from checkpoint')
+        model.load_state_dict(state['model'])
+        optimizer.load_state_dict(state['optimizer'])
+        scheduler.load_state_dict(state['scheduler'])
+        global_step = int(state['global_step'])
+        eval_index = int(state['epoch'])
+        best = float(state['best_val_accuracy'])
+        best_epoch = int(state['best_epoch'])
+        history = list(state['history'])
+        if 'step_state' not in state:
+            raise ValueError('Step-based resume requires step_state in last.pt')
+        step_state = {k: (list(v) if isinstance(v, list) else v) for k, v in state['step_state'].items()}
+        restore_random_state(state['random'], (train_loader, val_loader))
+
+    target_step = stop_after_step if stop_after_step is not None else max_steps
+    run_dir.mkdir(parents=True, exist_ok=True)
+    if not resume:
+        metadata = {**environment(), 'created_utc': datetime.now(timezone.utc).isoformat(),
+                    'parameters': count_parameters(model), 'device': str(device), 'config': config,
+                    'manifest_sha256': manifest_sha}
+        (run_dir / 'metadata.json').write_text(json.dumps(metadata, indent=2), encoding='utf-8')
+        (run_dir / 'config.yaml').write_text(yaml.safe_dump(config, sort_keys=False), encoding='utf-8')
+
+    if global_step >= target_step:
+        return history
+
+    def _build_state_dict():
+        return {
+            'epoch': eval_index,
+            'global_step': global_step,
+            'model': model.state_dict(),
+            'optimizer': optimizer.state_dict(),
+            'scheduler': scheduler.state_dict(),
+            'best_val_accuracy': best,
+            'best_epoch': best_epoch,
+            'config': config,
+            'random': random_state((train_loader, val_loader)),
+            'history': history,
+            'manifest_sha256': manifest_sha,
+            'step_state': {k: (list(v) if isinstance(v, list) else v) for k, v in step_state.items()},
+        }
+
+    writer = SummaryWriter(str(run_dir / 'tensorboard'), purge_step=global_step + 1 if resume else None)
+    last_saved_step = global_step
+    try:
+        if device.type == 'cuda':
+            torch.cuda.reset_peak_memory_stats(device)
+        while global_step < target_step:
+            if not step_state['pass_indices']:
+                if use_random_sampler:
+                    gen = train_loader.generator
+                    step_state['pass_indices'] = torch.randperm(n_train, generator=gen).tolist()
+                else:
+                    step_state['pass_indices'] = list(range(n_train))
+                step_state['pass_batch_offset'] = 0
+
+            offset = step_state['pass_batch_offset']
+            remaining = len(step_state['pass_indices']) - offset
+            if drop_last and remaining < batch_size:
+                step_state['passes_completed'] += 1
+                step_state['pass_indices'] = []
+                step_state['pass_batch_offset'] = 0
+                continue
+
+            batch_indices = step_state['pass_indices'][offset:offset + batch_size]
+            step_state['pass_batch_offset'] = offset + len(batch_indices)
+            pass_finished = step_state['pass_batch_offset'] >= len(step_state['pass_indices'])
+
+            sync(device)
+            step_started = time.perf_counter()
+            images, labels = train_loader.collate_fn([train_dataset[i] for i in batch_indices])
+            model.train(True)
+            images, labels = images.to(device), labels.to(device)
+            optimizer.zero_grad(set_to_none=True)
+            logits = model(images)
+            loss = nn.functional.cross_entropy(logits, labels)
+            if not torch.isfinite(loss):
+                raise FloatingPointError('Non-finite loss; inspect data/config before restarting')
+            loss.backward()
+            optimizer.step()
+            sync(device)
+            step_train_dt = time.perf_counter() - step_started
+
+            size = labels.size(0)
+            step_state['interval_loss_sum'] += loss.item() * size
+            step_state['interval_correct'] += (logits.argmax(1) == labels).sum().item()
+            step_state['interval_samples'] += size
+            step_state['interval_steps'] += 1
+            step_state['samples_seen'] += size
+            step_state['interval_train_seconds'] += step_train_dt
+            step_state['interval_epoch_seconds'] += step_train_dt
+            global_step += 1
+
+            if pass_finished:
+                step_state['passes_completed'] += 1
+                step_state['pass_indices'] = []
+                step_state['pass_batch_offset'] = 0
+
+            if global_step % eval_every_steps == 0:
+                eval_started = time.perf_counter()
+                lr = optimizer.param_groups[0]['lr']
+                val = run_epoch(model, val_loader, device)
+                sync(device)
+                model.train(True)
+                eval_dt = time.perf_counter() - eval_started
+
+                eval_index += 1
+                improved = val['accuracy'] > best
+                if improved:
+                    best, best_epoch = val['accuracy'], eval_index
+
+                interval_samples = step_state['interval_samples']
+                passes_fraction = step_state['passes_completed'] + (
+                    step_state['pass_batch_offset'] / n_train if n_train else 0.0
+                )
+                row = {
+                    'epoch': eval_index,
+                    'eval_index': eval_index,
+                    'global_step': global_step,
+                    'passes_completed': step_state['passes_completed'],
+                    'passes_fraction': round(passes_fraction, 6),
+                    'samples_seen': step_state['samples_seen'],
+                    'interval_samples': interval_samples,
+                    'interval_steps': step_state['interval_steps'],
+                    'lr': lr,
+                    'train_loss': step_state['interval_loss_sum'] / interval_samples,
+                    'train_accuracy': step_state['interval_correct'] / interval_samples,
+                    'val_loss': val['loss'],
+                    'val_accuracy': val['accuracy'],
+                    'train_seconds': step_state['interval_train_seconds'],
+                    'epoch_seconds': step_state['interval_epoch_seconds'] + eval_dt,
+                    'peak_cuda_mb': torch.cuda.max_memory_allocated(device) / 2**20 if device.type == 'cuda' else 0,
+                }
+                history.append(row)
+                scheduler.step()
+
+                step_state['interval_loss_sum'] = 0.0
+                step_state['interval_correct'] = 0
+                step_state['interval_samples'] = 0
+                step_state['interval_steps'] = 0
+                step_state['interval_train_seconds'] = 0.0
+                step_state['interval_epoch_seconds'] = 0.0
+                if device.type == 'cuda':
+                    torch.cuda.reset_peak_memory_stats(device)
+
+                state = _build_state_dict()
+                if improved:
+                    save_checkpoint(run_dir / 'best.pt', state)
+                save_checkpoint(run_dir / 'last.pt', state)
+                last_saved_step = global_step
+                write_metrics(run_dir / 'metrics.csv', history)
+                for key, value in row.items():
+                    if key not in ('epoch', 'eval_index', 'global_step'):
+                        writer.add_scalar(key, value, global_step)
+                writer.flush()
+                print(json.dumps(row), flush=True)
+
+        if global_step > last_saved_step:
+            save_checkpoint(run_dir / 'last.pt', _build_state_dict())
+            write_metrics(run_dir / 'metrics.csv', history)
+    finally:
+        writer.close()
+    return history
+
+
 # Hàm fit: điều phối toàn bộ thí nghiệm, từ train/validation đến checkpoint, log và resume.
 # Đầu vào: mô hình đã tạo; hai loader; config; thư mục run; các tùy chọn sau * phải truyền tên.
-# device chọn CPU/GPU; resume là last.pt; stop_after_epoch dừng sớm nhưng giữ tổng epoch của scheduler.
-# Trả về history của các epoch đã hoàn thành, đồng thời lưu kết quả vào run_dir.
+# device chọn CPU/GPU; resume là last.pt; stop_after_epoch / stop_after_step dừng sớm nhưng giữ tổng horizon.
+# Trả về history của các epoch (hoặc mốc eval) đã hoàn thành, đồng thời lưu kết quả vào run_dir.
 # Khi bắt đầu run mới, bên gọi cần seed trước khi khởi tạo model (main đã làm việc này).
 # Minh phụ trách vòng train/validation, optimizer, lịch learning rate, log và checkpoint/resume.
 # Hiền bổ sung lưu mã băm manifest dữ liệu vào metadata và checkpoint, rồi kiểm tra mã băm khi resume.
 def fit(model, train_loader, val_loader, config, run_dir, *, device='cpu',
-        resume=None, stop_after_epoch=None):
-    """Train to the configured horizon; stop_after_epoch preserves the LR schedule.
+        resume=None, stop_after_epoch=None, stop_after_step=None):
+    """Train to the configured horizon; stop_after_epoch/step preserves the LR schedule.
 
-    Resume is from last.pt in the same run, at an epoch boundary, with identical
-    config and data factories. num_workers=0 is required for this first version.
+    Resume is from last.pt in the same run, at an epoch or step boundary, with identical
+    config and data factories. num_workers=0 is required for deterministic resume.
     """
     # Chuẩn hóa chuỗi thiết bị/đường dẫn thành đối tượng có API kiểm tra và thao tác tương ứng.
     device, run_dir = torch.device(device), Path(run_dir)
-    # Nhóm cấu hình train chứa tổng epoch, optimizer, lr, momentum, weight decay.
+    # Nhóm cấu hình train chứa tổng epoch (hoặc max_steps), optimizer, lr, momentum, weight decay.
     settings = config['training']
-    # Đây là tổng độ dài lịch học, không đổi nó thành 1 khi chỉ muốn chạy thử một epoch.
-    epochs = settings['epochs']
-    # Kiểm tra cả tổng epoch và mốc dừng: phải nằm trong [1, epochs].
-    if epochs < 1 or (stop_after_epoch is not None and not 1 <= stop_after_epoch <= epochs):
-        raise ValueError('Epoch bounds must be positive and within the configured horizon')
+    step_mode = 'max_steps' in settings
+    if step_mode:
+        if stop_after_epoch is not None:
+            raise ValueError('Cannot pass stop_after_epoch in max_steps mode; use stop_after_step')
+    else:
+        if stop_after_step is not None:
+            raise ValueError('stop_after_step requires training.max_steps in config')
+        # Đây là tổng độ dài lịch học, không đổi nó thành 1 khi chỉ muốn chạy thử một epoch.
+        epochs = settings['epochs']
+        # Kiểm tra cả tổng epoch và mốc dừng: phải nằm trong [1, epochs].
+        if epochs < 1 or (stop_after_epoch is not None and not 1 <= stop_after_epoch <= epochs):
+            raise ValueError('Epoch bounds must be positive and within the configured horizon')
     # Bản đầu chỉ hỗ trợ resume xác định với dữ liệu đọc trong tiến trình chính.
     # Nhiều worker có RNG/trạng thái riêng chưa được checkpoint này quản lý.
     if any(loader.num_workers != 0 for loader in (train_loader, val_loader)):
@@ -216,6 +435,11 @@ def fit(model, train_loader, val_loader, config, run_dir, *, device='cpu',
     else:
         # Không tự đoán khi cấu hình ghi sai tên optimizer.
         raise ValueError(f'Unsupported optimizer: {optimizer_name}')
+    if step_mode:
+        return _fit_steps(
+            model, train_loader, val_loader, optimizer, config, run_dir, device,
+            resume=resume, stop_after_step=stop_after_step,
+        )
     # Learning rate giảm theo đường cosine qua tổng epochs, mặc định về eta_min=0.
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     # start: epoch đã xong; global_step: số cập nhật; best: val tốt nhất; best_epoch: epoch tương ứng.
@@ -354,8 +578,9 @@ def main():
     parser.add_argument('--device', choices=('cpu', 'cuda'), default='cuda')
     # Bỏ trống để train mới; truyền last.pt của cùng run nếu muốn tiếp tục.
     parser.add_argument('--resume')
-    # Chỉ dừng lần gọi này sớm, không đổi tổng epoch trong YAML.
+    # Chỉ dừng lần gọi này sớm, không đổi tổng epoch/step trong YAML.
     parser.add_argument('--stop-after-epoch', type=int)
+    parser.add_argument('--stop-after-step', type=int)
     # Chuyển các chuỗi người dùng gõ thành đối tượng args có các thuộc tính tương ứng.
     args = parser.parse_args()
     # safe_load đọc cấu trúc dữ liệu YAML, không dùng cơ chế tạo đối tượng Python tùy ý.
@@ -368,7 +593,8 @@ def main():
     train_loader, val_loader = factory(config['data']['factory'])(config)
     # Chuyển các đối tượng đã tạo và tùy chọn terminal vào bộ điều phối thí nghiệm.
     fit(model, train_loader, val_loader, config, args.run_dir, device=args.device,
-        resume=args.resume, stop_after_epoch=args.stop_after_epoch)
+        resume=args.resume, stop_after_epoch=args.stop_after_epoch,
+        stop_after_step=args.stop_after_step)
 
 
 if __name__ == '__main__':
