@@ -6,31 +6,30 @@
 \ExplSyntaxOff
 \usepackage{polyglossia}
 \setmainlanguage{vietnamese}
-\setmainfont{Times New Roman}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \title{So sánh Vision Transformer và ResNet khi thay đổi lượng dữ liệu trên CIFAR-10}
-\author{Lan Anh: \underline{\hspace{1cm}} \\ MSSV: \underline{\hspace{1.5cm}}
-\And Hiền: \underline{\hspace{1cm}} \\ MSSV: \underline{\hspace{1.5cm}}
-\And Minh: \underline{\hspace{1cm}} \\ MSSV: \underline{\hspace{1.5cm}}}
+\author{Nguyễn Thị Lan Anh \\ 24022256
+\And Nguyễn Thị Hiền \\ 24022321
+\And Nguyễn Nhật Minh \\ 24022406}
 \begin{document}
 \maketitle
 \begin{abstract}
-Nhóm khảo sát thực nghiệm ảnh hưởng của quy mô dữ liệu huấn luyện đến Vision Transformer (ViT) tự cài đặt và ResNet có số tham số tương đương trên CIFAR-10 ($32\times32$). Hai mô hình có khoảng 273--274 nghìn tham số học được, khởi tạo từ đầu và dùng chung các tập con phân tầng, lồng nhau ở ba mức 10\%, 50\% và 100\% của 45.000 ảnh train (4.500, 22.500 và 45.000 ảnh) qua ba cặp seed và ngân sách 100 epoch. Nhóm chọn checkpoint tốt nhất trên 5.000 ảnh validation trước khi đánh giá một lần trên 10.000 ảnh test. Ngoài top-1 accuracy, chúng tôi đối chiếu lỗi ghép cặp trên cùng ảnh, bản đồ chú ý của ViT, thí nghiệm ablation bỏ positional embedding và nhánh mở rộng Swin phân cấp trên validation.
-\input{../results/minh_week4/abstract_results.tex}
+Nhóm khảo sát ảnh hưởng của lượng dữ liệu huấn luyện đến bài toán phân loại ảnh RGB kích thước nhỏ. Trên CIFAR-10, nhóm tự cài đặt Vision Transformer (ViT) và ResNet bằng PyTorch, giữ chênh lệch số tham số dưới 1\% và huấn luyện từ đầu trên ba tập con lồng nhau qua ba cặp seed. Khi tăng số ảnh từ 4.500 lên 45.000, độ chính xác test của ResNet tăng từ 74,56\% lên 91,72\%, còn ViT tăng từ 51,44\% lên 74,97\%. ResNet dẫn ở cả ba mức dữ liệu, nhưng khoảng cách thu hẹp khi tập huấn luyện lớn hơn. Từ quan sát này, nhóm thay phép chiếu patch của ViT bằng một cụm lớp tích chập và kiểm tra trên cả CIFAR-10 lẫn CIFAR-100. Trên CIFAR-100 test, biến thể tăng 1,72 điểm phần trăm ở mức 10\% dữ liệu và giảm 0,09 điểm ở mức 100\%. Đối chứng trên CIFAR-10 cho thấy tăng số bước cập nhật của tập 10\% lên bằng tập 50\% thu hẹp khoảng cách validation ban đầu 31,09\% với ResNet và 18,08\% với ViT. Kết quả cho thấy cần xét đồng thời lượng ảnh và ngân sách tối ưu khi so sánh hai kiến trúc.
 \end{abstract}
 
-\section{Introduction}
+\section{Giới thiệu}
 Mạng tích chập (CNN) và Vision Transformer (ViT) tiếp cận bài toán biểu diễn thị giác từ hai giả định cấu trúc (\textit{inductive bias}) rất khác nhau. CNN áp đặt tính cục bộ không gian (\textit{locality}) và chia sẻ trọng số tương đương tịnh tiến (\textit{translation equivariance}) ngay trong phép tích chập, giúp mô hình học hiệu quả trên dữ liệu nhỏ. Ngược lại, ViT chia ảnh thành chuỗi patch và cho phép mọi cặp token tương tác toàn cục qua cơ chế self-attention ngay từ tầng đầu tiên, giảm ràng buộc hình học cứng nhưng đòi hỏi nhiều dữ liệu hơn để tự học cấu trúc không gian.
 
-Đề tài đặt câu hỏi nghiên cứu: \textit{Khi giữ số tham số học được gần tương đương ($\approx 274$ nghìn) và tăng lượng dữ liệu huấn luyện từ 10\% lên 50\% rồi 100\%, khoảng cách độ chính xác giữa ResNet và ViT tự cài trên ảnh nhỏ CIFAR-10 biến đổi như thế nào, và những giới hạn thực nghiệm nào cần lưu ý khi diễn giải vai trò của inductive bias?} Đầu vào hệ thống là ảnh RGB $32\times32$; đầu ra là logits 10 lớp, nhãn dự đoán và phân phối xác suất kèm bản đồ chú ý (attention map) đối với ViT. Tên và MSSV được giữ trống theo quy định nhóm và cần bổ sung trước khi nộp.
+Đề tài đặt câu hỏi nghiên cứu: \textit{Khi giữ số tham số học được gần tương đương ($\approx 274$ nghìn) và tăng lượng dữ liệu huấn luyện từ 10\% lên 50\% rồi 100\%, khoảng cách độ chính xác giữa ResNet và ViT tự cài trên ảnh nhỏ CIFAR-10 biến đổi như thế nào, và những giới hạn thực nghiệm nào cần lưu ý khi diễn giải vai trò của inductive bias?} Đầu vào hệ thống là ảnh RGB $32\times32$; đầu ra là logits 10 lớp, nhãn dự đoán và phân phối xác suất kèm bản đồ chú ý (attention map) đối với ViT. Từ phép so sánh này, nhóm kiểm tra hai cách giải thích: tác dụng của xử lý cục bộ trước khi tạo token và ảnh hưởng của số bước cập nhật khi giữ cố định số epoch.
 
-\section{Related Work}
+\section{Nghiên cứu liên quan}
 \citet{he2015deep} giới thiệu kết nối tắt cộng tính (\textit{residual learning}) giúp tối ưu ổn định các mạng tích chập sâu trên ImageNet và CIFAR-10. \citet{dosovitskiy2020image} đề xuất Vision Transformer xử lý ảnh dưới dạng chuỗi patch phẳng bằng kiến trúc Transformer chuẩn và chỉ ra rằng khi huấn luyện từ đầu trên tập cỡ vừa, ViT thường kém ResNet tương đương kích thước do thiếu inductive bias tích chập. Để dung hòa hai hướng này, \citet{liu2021swin} thiết kế Swin Transformer giới hạn self-attention trong các cửa sổ cục bộ dịch chuyển (\textit{shifted windows}) và gộp patch phân cấp. Trong nghiên cứu này, nhóm tự cài ViT nhỏ và ResNet CIFAR làm hai đối tượng so sánh chính, đồng thời cấu hình Swin nhỏ làm nhánh mở rộng thăm dò.
 
-\section{Method}
+\section{Phương pháp}
 \input{sections/method_vit}
 
 \subsection{ResNet tương đương tham số và nhánh mở rộng Swin}
@@ -48,14 +47,14 @@ Cả hai mô hình chính tối ưu hàm mất mát cross-entropy trung bình th
 \label{fig:vit_arch}
 \end{figure*}
 
-\input{sections/ablation}
 
-\section{Experiments}
+
+\section{Thí nghiệm theo đề bài gốc}
 \paragraph{Dữ liệu và tập con dùng chung.}
 Tập CIFAR-10 \citep{krizhevsky2009learning} gồm 50.000 ảnh train gốc và 10.000 ảnh test chính thức giữ riêng tới bước đánh giá cuối. Từ 50.000 ảnh train gốc, Hiền tách phân tầng cố định 45.000 ảnh train và 5.000 ảnh validation cho mỗi \texttt{split\_seed}. Ba mức tỷ lệ 10\%, 50\%, 100\% tính trên mẫu số 45.000 ảnh train, tương ứng \textbf{4.500}, \textbf{22.500} và \textbf{45.000} ảnh, được lấy phân tầng cân bằng lớp và lồng nhau ($D_{10\%}\subset D_{50\%}\subset D_{100\%}$). Ba cặp hạt giống khóa trước cho cả hai mô hình là $(2026,42)$, $(2027,43)$ và $(2028,44)$, lưu cứng chỉ số trong manifest kèm mã băm SHA-256.
 
 \paragraph{Tiền xử lý và thiết lập huấn luyện.}
-Tập train áp dụng \texttt{RandomCrop(32, padding=4)}, \texttt{RandomHorizontalFlip}, chuyển tensor và chuẩn hóa theo mean $(0{,}4914; 0{,}4822; 0{,}4465)$, std $(0{,}2470; 0{,}2435; 0{,}2616)$; validation và test chỉ chuyển tensor và chuẩn hóa. Sau bước tuning ngang ngân sách trên validation ở tuần 2, nhóm khóa cấu hình 100 epoch, batch size 128, lịch \texttt{CosineAnnealingLR} theo epoch: ViT dùng AdamW ($\text{lr}=3\times10^{-4}$, $\text{weight\_decay}=0{,}05$); ResNet dùng SGD ($\text{lr}=0{,}05$, $\text{momentum}=0{,}9$, $\text{weight\_decay}=5\times10^{-4}$). Swin dùng AdamW với cùng learning rate và weight decay như ViT, stochastic depth $0{,}1$ và dropout $0$. Số bước cập nhật mỗi lượt ở ba tỷ lệ lần lượt là 3.600, 17.600 và 35.200 bước. Checkpoint \texttt{best.pt} chọn theo top-1 validation accuracy cao nhất (hòa điểm giữ epoch sớm hơn); \texttt{last.pt} hỗ trợ resume đầy đủ optimizer, scheduler và RNG. Nhóm lưu gói run kèm checksum SHA-256 để kiểm tra chéo.
+Tập train áp dụng \texttt{RandomCrop(32, padding=4)}, \texttt{RandomHorizontalFlip}, chuyển tensor và chuẩn hóa theo mean $(0{,}4914; 0{,}4822; 0{,}4465)$, std $(0{,}2470; 0{,}2435; 0{,}2616)$; validation và test chỉ chuyển tensor và chuẩn hóa. Sau bước tuning ngang ngân sách trên validation ở tuần 2, nhóm khóa cấu hình 100 epoch, batch size 128, lịch \texttt{CosineAnnealingLR} theo epoch: ViT dùng AdamW ($\text{lr}=3\times10^{-4}$, $\text{weight\_decay}=0{,}05$); ResNet dùng SGD ($\text{lr}=0{,}05$, $\text{momentum}=0{,}9$, $\text{weight\_decay}=5\times10^{-4}$). Swin dùng AdamW với cùng learning rate và weight decay như ViT, stochastic depth $0{,}1$ và dropout $0$. Số bước cập nhật mỗi lượt ở ba tỷ lệ lần lượt là 3.600, 17.600 và 35.200 bước. Checkpoint \texttt{best.pt} chọn theo top-1 validation accuracy cao nhất (hòa điểm giữ epoch sớm hơn); \texttt{last.pt} hỗ trợ resume đầy đủ optimizer, scheduler và RNG. Nhóm lưu gói run kèm checksum SHA-256 để kiểm tra chéo. Trên GPU CUDA của nhóm, ba lượt baseline ở mức 50\% mất trung bình 9,23 phút/lượt với ResNet và 7,63 phút/lượt với ViT.
 
 \begin{table*}[t]
 \centering
@@ -79,11 +78,12 @@ Train & ResNet val & ResNet test & ViT val & ViT test\\
 
 Các đường learning curve, confusion matrix và attention thử của sáu P0 được lưu trong \texttt{results/team\_week2/visualizations}. Bộ ảnh cố định đa lớp lấy hai chỉ số nhỏ nhất mỗi lớp trong validation, được khóa trước khi đọc dự đoán. Sai số ghép cặp dùng cùng thứ tự manifest và nhãn cho hai mô hình.
 
+Bảng~\ref{tab:val_results} trả lời câu hỏi chính. ResNet dẫn ở cả ba mức dữ liệu, nhưng chênh lệch test ghép cặp giảm từ 23,12 xuống 20,61 rồi 16,74 điểm phần trăm. ViT hưởng lợi nhiều hơn khi tăng lượng ảnh trong phạm vi đã khảo sát. Vì tập lớn cũng nhận nhiều bước cập nhật hơn, nhóm kiểm tra riêng ảnh hưởng của ngân sách tối ưu ở phần mở rộng.
 \input{sections/analysis}
+\input{sections/extension}
 
-\section{Conclusion}
-Nhóm đã hoàn thiện hai kiến trúc tự cài tương đương tham số (ViT 274.282 và ResNet 272.474 tham số), hệ thống huấn luyện/đánh giá có truy vết mã băm và công cụ kiểm toán bằng chứng tự động qua đủ 3 cặp seed. Trên cả validation và 10.000 ảnh test, accuracy của hai mô hình đều tăng theo quy mô tập train trong khi khoảng cách giữa ResNet và ViT thu hẹp dần. Hai thí nghiệm bổ sung trên validation làm rõ vai trò của positional embedding trên ảnh nhỏ và phạm vi thăm dò của Swin phân cấp. Số lượng seed, độ phân giải CIFAR-10 và việc chọn optimizer riêng theo từng kiến trúc giới hạn khả năng khái quát nhân quả.
-
+\section{Kết luận}
+Trên CIFAR-10, ResNet có độ chính xác cao hơn ViT cùng quy mô ở cả ba mức dữ liệu. ViT thu hẹp khoảng cách khi lượng ảnh tăng. Thêm tích chập trước encoder giúp ViT rõ nhất trên CIFAR-100 ở mức 10\%, nhưng chi phí suy luận tăng và độ bền khi dịch ảnh giảm. Đối chứng giữ số bước cho thấy tăng thời gian học trên tập nhỏ chỉ bù được một phần khoảng cách với tập lớn. Hướng tiếp theo là đối chứng riêng từng thành phần của stem và thay đổi độc lập seed chia tập với seed khởi tạo.
 \input{sections/limitations}
 
 \section*{Đóng góp thành viên và Khai báo sử dụng AI}
@@ -91,9 +91,8 @@ Nhóm đã hoàn thiện hai kiến trúc tự cài tương đương tham số (
 \textbf{Lan Anh} phụ trách mô hình, mã và kết quả ViT/ablation trong \texttt{src/models/vit.py}, kiểm thử đơn vị, cấu hình và phần viết Method--ViT, Ablation cùng sơ đồ kiến trúc.
 \textbf{Minh} phụ trách mô hình ResNet, thí nghiệm mở rộng Swin, \texttt{src/train.py}, \texttt{src/checkpoint.py}, kiểm tra tái lập và demo, cùng phần viết ResNet và môi trường.
 \textbf{Hiền} phụ trách pipeline phân tầng dữ liệu (\texttt{src/data.py}), mã đánh giá/tổng hợp và kết quả test cuối (\texttt{src/evaluate.py}, \texttt{scripts/evaluate\_final.py}, \texttt{scripts/reproduce\_week4.py}, \texttt{scripts/week4\_tables.py}), kiểm toán bằng chứng, trực quan hóa và ghép báo cáo ACL cùng bộ slide.
-Tỷ lệ đóng góp cụ thể và Họ tên/MSSV sẽ được cả ba thành viên đối chiếu ký xác nhận trước khi xuất tệp \texttt{NhomXX\_DeTai03.pdf}.
-
-\textbf{Khai báo nguồn mã và AI:} ViT và ResNet được cài đặt từ các lớp cơ sở của PyTorch dựa trên bài báo gốc \citep{dosovitskiy2020image,he2015deep}; nhánh Swin dùng \texttt{torchvision.models.swin\_transformer} \citep{liu2021swin}. Công cụ trợ lý AI được sử dụng hỗ trợ sinh khung mã kiểm thử, vẽ sơ đồ và biên tập ngôn ngữ báo cáo; các thành viên chịu trách nhiệm kiểm tra toán học, chạy thực nghiệm thật và thu hồi toàn bộ dữ liệu mô phỏng không hợp lệ.
+Trong phần mở rộng, Lan Anh phụ trách ViT-Conv và attention, Minh phụ trách chi phí và đối chứng số bước, Hiền phụ trách dữ liệu CIFAR-100, phân tích lỗi ghép cặp, độ bền khi dịch ảnh và đánh giá test. Tỷ lệ đóng góp cá nhân chờ ba thành viên xác nhận.
+\textbf{Khai báo nguồn mã và AI:} ViT và ResNet được cài đặt từ các lớp cơ sở của PyTorch dựa trên bài báo gốc \citep{dosovitskiy2020image,he2015deep}; nhánh Swin dùng \texttt{torchvision.models.swin\_transformer} \citep{liu2021swin}. Công cụ trợ lý AI được sử dụng hỗ trợ soạn mã và kiểm thử, vẽ sơ đồ, tổng hợp số liệu từ kết quả đã lưu và soạn thảo báo cáo; các thành viên chịu trách nhiệm kiểm tra toán học, chạy thực nghiệm thật và thu hồi toàn bộ dữ liệu mô phỏng không hợp lệ.
 
 \bibliography{references}
 \end{document}
