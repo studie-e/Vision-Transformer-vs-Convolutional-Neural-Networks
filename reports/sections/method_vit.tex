@@ -23,7 +23,7 @@ Khối Multi-Head Self-Attention dùng $h=4$ head song song với chiều mỗi 
 \[
 \operatorname{Attn}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V.
 \]
-Ma trận trọng số chú ý sau \texttt{softmax} có kích thước $[B, 4, 65, 65]$ được tách khỏi đồ thị gradient (\texttt{detach}) và lưu lại qua phương thức \texttt{get\_attention\_weights()} để phục vụ trực quan hóa mà không làm thay đổi giao diện trả logits của trainer chung. Khối MLP gồm hai tầng tuyến tính $96\rightarrow144\rightarrow96$ ($\text{mlp\_ratio}=1{,}5$) với kích hoạt GELU và dropout $0{,}1$. Cuối cùng, vector ở vị trí CLS của khối thứ tư $z_4^0$ đi qua \texttt{LayerNorm} và tầng \texttt{Linear(96, 10)} để sinh logits $z\in\mathbb{R}^{10}$.
+Ma trận trọng số chú ý sau \texttt{softmax} có kích thước $[B, 4, 65, 65]$ được tách khỏi đồ thị gradient (\texttt{detach}) và lưu lại qua phương thức \texttt{get\_attention\_weights()} để phục vụ trực quan hóa mà không làm thay đổi giao diện trả logits của trainer chung. Khối MLP gồm hai tầng tuyến tính $96\rightarrow144\rightarrow96$ ($\text{mlp\_ratio}=1{,}5$) với kích hoạt GELU và dropout $0{,}1$. Cuối cùng, vector ở vị trí CLS của khối thứ tư $z_4^0$ đi qua \texttt{LayerNorm} và tầng \texttt{Linear(96, 10)} để sinh logits $z\in\mathbb{R}^{10}$ (Hình~\ref{fig:vit_arch}).
 
 \begin{table}[t]
 \centering

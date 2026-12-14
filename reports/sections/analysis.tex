@@ -2,7 +2,7 @@
 \label{sec:analysis}
 \input{sections/ablation}
 
-\input{../results/minh_week4/paired_effects.tex}
+\input{\resdir/minh_week4/paired_effects.tex}
 
 \begin{table}[t]
 \centering\small
@@ -10,7 +10,7 @@
 \toprule
 Mô hình & Train & Tham số & Val (\%)\\
 \midrule
-\csname @@input\endcsname ../results/minh_week4/extension_table.tex
+\csname @@input\endcsname \resdir/minh_week4/extension_table.tex
 \bottomrule
 \end{tabular}
 \caption{Ablation bỏ positional embedding (PE) ở 50\% dữ liệu và Swin thăm dò ở 10\%, 100\%. Mỗi dòng gồm ba cặp seed trên validation với cùng quy tắc chọn best epoch.}
@@ -18,7 +18,7 @@ Mô hình & Train & Tham số & Val (\%)\\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{../results/week4_lanh/visualizations/1_vit_0.10_attention.png}
+\includegraphics[width=0.92\linewidth]{\resdir/week4_lanh/visualizations/1_vit_0.10_attention.png}
 \caption{Bản đồ chú ý CLS $\rightarrow$ lưới $8\times8$ patch (trung bình 4 head ở block cuối) trích xuất từ checkpoint thật \texttt{vit\_10\_seed43/best.pt} trên CUDA.}
 \label{fig:attn_seed43}
 \end{figure}

@@ -11,7 +11,7 @@ def main():
     paths = [
         Path(name) for name in (
             'docs/hien-week4.md', 'docs/minh-week4.md', 'docs/defense_questions.md', 'docs/experiment_protocol.md',
-            'reports/final.tex', 'reports/final.pdf', 'reports/milestone.tex', 'reports/references.bib',
+            'reports/final.tex', 'reports/final.pdf', 'reports/references.bib',
             'reports/acl.sty', 'reports/acl_natbib.bst', 'slides/week4.tex', 'slides/week4.pdf',
             'scripts/reproduce_week4.py', 'scripts/evaluate_final.py',
             'scripts/check_saved_delivery.py', 'tests/test_final_saved_evidence.py',
@@ -19,8 +19,9 @@ def main():
             'scripts/run_lanh_week3.py', 'scripts/run_minh_week3.py', 'src/predict.py', 'tests/test_week4_audit.py',
             'requirements.txt', 'requirements-dev.txt')
     ]
-    if Path('reports/milestone.pdf').is_file():
-        paths.append(Path('reports/milestone.pdf'))
+    for optional in ('reports/milestone.tex', 'reports/milestone.pdf'):
+        if Path(optional).is_file():
+            paths.append(Path(optional))
     paths += list(Path('reports/sections').glob('*.tex'))
     paths += [p for p in Path('reports/figures').glob('*') if p.is_file()]
     # Hiền đóng gói nguồn thực sự dùng để dựng lại bảng và PDF sau khi hoàn thành test.

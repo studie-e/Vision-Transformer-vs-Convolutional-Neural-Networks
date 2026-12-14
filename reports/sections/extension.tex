@@ -1,34 +1,87 @@
 \subsection{Thay phép chiếu patch bằng tích chập}
-Theo hướng dùng tích chập trước encoder của \citet{xiao2021early}, nhóm tự cài ViT-Conv với ba lớp tích chập $3\times3$ (16, 16, 32 kênh; stride 2, 1, 2), mỗi lớp kèm BatchNorm và GELU, rồi chiếu sang 96 chiều bằng tích chập $1\times1$. Lưới $8\times8$, bốn encoder và recipe AdamW của ViT được giữ cố định. Stem thêm 5.936 tham số, tương ứng 2,16\% trên CIFAR-10 và 2,10\% trên CIFAR-100. Ba mức dữ liệu, số ảnh mỗi tập và ba cặp seed trên CIFAR-100 tuân theo cùng giao thức như CIFAR-10. Trong 36 lượt mở rộng, nhóm khóa checkpoint theo validation trước khi mở test. Đặt $\Delta$ bằng accuracy của ViT-Conv trừ accuracy của ViT trên cùng seed, đơn vị điểm phần trăm.
-\begin{table}[t]\centering\small
-\begin{tabular}{lrrr}\toprule
-Tập đánh giá & 10\% & 50\% & 100\%\\\midrule
-CIFAR-10 val & $-0,46$ & $-0,12$ & $+0,01$\\
-CIFAR-100 val & $+1,83$ & $+0,41$ & $-0,66$\\
-CIFAR-100 test & $+1,72$ & $+0,79$ & $-0,09$\\\bottomrule
+Theo hướng dùng tích chập trước encoder của \citet{xiao2021early}, nhóm tự cài ViT-Conv với ba lớp tích chập $3\times3$ (16, 16, 32 kênh; stride 2, 1, 2), mỗi lớp kèm BatchNorm và GELU, rồi chiếu sang 96 chiều bằng tích chập $1\times1$. Lưới $8\times8$, bốn encoder và recipe AdamW của ViT được giữ cố định. Stem thêm 5.936 tham số, tương ứng 2,16\% trên CIFAR-10 và 2,10\% trên CIFAR-100. CIFAR-100 giữ nguyên cách tách phân tầng 45.000/5.000/10.000, ba mức tập con lồng nhau và ba cặp seed như CIFAR-10, nhưng chuẩn hóa bằng thống kê kênh riêng của CIFAR-100 là mean $(0{,}5071;\, 0{,}4867;\, 0{,}4408)$ và std $(0{,}2675;\, 0{,}2565;\, 0{,}2761)$ trong \texttt{src/data.py}. Trong 36 lượt mở rộng, checkpoint được khóa theo validation trước khi mở test. Đặt $\Delta_{r,s}$ là accuracy của ViT-Conv trừ ViT trên cùng tỷ lệ $r$ và cặp seed $s$ (điểm phần trăm), và chỉ số tương tác $I_s=\Delta_{10\%,s}-\Delta_{100\%,s}$.
+
+\begin{table*}[t]\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrr}\toprule
+Dataset & Mô hình & 10\% & 50\% & 100\%\\\midrule
+CIFAR-10 & ResNet & $74{,}56\pm0{,}46$ & $87{,}68\pm0{,}04$ & $91{,}72\pm0{,}05$\\
+ & ViT & $51{,}44\pm0{,}25$ & $67{,}07\pm0{,}10$ & $74{,}97\pm0{,}58$\\
+ & ViT-Conv & $51{,}44\pm1{,}16$ & $67{,}16\pm0{,}84$ & $74{,}74\pm0{,}25$\\\midrule
+CIFAR-100 & ResNet & $31{,}06\pm1{,}73$ & $57{,}75\pm0{,}79$ & $66{,}25\pm0{,}51$\\
+ & ViT & $18{,}17\pm0{,}68$ & $36{,}96\pm0{,}17$ & $46{,}68\pm0{,}79$\\
+ & ViT-Conv & $19{,}89\pm0{,}15$ & $37{,}75\pm0{,}29$ & $46{,}59\pm0{,}37$\\\bottomrule
 \end{tabular}
-\caption{Hiệu số $\Delta$ trung bình qua ba cặp seed ở từng tỷ lệ dữ liệu.}\end{table}
-Trên CIFAR-100 test, $\Delta_{10\%}$ lần lượt là +2,40, +1,73 và +1,02 điểm. Ở 100\%, các giá trị là $-0,51$, $-0,52$ và $+0,76$. Kết quả hỗ trợ lợi ích khi ít dữ liệu trong ba lần lặp, trong khi lợi ích ở toàn bộ dữ liệu phụ thuộc seed. Trên CIFAR-10 validation, riêng seed 44 cho $\Delta_{10\%}=-2,54$ điểm, trong khi hai seed còn lại đạt +0,56 và +0,60. ResNet dẫn cả hai ViT ở mọi tỷ lệ test với recipe đã chọn.
+\caption{Top-1 test accuracy (\%) trung bình $\pm$ SD mẫu qua ba cặp seed trên 10.000 ảnh test. Số liệu ResNet và ViT trên CIFAR-10 lấy từ Bảng~\ref{tab:val_results} để đối chiếu trực tiếp với ViT-Conv và CIFAR-100.}
+\label{tab:ext_test}
+\end{table*}
+
+\begin{table}[t]\centering\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Tập & $\Delta_{10\%}$ & $\Delta_{50\%}$ & $\Delta_{100\%}$ & $I$\\\midrule
+C10 val & $-0{,}46\pm1{,}80$ & $-0{,}12\pm0{,}83$ & $+0{,}01\pm0{,}65$ & $-0{,}47\pm2{,}44$\\
+C100 val & $+1{,}83\pm0{,}83$ & $+0{,}41\pm0{,}52$ & $-0{,}66\pm0{,}32$ & $+2{,}49\pm1{,}05$\\
+C100 test & $+1{,}72\pm0{,}69$ & $+0{,}79\pm0{,}42$ & $-0{,}09\pm0{,}74$ & $+1{,}81\pm1{,}38$\\\bottomrule
+\end{tabular}
+\caption{Hiệu số $\Delta$ (ViT-Conv trừ ViT) và tương tác $I=\Delta_{10\%}-\Delta_{100\%}$ qua ba cặp seed (điểm phần trăm, trung bình $\pm$ SD mẫu).}
+\label{tab:ext_delta}
+\end{table}
+
+Bảng~\ref{tab:ext_test} và Bảng~\ref{tab:ext_delta} cho thấy lợi ích của stem tập trung ở CIFAR-100 với dữ liệu ít. Trên CIFAR-100 test ở mức 10\%, ViT-Conv nâng accuracy từ 18,17\% lên 19,89\% với $\Delta_{10\%}$ từng seed lần lượt là $+2{,}40$, $+1{,}73$ và $+1{,}02$ điểm ($+1{,}72\pm0{,}69$ điểm, tương đương mức tăng tương đối khoảng 9,5\% trên nền ViT). Khi dùng đủ 45.000 ảnh, hiệu số từng seed là $-0{,}51$, $-0{,}52$ và $+0{,}76$ điểm (trung bình $-0{,}09\pm0{,}74$), khiến $I$ dương ở cả ba lần lặp ($+1{,}81\pm1{,}38$ điểm). Trên CIFAR-10, độ chênh test giữa ViT-Conv và ViT gần bằng không ở cả ba mức, còn trên validation riêng seed 44 cho $\Delta_{10\%}=-2{,}54$ điểm so với $+0{,}56$ và $+0{,}60$ ở hai seed kia. Với recipe đang dùng, ResNet vẫn đứng đầu trên cả hai bộ dữ liệu tại mọi tỷ lệ test (đạt 31,06\%, 57,75\% và 66,25\% trên CIFAR-100 test).
 
 \subsection{ Lỗi phân cấp và attention}
-Nhóm ghép ID ảnh và nhãn thật trước khi đếm số ảnh mà chỉ một trong hai mô hình dự đoán đúng. Ở CIFAR-100 validation 10\%, ViT-Conv giảm lần lượt 207, 103 và 65 lỗi nhầm sang superclass khác, trong khi số lỗi nhầm trong cùng superclass thay đổi +81, 0 và +20. Như vậy số ảnh đúng tăng ròng 126, 103 và 45 trên 5.000 ảnh mỗi seed. Ở 100\%, lỗi khác superclass tăng 120, 37 và 56, vượt số lỗi cùng superclass giảm 69, 16 và 29. Phép phân rã lấy superclass của fine class có xác suất cao nhất. Ví dụ ở 10\%, lớp \textit{skunk} tăng ròng 16, 14 và 12 ảnh đúng trên 50 ảnh mỗi seed. Đây là ví dụ chọn sau khi xem bảng lớp.
+Nhóm ghép ID ảnh và nhãn thật trước khi đếm số ảnh mà chỉ một trong hai mô hình dự đoán đúng. Ở CIFAR-100 validation 10\%, ViT-Conv giảm lần lượt 207, 103 và 65 lỗi nhầm sang superclass khác, trong khi số lỗi nhầm trong cùng superclass thay đổi +81, 0 và +20. Số ảnh đúng tăng ròng tương ứng 126, 103 và 45 trên 5.000 ảnh mỗi seed. Ở 100\%, lỗi khác superclass tăng 120, 37 và 56, vượt số lỗi cùng superclass giảm 69, 16 và 29. Phép phân rã lấy superclass của fine class có xác suất cao nhất. Ví dụ ở 10\%, lớp \textit{skunk} tăng ròng 16, 14 và 12 ảnh đúng trên 50 ảnh mỗi seed. Đây là ví dụ chọn sau khi xem bảng lớp.
 
 Với 24 checkpoint chính ở hai đầu tỷ lệ và 6 checkpoint đối chứng positional embedding, nhóm bỏ CLS khỏi attention, chuẩn hóa lại theo hàng và đo khoảng cách Euclid kỳ vọng trên lưới patch, entropy chuẩn hóa và khối lượng attention trong bán kính Chebyshev một ô. Cả hai quy ước giữ và bỏ đường chéo đều được lưu. Trên CIFAR-100 layer đầu, khi giữ đường chéo, ViT-Conv giảm tỷ trọng cục bộ so với ViT 2,13 điểm ở 10\% và 6,81 điểm ở 100\%. Bỏ đường chéo vẫn cho mức giảm 5,34 điểm ở 100\%. Attention giảm tính cục bộ ở cả hai mức dữ liệu trong khi $\Delta$ validation đổi dấu. Chỉ số này mô tả hành vi; xác định cơ chế tác động cần đối chứng riêng cho từng thành phần của stem.
 
 \subsection{ Độ bền khi dịch ảnh và chi phí}
-Trên cùng 5.000 ảnh validation, nhóm dịch ảnh 1, 2 hoặc 4 pixel theo bốn hướng, dùng reflect padding trước chuẩn hóa và đánh giá CPU cho cả hai mô hình. Mức giảm bằng accuracy ảnh gốc trừ accuracy trung bình sau dịch. Nhóm còn đo tỷ lệ giữ nguyên nhãn dự đoán và tỷ lệ giữ đúng trong số ảnh vốn dự đoán đúng. Khi dịch 4 pixel, ViT-Conv mất nhiều accuracy hơn trong cả 12 cặp dataset, tỷ lệ và seed. Chênh lệch mức giảm trung bình là +0,88 và +0,80 điểm trên CIFAR-10 ở 10\% và 100\%; trên CIFAR-100 là +0,79 và +0,69 điểm. Vì vậy, cải thiện accuracy ảnh gốc khi ít dữ liệu chưa chuyển thành độ bền cao hơn với phép dịch này.
+Trên cùng 5.000 ảnh validation, nhóm dịch ảnh 1, 2 hoặc 4 pixel theo bốn hướng, dùng reflect padding trước chuẩn hóa và đánh giá trên CPU cho cả hai mô hình. Mức giảm tính bằng accuracy ảnh gốc trừ accuracy trung bình sau dịch; nhóm đo thêm tỷ lệ giữ nguyên nhãn dự đoán (consistency) và tỷ lệ giữ đúng trong số ảnh vốn dự đoán đúng. Ở mức dịch nhỏ hơn một ô patch (1 và 2 pixel), chênh lệch mức giảm accuracy giữa hai mô hình nhỏ hoặc đổi dấu giữa các seed (chẳng hạn trên CIFAR-10 10\% dịch 1 pixel, ViT-Conv giảm 0,66 điểm so với 0,87 của ViT), còn tỷ lệ giữ nguyên nhãn của ViT-Conv cao hơn ViT trong cả tám tổ hợp dataset, tỷ lệ và độ dịch 1--2 pixel (ví dụ 81,23\% so với 79,30\% ở CIFAR-10 10\% dịch 1 pixel; 77,89\% so với 75,08\% ở CIFAR-100 100\% dịch 1 pixel). Đúng tới mốc dịch 4 pixel (bằng đúng kích thước patch $4\times4$ của ViT, nơi phép dịch khớp nguyên một bước trên lưới token), tương quan đảo chiều hoàn toàn: ViT-Conv mất nhiều accuracy hơn ViT trong cả 12 cặp dataset, tỷ lệ và seed, với chênh lệch mức giảm trung bình $+0{,}88$ và $+0{,}80$ điểm trên CIFAR-10 (10\% và 100\%) cùng $+0{,}79$ và $+0{,}69$ điểm trên CIFAR-100, đồng thời consistency giảm xuống thấp hơn ViT ở cả bốn cấu hình. Cải thiện accuracy trên ảnh gốc khi ít dữ liệu chưa chuyển thành độ bền tốt hơn ở độ dịch bằng một bước patch.
 
-Benchmark dùng tensor FP32 đã nằm trên cùng GPU CUDA, 50 vòng làm nóng và 300 vòng đo có đồng bộ. Trên CIFAR-100, stem thêm 2,10\% tham số và 4,41\% MAC được đếm. Với batch 128, latency suy luận trung bình tăng từ 2,059 lên 2,253 ms/batch và throughput giảm từ 62.171 xuống 56.816 ảnh/s. Một bước train tăng từ 7,867 lên 9,768 ms và bộ nhớ cấp phát đỉnh tăng từ 305,96 lên 322,26 MiB. Phép đo loại thời gian tải ảnh; phép đếm MAC bỏ qua một số toán tử chuẩn hóa và kích hoạt.
+Để đo chi phí tính thêm của convolutional stem, cả ba kiến trúc trên hai bộ dữ liệu được benchmark trên cùng một GPU CUDA có 16.275,75 MiB VRAM với Python 3.13.7, PyTorch 2.11.0+cu128, CUDA 12.8 và cuDNN 91900. Phép đo giữ độ chính xác FP32 (\texttt{amp=False}, \texttt{matmul.allow\_tf32=False}, giữ mặc định \texttt{cudnn.allow\_tf32=True}) cùng các cờ xác định giống lúc huấn luyện. Tensor đầu vào $3\times32\times32$ tạo giả lập sẵn trên GPU nên số liệu tách riêng chi phí mô hình, không tính DataLoader hay truyền dữ liệu CPU--GPU. Mỗi cấu hình chạy 50 vòng làm nóng rồi đo 300 vòng bằng \texttt{torch.cuda.Event} có đồng bộ CUDA từng vòng; bộ nhớ cấp phát đỉnh (\texttt{max\_memory\_allocated}) được đặt lại ngay sau phần làm nóng. Số MACs tính tại $B=1$ bằng \texttt{FlopCounterMode} theo quy ước $1\text{ MAC}=2\text{ FLOPs}$, chỉ đếm tích chập và nhân ma trận; các toán tử chuẩn hóa, kích hoạt, pooling, softmax, dropout và cộng nhánh tắt không nằm trong cột MACs (gồm BatchNorm2d, ReLU, AdaptiveAvgPool2d ở ResNet; LayerNorm, GELU, Dropout, Softmax ở ViT; thêm BatchNorm2d ở ViT-Conv).
 
-\subsection{ Đối chứng số bước cập nhật}
-Ở cùng 100 epoch, tập 10\% chỉ cho 3.600 bước trong khi tập 50\% cho 17.600 bước. Nhóm huấn luyện thêm ResNet và ViT trên CIFAR-10 10\% đến 17.600 bước, kiểm tra validation mỗi 176 bước và khớp đủ 100 mốc learning rate với baseline 50\%. Mỗi lượt xử lý 2.200.096 mẫu so với 2.250.000 ở baseline 50\%, do batch cuối mỗi vòng quét có kích thước khác nhau.
+\begin{table*}[t]\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrrrr}\toprule
+ & & & & \multicolumn{2}{c}{Infer ($B=1$)} & \multicolumn{2}{c}{Infer ($B=128$)} & \multicolumn{3}{c}{Train ($B=128$)}\\\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-11}
+Dataset & Mô hình & Params & MACs (M) & ms & ảnh/s & ms & ảnh/s & ms & ảnh/s & MiB\\\midrule
+CIFAR-10 & ResNet & 272.474 & 40,81 & 1,667 & 599,9 & 1,741 & 73.542 & 9,536 & 13.423 & 275,70\\
+ & ViT & 274.282 & 20,31 & 1,841 & 543,2 & 1,977 & 64.751 & 7,674 & 16.681 & 305,79\\
+ & ViT-Conv & 280.218 & 21,21 & 2,011 & 497,2 & 2,311 & 55.385 & 10,112 & 12.658 & 322,08\\\midrule
+CIFAR-100 & ResNet & 278.324 & 40,82 & 1,755 & 569,7 & 1,860 & 68.833 & 9,949 & 12.865 & 275,81\\
+ & ViT & 283.012 & 20,32 & 1,909 & 523,8 & 2,059 & 62.171 & 7,867 & 16.270 & 305,96\\
+ & ViT-Conv & 288.948 & 21,22 & 2,077 & 481,4 & 2,253 & 56.816 & 9,768 & 13.105 & 322,26\\\bottomrule
+\end{tabular}
+\caption{Chi phí tính toán đo trên cùng một GPU CUDA (FP32, 300 vòng sau 50 vòng làm nóng). Latency là trung bình (ms/batch), throughput tính theo ảnh/s, bộ nhớ là \texttt{max\_memory\_allocated} (MiB).}
+\label{tab:rq3_cost}
+\end{table*}
 
-\begin{table*}[t]\centering\small
-\caption{Accuracy validation CIFAR-10 (\%) và phần khoảng cách còn lại sau khi khớp số bước (điểm phần trăm).}
-\begin{tabular}{lrrrr}\toprule & 10\%, 3.600 bước & 10\%, 17.600 bước & 50\%, 17.600 bước & Còn lại\\\midrule
-ResNet & $74,34\pm0,26$ & $78,69\pm0,16$ & $88,32\pm0,07$ & $9,63\pm0,22$\\
-ViT & $52,37\pm0,22$ & $55,23\pm0,21$ & $68,19\pm0,50$ & $12,96\pm0,52$\\\bottomrule
-\end{tabular}\end{table*}
+Bảng~\ref{tab:rq3_cost} cho thấy số tham số và MACs đánh giá thấp chi phí chạy thực tế của stem. Thay phép chiếu patch bằng bốn lớp tích chập chỉ cộng thêm đúng 5.936 tham số (+2,16\% ở CIFAR-10 và +2,10\% ở CIFAR-100) cùng 0,90M MACs (+4,42\% và +4,41\%). Khi đo thực tế trên GPU, latency suy luận ở $B=1$ tăng từ 1,841 lên 2,011 ms (+9,2\%) trên CIFAR-10 và từ 1,909 lên 2,077 ms (+8,8\%) trên CIFAR-100. Ở $B=128$, thời gian suy luận tăng 16,9\% trên CIFAR-10 (1,977 lên 2,311 ms/batch; throughput giảm từ 64.751 xuống 55.385 ảnh/s) và 9,4\% trên CIFAR-100 (2,059 lên 2,253 ms/batch; throughput giảm từ 62.171 xuống 56.816 ảnh/s), trong khi bộ nhớ cấp phát đỉnh lúc suy luận hầu như giữ nguyên (137,33 so với 137,36 MiB ở CIFAR-10; 137,36 so với 137,39 MiB ở CIFAR-100). Chênh lệch lớn nhất nằm ở bước huấn luyện $B=128$: thời gian mỗi bước tăng 31,8\% trên CIFAR-10 (7,674 lên 10,112 ms; throughput giảm từ 16.681 xuống 12.658 ảnh/s) và 24,2\% trên CIFAR-100 (7,867 lên 9,768 ms; throughput giảm từ 16.270 xuống 13.105 ảnh/s). Bộ nhớ cấp phát đỉnh khi train tăng thêm 16,30 MiB ở cả hai bộ dữ liệu (305,79 lên 322,08 MiB và 305,96 lên 322,26 MiB; bộ nhớ reserved tương ứng tăng từ 338 lên 362 MiB). Nguyên nhân là ba tầng Conv $3\times3$--BatchNorm2d--GELU trên bản đồ $16\times16$ và $8\times8$ làm tăng số lần gọi kernel, đồng thời buộc autograd giữ lại các tensor trung gian của BatchNorm và GELU cho pha lan truyền ngược, phần chi phí không phản ánh trong MACs. Nếu đối chiếu với ResNet, dù có MACs gấp đôi ViT (40,81--40,82M so với 20,31--20,32M), ResNet vẫn suy luận nhanh nhất ở cả $B=1$ lẫn $B=128$ và dùng ít bộ nhớ train nhất (275,70--275,81 MiB), nhờ kernel tích chập dày đặc ít chi phí attention $65\times65$ cùng hỗ trợ \texttt{cudnn.allow\_tf32=True} (trong khi phép nhân ma trận của ViT chạy FP32 thuần). Sau khi gắn stem, tốc độ mỗi bước train của ViT-Conv chậm ngang hoặc hơn ResNet dù tổng MACs chỉ bằng hơn một nửa.
 
-Tăng ngân sách cập nhật thu hẹp 31,09\% khoảng cách ban đầu của ResNet và 18,08\% của ViT. ResNet đạt đỉnh tại bước 14.432--15.664, còn ViT đạt đỉnh tại 5.104--6.688. Các tỷ lệ trên là mức thu hẹp quan sát được theo hai recipe. Riêng lượng dữ liệu, lịch cosine, số vòng quét và thứ tự batch chưa được tách thành các tác động nhân quả độc lập.
+\subsection{Đối chứng số bước cập nhật}
+\label{sec:fixed_updates}
+Ở giao thức chính khóa 100 epoch với batch 128, một epoch trên tập 10\% (4.500 ảnh) chỉ có $\lceil 4.500/128 \rceil=36$ batch, nên cả lượt chạy dừng ở 3.600 bước cập nhật. Tập 50\% (22.500 ảnh) có $\lceil 22.500/128 \rceil=176$ batch mỗi epoch, đạt 17.600 bước sau 100 epoch. So sánh hai mức dữ liệu theo cùng số epoch vì thế gộp chung hai khác biệt: số ảnh huấn luyện giảm 5 lần và số lần cập nhật trọng số giảm gần 5 lần. Để kiểm tra mức tụt accuracy ở tập 10\% đến từ thiếu dữ liệu hay một phần do thiếu bước tối ưu, nhóm chọn mốc 17.600 bước trên CIFAR-10 nhằm khớp trực tiếp ngân sách cập nhật của baseline 50\%. Mốc này kéo dài quá trình học gần gấp 5 lần trên tập nhỏ nhưng vẫn giữ chi phí GPU phù hợp cho đủ ba cặp seed 2026/42, 2027/43 và 2028/44 trên cả ResNet lẫn ViT. Sáu lượt Mốc C này được chạy trên tập validation CIFAR-10 sau khi nhóm đã xem kết quả test chính thức tại commit \texttt{e60fe9a}; phạm vi phân tích giữ nguyên ở hai baseline CIFAR-10 trên validation, không áp dụng cho ViT-Conv hay CIFAR-100 và không dùng để chọn lại checkpoint test.
+
+Để không làm lệch lịch học khi bỏ khái niệm epoch cố định, trainer được mở rộng sang chế độ đếm bước (\texttt{max\_steps=17.600}). Sau đúng mỗi \texttt{eval\_every\_steps=176} bước, vòng chạy đánh giá validation và bước \texttt{CosineAnnealingLR} ($T_{\max}=100$) một lần. Đối chiếu qua đủ 100 mốc đánh giá trên cả sáu lượt cho sai khác learning rate tuyệt đối lớn nhất bằng $0{,}0$ so với baseline 50\%. Khi dừng giữa chừng, \texttt{last.pt} lưu thêm danh sách chỉ số vòng quét hiện tại (\texttt{pass\_indices}), vị trí batch (\texttt{pass\_batch\_offset}) và toàn bộ trạng thái RNG; bộ kiểm thử đơn vị đã xác nhận ranh giới đánh giá tại bước 175, 176, 177 và khả năng resume khớp tuyệt đối giữa vòng quét. Do $17.600 = 488 \times 36 + 32$, mỗi lượt đi qua 488 vòng quét đầy đủ tập 4.500 ảnh cộng thêm 32 batch 128 ảnh, tổng cộng 2.200.096 lượt mẫu. Con số này ít hơn 2,22\% so với 2.250.000 lượt mẫu của baseline 50\% vì batch thứ 36 cuối mỗi vòng ở tập 10\% chỉ có 20 ảnh ($35 \times 128 + 20$), còn batch thứ 176 ở tập 50\% có 100 ảnh ($175 \times 128 + 100$).
+
+\begin{table*}[t]\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrr}\toprule
+Mô hình & 10\% (3.600) & 10\% (17.600) & 50\% (17.600) & Tăng do bước & Còn lại & Tỷ lệ thu hẹp\\\midrule
+ResNet & $74{,}34\pm0{,}26$ & $78{,}69\pm0{,}16$ & $88{,}32\pm0{,}07$ & $+4{,}35\pm0{,}16$ & $9{,}63\pm0{,}22$ & 31,09\%\\
+ViT & $52{,}37\pm0{,}22$ & $55{,}23\pm0{,}21$ & $68{,}19\pm0{,}50$ & $+2{,}86\pm0{,}32$ & $12{,}96\pm0{,}52$ & 18,08\%\\\bottomrule
+\end{tabular}
+\caption{Accuracy validation CIFAR-10 (\%) qua ba seed (trung bình $\pm$ SD mẫu) và phân rã khoảng cách 10\%--50\% sau khi khớp 17.600 bước (điểm phần trăm).}
+\label{tab:rq4_fixed}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.96\textwidth]{\resdir/extension/fixed_updates/rq4_learning_curves.pdf}
+\caption{Quỹ đạo accuracy validation CIFAR-10 theo số bước cập nhật (trung bình $\pm$ SD qua ba seed) của ResNet và ViT ở 10\% Fixed Updates (17.600 bước) so với baseline 50\% (17.600 bước) và đường tham chiếu baseline 10\% (3.600 bước).}
+\label{fig:rq4_curves}
+\end{figure*}
+
+Số liệu ở Bảng~\ref{tab:rq4_fixed} cho thấy khớp ngân sách cập nhật giúp cả hai mô hình tăng accuracy trên cả ba seed, nhưng phần lớn khoảng cách với tập 50\% vẫn giữ nguyên. Ở ResNet, accuracy validation tăng từ 74,24\%, 74,14\% và 74,64\% (trung bình $74{,}34\pm0{,}26\%$) lên 78,54\%, 78,66\% và 78,86\% ($78{,}69\pm0{,}16\%$), tăng $+4{,}35\pm0{,}16$ điểm phần trăm. Mức tăng này thu hẹp 31,09\% trong tổng khoảng cách $+13{,}98\pm0{,}29$ điểm tới baseline 50\% ($88{,}32\pm0{,}07\%$), để lại khoảng cách chưa thu hẹp là $9{,}63\pm0{,}22$ điểm (68,91\%). Trên Hình~\ref{fig:rq4_curves}, đường validation của ResNet vượt lên trên mức tham chiếu 74,34\% từ khoảng giữa lịch học, tiếp tục đi lên đến cuối lịch cosine và đạt đỉnh ở các mốc 89, 82 và 84 (15.664, 14.432 và 14.784 bước), gần vị trí đạt đỉnh của baseline 50\% (epoch 89, 84 và 94).
+
+Ở ViT, tăng gần 5 lần số bước cập nhật cho mức cải thiện thấp hơn. Accuracy validation nhích từ 52,16\%, 52,60\% và 52,36\% ($52{,}37\pm0{,}22\%$) lên 55,12\%, 55,10\% và 55,48\% ($55{,}23\pm0{,}21\%$), tăng $+2{,}86\pm0{,}32$ điểm phần trăm. Mức này chỉ thu hẹp 18,08\% trong tổng khoảng cách $+15{,}82\pm0{,}28$ điểm tới mức 50\% ($68{,}19\pm0{,}50\%$); khoảng cách còn lại lên tới $12{,}96\pm0{,}52$ điểm (81,92\%). Khác với ResNet, đường học của ViT trên Hình~\ref{fig:rq4_curves} chạm đỉnh sớm tại mốc 30, 29 và 38 (5.280, 5.104 và 6.688 bước, sớm hơn nhiều so với epoch 96, 77 và 85 ở baseline 50\%), rồi giảm dần về gần mức 52,37\% của baseline 3.600 bước. Dù cả 488 vòng quét vẫn bật \texttt{RandomCrop(32, padding=4)} và lật ngang ngẫu nhiên (không lặp lại pixel tĩnh), ViT vẫn nhanh chóng ghi nhớ tập 4.500 ảnh gốc sau khoảng một phần ba ngân sách bước, trong khi ResNet tiếp tục tận dụng augmentation để tăng accuracy đến gần cuối lịch cosine. Thiếu bước cập nhật làm rộng thêm một phần khoảng cách 10\%--50\% khi khóa theo epoch, nhưng không phải nguyên nhân chính khiến ViT tụt sâu trên tập nhỏ. Các tỷ lệ 31,09\% và 18,08\% phản ánh mức thu hẹp quan sát được dưới hai recipe đang dùng; lượng dữ liệu, tốc độ giảm cosine, số vòng quét lặp lại và thứ tự batch vẫn gắn liền nhau chứ chưa tách thành các tác động nhân quả độc lập.
 

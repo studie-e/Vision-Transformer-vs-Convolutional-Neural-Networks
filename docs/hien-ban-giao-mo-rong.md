@@ -44,7 +44,7 @@ Nhóm đã nhận kiến trúc và API attention của Lan Anh, các gói kết 
 
 ## Kết quả validation của ba seed 42, 43 và 44
 
-Registry có 54 lượt, gồm 18 baseline CIFAR-10 và 36 lượt mở rộng ở mốc A+B. Đã đối chiếu 54 checkpoint tốt nhất và 216 mã SHA-256 của 36 lượt mở rộng. Mỗi lượt mở rộng có 100 epoch và 5.000 dự đoán validation. Hiền chạy seed 44 trên Tesla T4. Hai seed 42 và 43 dùng RTX 5080. Các kết quả dưới đây dùng ba cặp split/train seed 2026/42, 2027/43 và 2028/44. Mỗi cặp thay đổi cả tập ảnh lẫn khởi tạo mô hình.
+Registry có 54 lượt, gồm 18 baseline CIFAR-10 và 36 lượt mở rộng ở mốc A+B. Đã đối chiếu 54 checkpoint tốt nhất và 216 mã SHA-256 của 36 lượt mở rộng. Mỗi lượt mở rộng có 100 epoch và 5.000 dự đoán validation. Hiền chạy seed 44 trên Tesla T4. Hai seed 42 và 43 chạy trên cùng một GPU CUDA (16.275,75 MiB VRAM). Các kết quả dưới đây dùng ba cặp split/train seed 2026/42, 2027/43 và 2028/44. Mỗi cặp thay đổi cả tập ảnh lẫn khởi tạo mô hình.
 
 ### RQ1 · Hiệu ứng của stem theo tỷ lệ dữ liệu
 

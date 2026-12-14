@@ -1,4 +1,4 @@
-﻿# Người phụ trách: Minh (quy trình tái lập và bàn giao); gọi các module tương ứng của Lan Anh và Hiền.
+# Người phụ trách: Minh (quy trình tái lập và bàn giao); gọi các module tương ứng của Lan Anh và Hiền.
 param(
     [string]$Python = "python",
     [string]$CleanPython = "runs/week4_env/Scripts/python.exe",
@@ -78,7 +78,7 @@ if ($ExecuteTest) {
     Invoke-Module $Python scripts.reproduce_week4 @("--strict")
     Invoke-Module $Python scripts.week4_tables
     # Xuất đúng bản PDF dùng các bảng vừa sinh, rồi mới đóng ZIP báo cáo của Hiền.
-    foreach ($entry in @("reports/final.tex", "reports/milestone.tex", "slides/week4.tex")) {
+    foreach ($entry in @("reports/final.tex", "slides/week4.tex")) {
         Build-Tex $entry
     }
     Invoke-Module $Python scripts.package_hien_week4
