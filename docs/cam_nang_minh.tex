@@ -1,0 +1,716 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\ExplSyntaxOn
+\cs_if_exist:NF \prop_new_linked:N { \cs_set_eq:NN \prop_new_linked:N \prop_new:N }
+\ExplSyntaxOff
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.88]{Consolas}}{}
+
+\usepackage[a4paper,top=2.0cm,bottom=2.1cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{NavyPrimary}{HTML}{1B365D}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{AmberWarn}{HTML}{B45309}
+\definecolor{SlateDark}{HTML}{1E293B}
+\definecolor{BoxBlueBg}{HTML}{F0F6FF}
+\definecolor{BoxBlueBorder}{HTML}{2563EB}
+\definecolor{BoxGreenBg}{HTML}{ECFDF5}
+\definecolor{BoxGreenBorder}{HTML}{059669}
+\definecolor{BoxAmberBg}{HTML}{FFFBEB}
+\definecolor{BoxAmberBorder}{HTML}{D97706}
+\definecolor{BoxGrayBg}{HTML}{F8FAFC}
+\definecolor{BoxGrayBorder}{HTML}{64748B}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyPrimary,
+    urlcolor=TealAccent,
+    pdftitle={Cam nang Thuyet trinh va Lam chu Ky thuat Du an - Nguyen Nhat Minh},
+    pdfauthor={Nguyen Nhat Minh - 24022406}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.24}
+\setlist[itemize]{topsep=3pt,itemsep=2.5pt,leftmargin=1.35em}
+\setlist[enumerate]{topsep=3pt,itemsep=3pt,leftmargin=1.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{SlateDark}{\textbf{Cẩm nang Thuyết trình \& Kỹ thuật Dự án} (ViT vs.\ ResNet)}}
+\fancyhead[R]{\footnotesize\textcolor{SlateDark}{Nguyễn Nhật Minh — 24022406}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Hop ghi chu khong phu thuoc TikZ ngoai tuyen
+\newcommand{\NoteBox}[4]{%
+    \par\vspace{4pt}%
+    \noindent\fcolorbox{#2}{#1}{%
+        \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+            \vspace{3pt}
+            {\bfseries\textcolor{#2}{#3}}\par\vspace{2pt}
+            #4
+            \vspace{3pt}
+        \end{minipage}%
+    }%
+    \par\vspace{4pt}%
+}
+
+\newcommand{\ScriptBox}[2]{%
+    \NoteBox{BoxGreenBg}{BoxGreenBorder}{#1}{#2}%
+}
+
+\newcommand{\DeepBox}[2]{%
+    \NoteBox{BoxBlueBg}{BoxBlueBorder}{#1}{#2}%
+}
+
+\newcommand{\WarnBox}[2]{%
+    \NoteBox{BoxAmberBg}{BoxAmberBorder}{#1}{#2}%
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ==================== TRANG TIEU DE ====================
+\begin{center}
+    {\Large\bfseries\textcolor{NavyPrimary}{CẨM NANG LÀM CHỦ THUYẾT TRÌNH \& KỸ THUẬT DỰ ÁN}}\\[6pt]
+    {\large\bfseries So sánh Vision Transformer (ViT), ViT-Conv và ResNet trên CIFAR-10 / CIFAR-100}\\[6pt]
+    {\normalsize Tài liệu học sâu cá nhân dành riêng cho \textbf{Nguyễn Nhật Minh (MSSV: 24022406)} — Nhóm 20}
+\end{center}
+\vspace{2pt}
+\hrule height 1pt
+\vspace{6pt}
+
+\WarnBox{Tại sao tài liệu này tách riêng hai trục: ``Phần Minh Thuyết Trình'' và ``Phần Minh Làm''?}{%
+Trong bộ slide chung của nhóm (\texttt{Deeplearning.pdf}, 18 trang), thứ tự đứng thuyết trình được chia theo mạch tuyến tính cuối bài (\textbf{Minh trình bày từ Slide 14 — RQ3 đến hết Slide 18}). Tuy nhiên, phần đóng góp kỹ thuật cốt lõi mà Minh trực tiếp viết mã nguồn và vận hành lại trải rộng từ đầu đến cuối dự án (kiến trúc \texttt{ResNet-20}, nhánh \texttt{Swin}, hệ thống \texttt{train.py} tất định, \texttt{checkpoint.py}, kiểm toán \texttt{SHA-256}, \texttt{predict.py}, đo chi phí GPU RQ3 và đối chứng số bước RQ4).\\[3pt]
+Sự lệch pha này tạo ra \textbf{hai rủi ro} nếu không chuẩn bị kỹ:
+\begin{enumerate}
+    \item \textbf{Khi đang đứng thuyết trình Slide 14--17:} Bạn phải giảng cả những kết quả do thành viên khác lập trình (như phép thử dịch ảnh $1, 2, 4$ pixel của Hiền ở nửa trên Slide 14, hay tổng hợp kết luận/giới hạn toàn bài ở Slide 16 liên quan tới RQ1--RQ2 của Lan Anh và Hiền).
+    \item \textbf{Khi hội đồng đặt câu hỏi vấn đáp cuối buổi:} Giảng viên rất hay hỏi thẳng vào người viết mã của Slide 5 (\texttt{ResNet-20}), Slide 6 (\texttt{Trainer / Resume / Tái lập}) và Slide 10 (\texttt{Swin}) — tức là gọi đích danh Minh dù bạn không phải người đứng nói các slide đó.
+\end{enumerate}
+Tài liệu này giải quyết triệt để cả hai mặt để bạn hiểu tận gốc bản chất toán học, phần cứng và mã nguồn.}
+
+\section*{Mở đầu: Bản đồ đối chiếu ``Phần Minh Làm'' và ``Phần Minh Thuyết Trình''}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}L{2.3cm}YL{3.4cm}@{}}
+\toprule
+\textbf{ Nhóm nội dung} & \textbf{Vị trí Slide} & \textbf{Chi tiết kiến thức \& Tệp mã nguồn} & \textbf{Vai trò của Minh} \\
+\midrule
+\textbf{Vùng A:}\newline Minh vừa làm kỹ thuật, vừa trực tiếp thuyết trình &
+Slide 14 (dưới)\newline Slide 15\newline Slide 17 &
+$\bullet$ Benchmark chi phí GPU: tham số, MACs, latency, throughput, peak VRAM (\texttt{scripts/benchmark\_cost.py}).\newline
+$\bullet$ Thí nghiệm cố định $17.600$ bước cập nhật RQ4 (\texttt{src/train.py} chế độ \texttt{\_fit\_steps}).\newline
+$\bullet$ Kiểm toán tái lập \& phân công thành viên. &
+\textbf{Tác giả mã nguồn + Người thuyết trình chính}. Phải nắm chắc tới từng con số và cờ cấu hình. \\
+\midrule
+\textbf{Vùng B:}\newline Thành viên khác phân tích, nhưng Minh đứng thuyết trình &
+Slide 14 (trên)\newline Slide 16\newline Slide 17--18 &
+$\bullet$ Độ bền dịch ảnh $1, 2, 4$ pixel với \texttt{reflect padding} (mã đánh giá của Hiền).\newline
+$\bullet$ Năm giới hạn phương pháp luận của toàn đề tài.\newline
+$\bullet$ Ba kết luận tổng hợp xuyên suốt Phần 3 \& RQ1--RQ4 (gồm lỗi phân cấp superclass của Hiền và attention của Lan Anh). &
+\textbf{Đại diện nhóm trình bày \& tổng kết}. Cần hiểu rõ cơ chế hình học và logic thống kê để giảng tự nhiên. \\
+\midrule
+\textbf{Vùng C:}\newline Minh trực tiếp xây dựng mã nguồn, nằm ở các slide đầu &
+Slide 5\newline Slide 6\newline Slide 10\newline (Demo CLI) &
+$\bullet$ \texttt{CifarResNet} kiểu ResNet-20 (\texttt{src/models/resnet.py}).\newline
+$\bullet$ Vòng lặp train tất định, lưu/khôi phục nguyên tử 5 nguồn RNG (\texttt{src/train.py}, \texttt{src/checkpoint.py}).\newline
+$\bullet$ Nhánh thăm dò \texttt{Swin} ảnh $32\times32$ (\texttt{src/models/swin.py}).\newline
+$\bullet$ Kiểm toán \texttt{--strict} \& CLI suy luận 1 ảnh (\texttt{src/predict.py}). &
+\textbf{Tác giả kỹ thuật}. Sẵn sàng trả lời khi hội đồng hỏi sâu về kiến trúc và hạ tầng tái lập. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\WarnBox{Nhắc nhóm sửa 2 lỗi biên tập nhỏ trên tệp Deeplearning.pdf trước giờ báo cáo}{%
+$\bullet$ \textbf{Trang 5:} Tiêu đề cột trái đang gõ nhầm \texttt{Vision Transformer 247k tham số} (đảo chữ số của \texttt{274k}; con số chính xác trên CIFAR-10 là \textbf{274.282} tham số, so với \textbf{272.474} của ResNet).\\
+$\bullet$ \textbf{Trang 7:} Đang bị sót một slide khung nháp rỗng (\textit{``Thiết kế mở rộng ViT-Conv''} chỉ có 3 khung nét đứt trống), bị trùng hoàn toàn với slide hoàn chỉnh ở \textbf{Trang 11}. Cần xóa Trang 7 để không bị khựng slide.}
+
+\tableofcontents
+\newpage
+
+% ==================== PHAN 0: NEN TANG SO KHAI ====================
+\section{PHẦN 0 (ĐỌC TRƯỚC TIÊN) — TỪ CON SỐ 0: BẢN CHẤT BÀI TOÁN, KHÁI NIỆM SƠ KHAI \& CÔNG VIỆC CỦA MINH}
+
+Nếu bạn đọc thẳng vào các slide cuối mà thấy ngập trong thuật ngữ (\textit{inductive bias, patch, token, receptive field, BatchNorm, autograd, MACs, CosineAnnealingLR, step vs.\ epoch, SHA-256...}), hãy đọc chậm chương này trước. Mọi khái niệm phức tạp nhất của dự án thực chất đều bắt nguồn từ những ý tưởng rất sơ khai dưới đây.
+
+\subsection{Thực chất cả dự án này của nhóm đang làm cái gì?}
+
+\subsubsection{Đầu vào và đầu ra sơ khai nhất: Máy tính ``nhìn'' một bức ảnh như thế nào?}
+\begin{itemize}
+    \item Với mắt người, một bức ảnh là con mèo hay chiếc máy bay. Nhưng với máy tính, một bức ảnh trong bộ dữ liệu \textbf{CIFAR} chỉ là một lưới ô vuông cực nhỏ gồm \textbf{$32 \times 32 = 1.024$ điểm ảnh (pixel)} (nhỏ cỡ một biểu tượng icon trên màn hình máy tính). Mỗi điểm ảnh được pha từ 3 màu cơ bản Đỏ -- Lục -- Lam (\textbf{R, G, B}), nên thực chất một bức ảnh đưa vào mô hình chỉ là \textbf{một bảng gồm $3 \times 32 \times 32 = 3.072$ con số thực}.
+    \item \textbf{Nhiệm vụ của mô hình (Phân loại ảnh / Image Classification):} Nhận vào $3.072$ con số đó, thực hiện hàng triệu phép nhân-cộng với bộ trọng số bên trong mạng, rồi xuất ra \textbf{$C$ điểm số (gọi là \texttt{logits})} tương ứng với $C$ loại nhãn. Sau đó hàm \texttt{Softmax} đổi $C$ điểm thô đó thành \textbf{phân phối xác suất có tổng bằng 100\%} (ví dụ: \textit{máy bay 92\%, chim 5\%, tàu thủy 3\%...}); nhãn nào có phần trăm cao nhất được chọn làm câu trả lời.
+    \item \textbf{Hai bộ dữ liệu nhóm sử dụng khác nhau ở điểm cốt lõi nào?}
+    \begin{enumerate}
+        \item \textbf{CIFAR-10 (Bài toán cơ sở):} Gồm $50.000$ ảnh gốc để dạy máy và $10.000$ ảnh thi cuối kỳ, chia đều vào \textbf{10 lớp quen thuộc} (\textit{máy bay, ô tô, chim, mèo, hươu, chó, ếch, ngựa, tàu thủy, xe tải}). Sau khi tách riêng $5.000$ ảnh làm đề thi thử (\textit{validation}), tập dạy máy còn tối đa $45.000$ ảnh (mỗi lớp có $4.500$ ảnh ở mức 100\%, và vẫn còn \textbf{450 ảnh/lớp} khi cắt xuống mức 10\%).
+        \item \textbf{CIFAR-100 (Bài toán mở rộng khó gấp bội):} Vẫn giữ nguyên tổng số lượng $50.000$ ảnh gốc kích thước $32\times32$, nhưng chia nhỏ thành \textbf{100 loài chi tiết (\textit{fine class})}, và cứ 5 loài họ hàng gần nhau được gom vào 1 \textbf{nhóm lớn (\textit{superclass})} — tổng cộng có \textbf{20 nhóm lớn} (ví dụ nhóm \textit{thú ăn thịt cỡ nhỏ}, nhóm \textit{hoa}, nhóm \textit{cây cối}, nhóm \textit{xe cộ}...). Vì tổng số ảnh không đổi mà số lớp tăng gấp 10 lần, nên khi cắt xuống mức 10\% dữ liệu ($4.500$ ảnh), \textbf{mỗi loài chỉ còn đúng 45 bức ảnh để học}! Đây chính là ``môi trường khắc nghiệt'' giúp phơi bày rõ nhất điểm yếu khi thiếu dữ liệu của từng kiến trúc.
+    \end{enumerate}
+\end{itemize}
+
+\subsubsection{Cuộc đối đầu giữa hai ``trường phái tư duy'' dạy máy nhìn ảnh}
+Trọng tâm của cả đề tài là đặt lên bàn cân hai cách thiết kế ``bộ não thị giác'' trái ngược nhau trong Deep Learning, rồi thử nghiệm thêm hai biến thể dung hòa chúng:
+\begin{enumerate}
+    \item \textbf{Trường phái 1 — Mạng tích chập CNN (đại diện là \texttt{ResNet-20}, do Minh trực tiếp cài đặt):}
+    Dạy máy nhìn ảnh theo kiểu \textbf{cầm một chiếc kính lúp nhỏ $3\times3$ pixel trượt từng nhích một khắp bức ảnh}. Ở những tầng đầu tiên, kính lúp tìm các chi tiết rất nhỏ ngay sát nhau như nét gạch ngang, nét xiên, vệt chuyển màu; lên các tầng giữa, mạng ghép các nét đó thành cái tai nhọn, bánh xe tròn; đến tầng cuối mới kết luận là con mèo hay chiếc ô tô.
+    \item \textbf{Trường phái 2 — Vision Transformer (đại diện là \texttt{ViT}, do Lan Anh cài đặt):}
+    Mang nguyên kiến trúc Transformer (vốn sinh ra để dịch văn bản và làm nền tảng cho các mô hình ngôn ngữ lớn) sang xử lý ảnh. Thay vì dùng kính lúp trượt tìm nét cục bộ, nó \textbf{cầm kéo cắt phăng bức ảnh $32\times32$ thành $8\times8 = 64$ ô vuông nhỏ kích thước $4\times4$ pixel} (gọi là các \texttt{patch}, coi mỗi ô ảnh giống như một ``từ'' trong câu văn), rồi dùng cơ chế \textbf{Self-Attention (tự chú ý)} cho phép \textbf{mọi ô ảnh ở bất kỳ góc nào cũng được đối chiếu, bắt chuyện trực tiếp với tất cả 63 ô còn lại ngay từ tầng đầu tiên}.
+    \item \textbf{Hai hướng lai ghép nhóm mở rộng thêm để kiểm chứng sâu hơn:}
+    \begin{itemize}
+        \item \textbf{\texttt{ViT-Conv} (trọng tâm Phần 4 — RQ1 đến RQ3):} Giữ nguyên toàn bộ phần thân Transformer của \texttt{ViT}, chỉ thay nhát kéo cắt phẳng $4\times4$ ở cửa vào bằng \textbf{4 lớp tích chập nhỏ (\texttt{ConvStem})} — tức là cho ảnh đi qua ``kính lúp trượt'' trích xuất nét cục bộ trước rồi mới đưa vào Transformer.
+        \item \textbf{\texttt{Swin Transformer} (nhánh thăm dò ở Phần 3, do Minh cấu hình):} Vẫn là Transformer nhưng không cho 64 ô nói chuyện tràn lan khắp ảnh ngay lập tức, mà khóa sự chú ý vào từng \textbf{ô cửa sổ nhỏ $4\times4$ dịch chuyển xen kẽ}, rồi gộp dần các ô lại theo từng tầng giống cấu trúc hình tháp của CNN.
+    \end{itemize}
+\end{enumerate}
+
+\DeepBox{Câu hỏi xuyên suốt cả 18 trang Slide của nhóm (Hiểu câu này là nắm được mạch toàn bài)}{%
+Khi ép hai bộ não \texttt{ResNet} và \texttt{ViT} có kích thước ngang nhau ($\approx 273.000$--$289.000$ tham số) và bắt chúng \textbf{học hoàn toàn từ tờ giấy trắng (\textit{from scratch}, không được học trước từ kho ảnh khổng lồ bên ngoài)} trên ba mức dữ liệu ít (\textbf{10\%}), vừa (\textbf{50\%}) và đủ (\textbf{100\%}):
+\begin{itemize}
+    \item \textbf{Phần 3 (Cơ sở):} Khoảng cách độ chính xác giữa \texttt{ResNet} và \texttt{ViT} thay đổi thế nào khi tăng lượng ảnh?
+    \item \textbf{RQ1 \& RQ2 (Mở rộng kiến trúc):} Gắn kính lúp tích chập vào đầu \texttt{ViT} (\texttt{ViT-Conv}) có cứu được điểm yếu khi cực kỳ ít ảnh/lớp (như CIFAR-100 10\%) không? Nó sửa được loại lỗi nhầm nào và làm thay đổi cách mô hình ``nhìn'' (attention) ra sao?
+    \item \textbf{RQ3 (Phần Minh thuyết trình — Đánh đổi):} Cái giá phải trả khi gắn thêm cụm tích chập đó là gì về mặt \textbf{tốc độ chạy, bộ nhớ GPU} và \textbf{độ vững khi ảnh bị xê dịch 1, 2, 4 pixel}?
+    \item \textbf{RQ4 (Phần Minh thuyết trình — Đối chứng công bằng):} Ở mức 10\% ít ảnh, mô hình kém vì thực sự thiếu ảnh đa dạng để học, hay chỉ vì quyển sách mỏng quá nên máy mới được cập nhật trọng số ít lần hơn (3.600 lần so với 17.600 lần)?
+\end{itemize}}
+
+\subsection{Từ điển giải mã bình dân 8 cụm khái niệm sơ khai nhất}
+
+\begin{enumerate}
+    \item \textbf{Tham số (\texttt{Parameters}) và Học từ đầu (\texttt{From Scratch}) là gì?}
+    Hãy hình dung mạng nơ-ron là một hộp máy có \textbf{272.474 núm vặn số thực} (trọng số $W$ và độ dịch $b$). ``Học từ đầu (\textit{from scratch})'' nghĩa là ban đầu toàn bộ 272.474 núm vặn chỉ được đặt ngẫu nhiên — máy hoàn toàn mù tịt, đoán 10 lớp chỉ trúng khoảng $10\%$ như tung đồng xu. Quá trình ``huấn luyện'' chẳng qua là cho máy xem ảnh có đáp án rồi tự động xoay nhích từng núm vặn đó hàng nghìn lần để đoán ngày càng chuẩn. \textit{Lý do nhóm phải căn chỉnh sao cho ResNet có $272.474$ núm vặn và ViT có $274.282$ núm vặn (lệch có $0{,}66\%$)} là để đảm bảo hai đối thủ có ``dung lượng não'' ngang nhau; ai thắng là nhờ cấu trúc nối dây thông minh hơn chứ không phải nhờ não to hơn.
+
+    \item \textbf{Phép tích chập (\texttt{Convolution}), Bước nhảy (\texttt{Stride}), Đệm biên (\texttt{Padding}) \& Vùng tiếp nhận (\texttt{Receptive Field - RF}):}
+    \begin{itemize}
+        \item \textbf{Bộ lọc tích chập $3\times3$:} Là một khung kính lúp vuông $3\times3$ ô chứa 9 núm vặn. Đặt khung này áp lên một góc ảnh $3\times3$, lấy 9 số của kính lúp nhân tương ứng với 9 điểm ảnh rồi cộng tổng lại thành 1 con số đặc trưng (ví dụ: nếu ảnh chỗ đó có nét gạch dọc khớp với hình dáng bộ lọc thì tổng nhân ra số rất lớn $\implies$ phát hiện có cạnh dọc!).
+        \item \textbf{Bước nhảy (\texttt{stride}):} Là khoảng cách dịch khung kính lúp sang lần đo kế tiếp. \texttt{stride = 1} là dịch từng 1 pixel một (các vùng nhìn đè chồng lên nhau dày đặc, ảnh $32\times32$ đi qua vẫn giữ nguyên $32\times32$). \texttt{stride = 2} là nhảy cách 2 pixel một lần (làm kích thước bản đồ co lại một nửa từ $32\times32$ xuống $16\times16$). Còn \texttt{stride = 4} với khung $4\times4$ (cách cắt patch của \texttt{ViT} gốc) là nhảy một bước đúng bằng chiều rộng khung $\implies$ cắt ảnh thành các ô gạch lát sàn nằm sát nhau nhưng \textbf{không hề gối chồng lên nhau một pixel nào}.
+        \item \textbf{Đệm biên (\texttt{padding}):} Khi tâm kính lúp $3\times3$ đặt ở pixel sát rìa ảnh, mép kính lúp bị thò ra ngoài hư không. Ta phải bọc thêm 1 viền dày 1 pixel quanh ảnh (\texttt{padding = 1}) để kính lúp trượt đủ mọi điểm. Nếu bọc bằng số 0 gọi là \texttt{zero padding}; nếu lấy các pixel sát mép ảnh đối xứng qua gương ra ngoài viền để không tạo vệt đen giả tạo thì gọi là \textbf{\texttt{reflect padding}} (dùng ở phép thử dịch ảnh Slide 14).
+        \item \textbf{Vùng tiếp nhận (\texttt{Receptive Field}, ví dụ $11\times11$ của \texttt{ViT-Conv}):} Là câu hỏi \textit{``một con số đặc trưng ở đầu ra đã gom thông tin từ vùng rộng bao nhiêu pixel trên bức ảnh gốc ban đầu?''}. Ở \texttt{ViT} gốc, mỗi token chỉ nhìn đúng ô $4\times4$ của riêng nó. Còn ở \texttt{ViT-Conv}, nhờ xếp chồng 3 lớp kính lúp $3\times3$ với bước nhảy $(2, 1, 2)$, tầng sau nhìn chồng lên kết quả tầng trước nên mỗi token đầu ra bao quát một vùng rộng \textbf{$11\times11$ pixel gối đè lên nhau} trên ảnh gốc!
+    \end{itemize}
+
+    \item \textbf{Thiên kiến quy nạp (\texttt{Inductive Bias}) — thuật ngữ quan trọng số 1 của đề tài:}
+    Đừng để chữ Hán-Việt làm rối: \textit{Thiên kiến quy nạp} đơn giản là \textbf{``những quy luật sẵn có về thế giới hình ảnh mà con người lập trình cứng vào cấu trúc mạng ngay từ trước khi dạy máy''}.
+    \begin{itemize}
+        \item \textbf{\texttt{ResNet} (CNN) được cài sẵn hai quy luật vàng về ảnh tự nhiên:}
+        (a) \textit{Tính cục bộ (\texttt{Locality}):} Hai điểm ảnh nằm sát nhau thì hầu như chắc chắn thuộc cùng một bộ phận vật thể (mí mắt nằm sát con ngươi), nên kính lúp $3\times3$ ép mạng phải gom các điểm sát nhau trước.
+        (b) \textit{Chia sẻ trọng số / Tương đương dịch chuyển (\texttt{Weight Sharing / Translation Equivariance}):} Cùng một chiếc kính lúp dò ``bánh xe'' được trượt dùng lại trên toàn bộ bức ảnh. Nhờ vậy, chỉ cần nhìn thấy bánh xe ở góc trái vài lần là mạng tự động nhận ra bánh xe nằm ở góc phải mà không phải học lại từ đầu!
+        \item \textbf{\texttt{ViT} gốc gần như KHÔNG cài sẵn hai mẹo này:} Nó cho ô số 1 (góc trên cùng bên trái) và ô số 64 (góc dưới cùng bên phải) tương tác ngang hàng với ô số 2 ngay sát bên cạnh. Mạng không hề biết khái niệm ``gần nhau trên mặt phẳng 2D'' là gì mà phải \textbf{tự xem hàng vạn bức ảnh để tự rút ra quy luật không gian từ con số 0}. Chính vì thế: \textbf{ít dữ liệu $\implies$ CNN thắng áp đảo; càng bơm nhiều dữ liệu $\implies$ ViT càng tự học được quy luật và rút ngắn khoảng cách!}
+    \end{itemize}
+
+    \item \textbf{\texttt{Token}, \texttt{CLS Token}, Nhúng vị trí ($E_{\text{pos}}$) và Tự chú ý (\texttt{Self-Attention}) trong \texttt{ViT}:}
+    \begin{itemize}
+        \item \textbf{Token:} Mỗi mảnh ảnh $4\times4$ (gồm $4\times4\times3 = 48$ số màu) được nhân qua một bảng trọng số để biến thành một dãy \textbf{96 con số} — dãy 96 số này gọi là 1 \texttt{token} đại diện cho mảnh ảnh đó. Cả bức ảnh $32\times32$ có $8\times8 = 64$ token mảnh ảnh. Người ta ghép thêm 1 token đặc biệt đứng ở vị trí số 0 gọi là \textbf{\texttt{CLS} (\textit{Classification token})} — đóng vai trò như một ``tờ phiếu tổng hợp'' đi qua 4 tầng mạng để thu thập thông tin từ cả 64 mảnh ảnh rồi cuối cùng đưa ra phán quyết bức ảnh là con gì. Tổng cộng mạng luôn xử lý chuỗi \textbf{65 token}.
+        \item \textbf{Nhúng vị trí (\texttt{Positional Embedding} $E_{\text{pos}}$):} Hãy tưởng tượng bạn cắt bức ảnh con ngựa thành 64 mảnh vuông rồi đổ chung vào một cái rổ xóc tung lên (``túi mảnh ghép'' / \textit{bag of patches}). Phép toán Self-Attention bản chất chỉ tính toán theo cặp nên không phân biệt thứ tự trước-sau; nếu không dán nhãn tọa độ ``ô hàng 1 cột 2'' lên từng mảnh, nó không biết cái đầu ngựa đang ở trên hay ở dưới bốn cái chân! $E_{\text{pos}}$ chính là 65 dãy số tọa độ (được mạng tự học) cộng thẳng vào 65 token trước khi vào tầng đầu tiên để đánh dấu vị trí không gian. (Ở Slide 10, khi Lan Anh thử nghiệm tháo bỏ $E_{\text{pos}}$, độ chính xác của ViT tụt ngay $-5{,}57$ điểm phần trăm vì mất hoàn toàn khái niệm vị trí!).
+        \item \textbf{Self-Attention ($65\times65$):} Tại mỗi tầng trong 4 tầng của ViT, từng token sẽ phát ra câu hỏi (\textit{Query}) để chấm điểm độ ăn khớp với chìa khóa (\textit{Key}) của cả 65 token, tạo ra một \textbf{bảng trọng số chú ý kích thước $65\times65$} (mỗi hàng có tổng bằng 100\% sau khi qua \texttt{Softmax}). Nếu token \texttt{CLS} muốn nhận diện chiếc máy bay, nó sẽ tự động dồn trọng số chú ý cao vào các ô patch chứa thân và cánh máy bay, và gạt trọng số gần 0 cho các ô nền trời xanh xung quanh.
+    \end{itemize}
+
+    \item \textbf{Một bước máy học (\texttt{Training Step}) diễn ra cụ thể như thế nào?}
+    Mỗi lần dạy máy trên một xấp ảnh gồm đúng 4 thao tác nối đuôi nhau:
+    \begin{enumerate}
+        \item \textbf{Truyền xuôi (\texttt{Forward}):} Đưa xấp ảnh đi từ đầu mạng tới cuối mạng để ra điểm dự đoán thô \texttt{logits}.
+        \item \textbf{Tính độ sai (\texttt{Cross-Entropy Loss}):} Đối chiếu điểm dự đoán với đáp án thật. Nếu ảnh thật là ``mèo'' mà máy đoán ``mèo 99\%'' thì độ phạt \texttt{Loss} gần bằng $0$; nếu máy đoán ``mèo 1\%, chó 90\%'' thì hàm $-\log(p_{\text{đúng}})$ phạt một con số \texttt{Loss} rất lớn.
+        \item \textbf{Truyền ngược đạo hàm (\texttt{Backward} nhờ bộ ghi chép \texttt{Autograd}):} Để biết phải vặn mỗi núm trong 272.474 núm sang trái hay sang phải bao nhiêu nhằm giảm lỗi, PyTorch dùng quy tắc dây chuyền đạo hàm ngược từ cuối mạng về đầu mạng. \textit{Điểm cực kỳ quan trọng liên quan tới Slide 14 của Minh:} Muốn tính được đạo hàm ngược ở một tầng bất kỳ, trong lúc truyền xuôi bộ máy \textbf{\texttt{Autograd} bắt buộc phải cất giữ toàn bộ kết quả trung gian (\textit{activations}) của tầng đó ở trong bộ nhớ GPU (\texttt{VRAM})}; mạng càng có nhiều tầng trung gian ở độ phân giải lớn thì càng tốn VRAM và càng mất thời gian truyền ngược! (Ngược lại, lúc thi/suy luận \texttt{Inference} ta chỉ truyền xuôi, không cần vặn núm nên tắt \texttt{Autograd} bằng \texttt{torch.no\_grad()}, tính xong tầng nào xóa ngay kết quả trung gian tầng đó $\implies$ cực nhanh và tốn rất ít VRAM).
+        \item \textbf{Cập nhật trọng số (\texttt{Optimizer Step}) \& Tốc độ học (\texttt{Learning Rate}):} Bộ tối ưu dùng đạo hàm vừa tính để xoay nhẹ các núm vặn. Nhóm dùng hai bộ tối ưu kinh điển: \textbf{\texttt{SGD + Momentum}} cho ResNet (giống viên bi lăn xuống thung lũng có đà quán tính 0,9) và \textbf{\texttt{AdamW}} cho họ Transformer (tự động điều chỉnh cỡ bước vặn riêng cho từng núm dựa trên lịch sử dao động của núm đó). Hệ số độ lớn mỗi lần vặn gọi là \textbf{\texttt{Learning Rate (LR)}}; nhóm dùng lịch \textbf{\texttt{CosineAnnealingLR}} hạ LR êm dần theo hình sóng $\cos$ từ giá trị đầu về $0$ để đầu buổi học nhanh, cuối buổi vặn thật tinh.
+    \end{enumerate}
+
+    \item \textbf{Phân biệt sống còn giữa \texttt{1 Ảnh} -- \texttt{1 Batch (Lô)} -- \texttt{1 Step (Bước)} -- \texttt{1 Epoch}:}
+    Đây là chìa khóa để hiểu ngay lập tức Slide 15 (RQ4) của Minh mà không bao giờ nhầm lẫn:
+    \begin{itemize}
+        \item \textbf{Batch size $= 128$:} Thay vì chấm từng bức ảnh lẻ (làm GPU bị bỏ đói) hay nhét cả vạn ảnh một lúc (tràn VRAM), ta chia kho ảnh thành từng xấp, mỗi xấp \textbf{128 bức ảnh} (xấp cuối cùng còn dư bao nhiêu ảnh lẻ thì gom nốt vào 1 xấp nhỏ).
+        \item \textbf{1 Step (1 bước cập nhật):} Xử lý xong \textbf{1 xấp 128 ảnh} và \textbf{vặn bộ núm trọng số đúng 1 lần} gọi là \textbf{1 Step}.
+        \item \textbf{1 Epoch (1 vòng đọc hết quyển sách bài tập):} Là khi máy làm hết sạch từ xấp đầu tiên đến xấp cuối cùng của kho ảnh đang có.
+        \item \textbf{Tại sao khóa 100 Epoch lại sinh ra sự bất công ngầm về số Step?}
+        Giả sử bạn giao cho hai học sinh đều ``đọc hết sách bài tập của mình 100 lần (100 Epoch)''. Học sinh A (mức 10\%) được phát quyển sách mỏng dính chỉ có $4.500$ bài $= 36$ xấp $\implies$ đọc 100 lần thì tay chỉ được luyện giải và sửa sai \textbf{$3.600$ lần (3.600 steps)}. Học sinh B (mức 50\%) được phát quyển sách dày $22.500$ bài $= 176$ xấp $\implies$ đọc 100 lần được sửa sai tới \textbf{$17.600$ lần (17.600 steps)}! Ở RQ4 (Slide 15), chính Minh là người cho học sinh A ngồi làm đi làm lại quyển sách mỏng đó cho đủ \textbf{17.600 lần sửa sai} bằng đúng học sinh B, để chứng minh rằng dù có cày đi cày lại đủ 17.600 lần thì cuốn sách mỏng 4.500 bài vẫn không thể giúp ViT giỏi bằng cuốn sách dày 22.500 bài!
+    \end{itemize}
+
+    \item \textbf{Các linh kiện bên trong mạng hay xuất hiện trên Slide:}
+    \begin{itemize}
+        \item \textbf{Nhánh tắt (\texttt{Residual Shortcut}, $y = F(x) + x$):} Phát minh làm nên tên tuổi của \texttt{ResNet}. Khi xếp chồng 20 tầng liên tiếp, tín hiệu đạo hàm truyền ngược từ tầng 20 về tầng 1 rất dễ bị tắt lịm (\textit{vanishing gradient}). Nhánh tắt bắc một ``sợi dây cầu vượt'' nối thẳng đầu vào $x$ cộng trực tiếp vào đầu ra $F(x)$ của khối, giúp tín hiệu và đạo hàm chạy thông suốt như đường cao tốc.
+        \item \textbf{Chuẩn hóa (\texttt{BatchNorm} trong CNN/Stem vs.\ \texttt{LayerNorm} trong ViT):} Khi nhân cộng qua nhiều tầng, các con số rất dễ phình to hàng nghìn hoặc teo nhỏ về 0 làm mạng nổ tung. Các lớp Norm đóng vai trò ``van ổn áp'', kéo trung bình các con số về $0$ và độ trải rộng về $1$ trước khi đi tiếp (\texttt{BatchNorm} căn chỉnh theo từng kênh màu xuyên suốt lô 128 ảnh; \texttt{LayerNorm} căn chỉnh độc lập bên trong dãy 96 số của từng token).
+        \item \textbf{Hàm kích hoạt phi tuyến (\texttt{ReLU} vs.\ \texttt{GELU}):} Nếu cả mạng chỉ toàn phép nhân và phép cộng thì ghép 20 tầng lại cũng chỉ tương đương... 1 phép nhân ma trận thẳng đuột, không học được ranh giới cong phức tạp. \texttt{ReLU}(x) $= \max(0,x)$ (cắt bỏ số âm bằng 0, dùng ở ResNet) và \texttt{GELU} (phiên bản uốn cong mượt của ReLU, dùng ở ViT và ConvStem) chính là các khớp bẻ cong giúp mạng uốn theo mọi hình thù dữ liệu.
+        \item \textbf{Tăng cường dữ liệu (\texttt{Data Augmentation}) \& Quá khớp (\texttt{Overfitting}):} Trước khi đưa ảnh train vào mạng, nhóm đệm viền 4 pixel rồi cắt ngẫu nhiên lại khung $32\times32$ (\texttt{RandomCrop}) và tung đồng xu lật ngang trái-phải (\texttt{RandomHorizontalFlip}) để mỗi vòng máy nhìn bức ảnh hơi xê dịch khác đi một chút, chống học vẹt từng pixel chết. Tuy vậy, khi số ảnh gốc quá ít ($4.500$ ảnh) mà mạng quá tự do như \texttt{ViT}, học quá lâu máy vẫn rơi vào \textbf{Quá khớp (\textit{Overfitting})}: thuộc làu đáp án của 4.500 ảnh cũ nhưng đem đề thi thử ra chấm thì điểm lại tụt dần!
+    \end{itemize}
+
+    \item \textbf{Kỷ luật thực nghiệm, Kiểm toán số liệu \& Thuật ngữ đo phần cứng GPU:}
+    \begin{itemize}
+        \item \textbf{Ba tập tách biệt \texttt{Train} -- \texttt{Validation} -- \texttt{Test}:} \texttt{Train} ($45.000$ ảnh) là bài tập có đáp án để vặn núm; \texttt{Validation} ($5.000$ ảnh) là đề thi thử cuối mỗi epoch để chấm chọn ra thời điểm mô hình giỏi nhất lưu vào tệp \textbf{\texttt{best.pt}} (còn tệp \textbf{\texttt{last.pt}} lưu trạng thái mới nhất kèm vị trí xáo bài để lỡ mất điện thì bật lên học tiếp không phải chạy lại từ đầu); \textbf{\texttt{Test}} ($10.000$ ảnh) là đề thi tốt nghiệp niêm phong kín, chỉ mở ra chấm \textbf{đúng 1 lần cuối cùng} trên các tệp \texttt{best.pt} đã chốt danh sách.
+        \item \textbf{Hạt giống ngẫu nhiên (\texttt{Seed}) \& Độ lệch chuẩn ($\pm\text{SD}$):} Đặt cố định con số mầm \texttt{seed} giúp mọi thao tác ``ngẫu nhiên'' (chia tập, đặt núm vặn ban đầu, xáo trộn ảnh) trở nên lặp lại được chính xác 100\%. Nhóm lặp lại mọi thí nghiệm trên \textbf{3 cặp seed độc lập} $(2026/42),\,(2027/43),\,(2028/44)$ rồi báo cáo \textbf{Trung bình $\pm$ Độ lệch chuẩn mẫu (SD)} để chứng minh kết quả ổn định chứ không phải ăn may.
+        \item \textbf{Mã băm \texttt{SHA-256}:} Là ``dấu vân tay điện tử'' dài 64 ký tự của một tệp máy tính. Chỉ cần tệp danh sách ảnh hay tệp trọng số \texttt{best.pt} bị sửa đổi dù chỉ 1 bit, chuỗi \texttt{SHA-256} sẽ biến thành chuỗi khác hẳn — giúp kiểm chứng không ai tráo file hay sửa tay kết quả.
+        \item \textbf{\texttt{MACs / FLOPs}, \texttt{Latency}, \texttt{Throughput}, \texttt{VRAM}, \texttt{FP32 vs.\ TF32}:}
+        \texttt{MACs} là tổng số phép ``nhân rồi cộng'' trên lý thuyết để xử lý 1 bức ảnh ($1\text{ MAC} = 2\text{ FLOPs}$); \texttt{Latency (ms)} là thời gian chờ tính xong 1 lô ảnh (càng nhỏ càng nhanh); \texttt{Throughput (ảnh/giây)} là sản lượng ảnh xử lý được trong 1 giây (càng lớn càng khỏe); \texttt{Peak VRAM (MiB)} là đỉnh dung lượng bộ nhớ trên card đồ họa bị chiếm dụng. \texttt{FP32} là số thực dấu phẩy động chuẩn 32-bit; còn \texttt{TF32} (\textit{TensorFloat-32}) là chế độ tăng tốc phần cứng trên nhân Tensor Core của GPU NVIDIA (cuDNN mặc định bật cho tích chập của ResNet, trong khi phép nhân ma trận của ViT mặc định chạy FP32 chuẩn).
+    \end{itemize}
+\end{enumerate}
+
+\subsection{ Tóm tắt 5 mảng công việc thực tế Minh đã làm từ đầu dự án}
+Khi ai hỏi \textit{``Em làm gì trong nhóm?''}, bạn hãy hình dung công việc của mình gồm \textbf{5 trụ cột kỹ thuật} gắn kết chặt chẽ với nhau:
+\begin{enumerate}
+    \item \textbf{Xây dựng đối thủ CNN chuẩn mực (\texttt{src/models/resnet.py}) và nhánh Transformer cửa sổ (\texttt{src/models/swin.py}):} Tự thiết kế mạng \texttt{ResNet-20} vừa khít ảnh $32\times32$ với $272.474$ tham số (khớp sát nút $274.282$ của ViT) và cấu hình nhánh thăm dò \texttt{Swin} ($261.824$ tham số).
+    \item \textbf{Chế tạo ``cỗ máy huấn luyện chung'' và ``hộp đen lưu hành trình'' (\texttt{src/train.py}, \texttt{src/checkpoint.py}):} Viết toàn bộ vòng lặp dạy mô hình, khóa các cờ tất định trên GPU để chạy lại ra kết quả y hệt từng bit, lưu file nguyên tử chống hỏng file khi mất điện và khôi phục trọn vẹn 5 bộ sinh số ngẫu nhiên khi \texttt{resume}. Toàn bộ 70 lượt huấn luyện GPU của cả nhóm đều chạy trên động cơ này của bạn.
+    \item \textbf{Xây dựng trạm kiểm toán chống sai lệch \& Công cụ Demo (\texttt{reproduce\_week4.py}, \texttt{extension\_registry.py}, \texttt{src/predict.py}):} Kiểm tra tự động tính nguyên của số ảnh đúng, khớp mã vân tay \texttt{SHA-256} trước khi mở đề thi \texttt{Test}, thu hồi các tệp CSV nháp tuần 3 và viết chương trình dòng lệnh đoán nhãn + xuất xác suất cho một ảnh thực tế.
+    \item \textbf{Đo đạc chi phí phần cứng GPU thực tế cho RQ3 (\texttt{scripts/benchmark\_cost.py}, Slide 14):} Thiết lập phòng đo cô lập trên VRAM (50 vòng làm nóng + 300 vòng bấm giờ phần cứng CUDA) để chỉ ra việc gắn \texttt{ConvStem} làm bước train chậm thêm $24{,}2\%$--$31{,}8\%$ và tốn thêm $16{,}30\text{ MiB}$ VRAM ra sao.
+    \item \textbf{Nâng cấp Trainer sang chế độ đếm bước để giải quyết dứt điểm câu hỏi RQ4 (\texttt{\_fit\_steps}, Slide 15):} Cho tập 10\% chạy đủ $17.600$ bước cập nhật khớp tuyệt đối lịch học với tập 50\%, chứng minh rõ ràng nút thắt khiến ViT yếu khi ít ảnh là do bản chất thiếu thiên kiến không gian chứ không phải do ít lần cập nhật trọng số.
+\end{enumerate}
+
+\newpage
+
+
+% ==================== PHAN I ====================
+\section{PHẦN I — LÀM CHỦ TUYỆT ĐỐI PHẦN MINH THUYẾT TRÌNH (SLIDE 14 $\rightarrow$ 18)}
+
+\subsection{Slide 14 (Nửa trên): Độ bền dịch ảnh 1, 2, 4 pixel (RQ3a)}
+
+\subsubsection{Câu hỏi nghiên cứu và thiết kế phép thử}
+Ở RQ1 và RQ2, nhóm đã thấy việc thay tầng chia patch phẳng $4\times4$ bằng cụm tích chập \texttt{ConvStem} giúp \texttt{ViT-Conv} tăng trung bình $+1{,}72$ điểm phần trăm trên tập test CIFAR-100 ở mức 10\% dữ liệu. Tuy nhiên, một câu hỏi tự nhiên được đặt ra: \textbf{khi gắn thêm các lớp tích chập có vùng tiếp nhận chồng lấp ở đầu mạng, mô hình có thực sự bền vững hơn trước các phép dịch chuyển vị trí nhỏ của vật thể trong ảnh hay không?}
+
+Để trả lời, trên cùng tập \textbf{5.000 ảnh validation} đã khóa của cả CIFAR-10 và CIFAR-100, nhóm thực hiện phép thử dịch tịnh tiến không gian (do Hiền cài đặt đánh giá trên CPU cho các checkpoint \texttt{ViT} và \texttt{ViT-Conv} ở hai đầu tỷ lệ 10\% và 100\%, qua đủ 3 cặp seed $42, 43, 44$):
+\begin{itemize}
+    \item \textbf{Bốn hướng dịch độc lập:} dịch trái, dịch phải, dịch lên, dịch xuống với độ lớn $d \in \{1, 2, 4\}$ pixel.
+    \item \textbf{Tại sao dùng đệm đối xứng gương (\texttt{reflect padding}) trước bước chuẩn hóa?} Khi đẩy ảnh $32\times32$ sang phải $d$ pixel, cột $d$ pixel bên trái bị trống. Nếu chèn số $0$ (\texttt{zero padding}), mép ảnh sẽ xuất hiện một dải màu đen nhân tạo tạo ra biên cạnh giả làm lệch phân phối đầu vào. Dùng \texttt{reflect padding} phản chiếu các pixel sát mép qua biên gương ngay trên ảnh gốc trước khi trừ mean/chia std giúp giữ kết cấu màu liên tục tự nhiên ở rìa ảnh.
+    \item \textbf{Hai thước đo đánh giá từ \texttt{translation\_summary.csv}:}
+    \begin{enumerate}
+        \item \textbf{Mức suy giảm độ chính xác (Accuracy Drop, tính theo điểm phần trăm — càng thấp càng bền):}
+        \[
+            \text{Drop}(d) = \text{Acc}_{\text{gốc}} - \frac{1}{4}\Big(\text{Acc}_{\leftarrow d} + \text{Acc}_{\rightarrow d} + \text{Acc}_{\uparrow d} + \text{Acc}_{\downarrow d}\Big).
+        \]
+        \item \textbf{Tỷ lệ giữ nguyên nhãn dự đoán (Prediction Consistency, tính theo \% — càng cao càng ổn định):}
+        \[
+            \text{Consistency}(d) = \frac{1}{4N}\sum_{\text{hướng } u}\sum_{i=1}^{N} \mathbb{I}\Big[\hat{y}(x_i^{(u,d)}) = \hat{y}(x_i^{\text{gốc}})\Big] \times 100\%,
+        \]
+        đo xác suất mô hình \textbf{không tự lật kèo quyết định của chính nó} khi ảnh dịch đi $d$ pixel (bất kể dự đoán ban đầu đúng hay sai so với nhãn thật).
+    \end{enumerate}
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{../results/extension/seed_validation/rq3_translation_robustness.pdf}
+    \caption{Biểu đồ độ bền dịch ảnh trên Slide 14: Hàng trên là mức giảm độ chính xác (thấp hơn là bền hơn); hàng dưới là tỷ lệ giữ nguyên nhãn dự đoán (cao hơn là ổn định hơn). Chú ý điểm cắt đảo chiều tại mốc $4\text{ px}$.}
+\end{figure}
+
+\subsubsection{Giải mã bản chất hình học: Vì sao 1--2 px và 4 px đảo chiều hoàn toàn?}
+Nhìn vào biểu đồ trên, có một hiện tượng cực kỳ thú vị mà nếu bạn giải thích được trôi chảy trên bục, hội đồng sẽ đánh giá rất cao độ hiểu sâu của nhóm:
+
+\begin{enumerate}
+    \item \textbf{``12/12 cặp'' và ``8/8 tổ hợp'' nghĩa là gì?}
+    \begin{itemize}
+        \item Nhóm khảo sát tại $2$ bộ dữ liệu (CIFAR-10, CIFAR-100) $\times$ $2$ mức dữ liệu (10\%, 100\%) $= 4$ cấu hình thực nghiệm.
+        \item Ở hai mức dịch nhỏ $\{1\text{ px}, 2\text{ px}\}$, có $4 \times 2 = \textbf{8 tổ hợp}$ trung bình: trong cả \textbf{8/8 tổ hợp} này, đường màu cam của \texttt{ViT-Conv} ở hàng dưới đều nằm cao hơn đường nét đứt xanh của \texttt{ViT} (giữ nhãn ổn định hơn).
+        \item Ở riêng mốc dịch $4\text{ px}$, xét chi tiết từng hạt giống trên $2 \text{ dataset} \times 2 \text{ tỷ lệ} \times 3 \text{ seed } (42, 43, 44) = \textbf{12 cặp đối chiếu độc lập}$: trong cả \textbf{12/12 cặp} không ngoại lệ, \texttt{ViT-Conv} đều bị sụt accuracy nhiều hơn \texttt{ViT}! Trung bình mức tụt nặng hơn $+0{,}88$ và $+0{,}80$ điểm trên CIFAR-10 (10\%, 100\%); $+0{,}79$ và $+0{,}69$ điểm trên CIFAR-100 (10\%, 100\%).
+    \end{itemize}
+
+    \item \textbf{Tại sao ở 1--2 pixel (nhỏ hơn kích thước một patch), ViT-Conv giữ nhãn ổn định hơn?}
+    \begin{itemize}
+        \item \texttt{ViT} gốc dùng một lớp \texttt{Conv2d(3, 96, kernel\_size=4, stride=4)} chia ảnh $32\times32$ thành lưới $8\times8$ ô vuông $4\times4$ \textbf{rời rạc, hoàn toàn không chồng lấp}. Khi ảnh chỉ nhích đi $1$ hoặc $2$ pixel, đường lưới cắt xẻ ngang qua các nét/cạnh của vật thể: một dải pixel vừa nằm ở rìa phải của ô $(r, c)$ lập tức nhảy sang rìa trái của ô $(r, c+1)$, làm vector nhúng của từng token thay đổi đột ngột.
+        \item Ngược lại, \texttt{ViT-Conv} đi qua ba tầng tích chập $3\times3$ với bước nhảy $(2, 1, 2)$, tạo ra vùng tiếp nhận chồng lấp rộng \textbf{$11\times11$ pixel} cho mỗi token đầu ra. Sự chồng lấp giữa các cửa sổ lân cận đóng vai trò bộ lọc làm trơn không gian, giúp biểu diễn token ít bị giật cục khi ảnh xê dịch $1$--$2$ pixel (ví dụ tại CIFAR-100 100\% dịch $2\text{ px}$, consistency của \texttt{ViT-Conv} đạt $76{,}56\%$ so với chỉ $69{,}04\%$ của \texttt{ViT}).
+    \end{itemize}
+
+    \item \textbf{Tại sao đúng mốc 4 pixel (bằng khít 1 ô patch $4\times4$), ViT bật dậy còn ViT-Conv lại tụt mạnh hơn?}
+    \begin{itemize}
+        \item \textbf{Sự trùng pha lưới của ViT tại $d=4\text{ px}$:} Kích thước patch của \texttt{ViT} là $P = 4$ và bước nhảy là $\text{stride} = 4$. Khi dịch toàn bộ bức ảnh đi đúng $4$ pixel, phép dịch \textbf{khớp nguyên vẹn một bước trên lưới token}! Nội dung pixel bên trong từng ô $4\times4$ nội tại (7/8 số cột hoặc hàng của lưới $8\times8$) \textbf{không hề bị cắt xẻ lại} — toàn bộ ô $(r, c)$ chỉ chuyển nguyên khối sang vị trí ô $(r, c\pm 1)$. Vì cơ chế Self-Attention bản chất đối xử bình đẳng với mọi cặp token (chỉ lệch vector nhúng vị trí $E_{\text{pos}}$ đi đúng 1 bước lân cận), cấu trúc đặc trưng đầu vào bộ mã hóa của \texttt{ViT} được bảo toàn rất sạch. Bằng chứng trực quan ngay trên hàng dưới của biểu đồ: khi đi từ $2\text{ px}$ lên $4\text{ px}$, đường nét đứt màu xanh của \texttt{ViT} \textbf{bật tăng ngược trở lại} ở cả 4 cấu hình (ví dụ CIFAR-10 100\%: từ $83{,}85\%$ ở $2\text{ px}$ tăng vọt lên $86{,}82\%$ ở $4\text{ px}$!).
+        \item \textbf{Sự lệch pha tích lũy của ConvStem tại $d=4\text{ px}$:} Trong \texttt{ViT-Conv}, mỗi tầng tích chập $3\times3$ đều đệm \texttt{padding=1} quanh biên và gộp thông tin trên vùng chồng lấp $11\times11$ kèm chuẩn hóa \texttt{BatchNorm2d} và phi tuyến \texttt{GELU}. Dịch $4$ pixel trên ảnh đầu vào tương đương dịch $2$ pixel sau tầng \texttt{stride=2} đầu tiên, trộn lẫn vùng đệm phản chiếu rộng hơn qua hai tầng tích chập tiếp theo nên không tạo ra tính bảo toàn hoán vị token nguyên vẹn như lưới cắt rời rạc $4\times4$ của \texttt{ViT}. Kết quả là consistency của \texttt{ViT-Conv} tiếp tục đi xuống ($87{,}39\% \rightarrow 84{,}73\%$ trên CIFAR-10 100\%) và mức mất accuracy cao hơn \texttt{ViT} trên cả $12/12$ cặp.
+    \end{itemize}
+\end{enumerate}
+
+\DeepBox{Thông điệp khoa học cần chốt ở nửa trên Slide 14}{%
+Độ bền dịch chuyển phụ thuộc chặt vào \textbf{quan hệ giữa biên độ dịch và bước nhảy lưới token}: \texttt{ConvStem} làm mượt tốt các dao động dưới ngưỡng kích thước patch ($1$--$2\text{ px}$), nhưng cải thiện accuracy trên ảnh gốc khi ít dữ liệu \textbf{không tự động chuyển thành mức độ bền} khi biên độ dịch chạm đúng bước lưới $4\text{ px}$.}
+
+\vspace{6pt}
+\subsection{Slide 14 (Nửa dưới): Chi phí tính toán thực đo trên GPU CUDA (RQ3b)}
+
+Đây là phần thực nghiệm kỹ thuật do \textbf{Minh trực tiếp viết mã và đo đạc} trong \texttt{scripts/benchmark\_cost.py} và trực quan hóa qua \texttt{scripts/plot\_cost\_rq3.py}.
+
+\subsubsection{Giao thức đo cô lập mô hình chuẩn xác như thế nào?}
+Nếu chỉ lấy tổng thời gian chạy một epoch trong log huấn luyện để so sánh tốc độ mô hình thì phép đo sẽ bị nhiễu nặng bởi tốc độ đọc đĩa, giải nén ảnh trên CPU, biến đổi \texttt{RandomCrop} và truyền bộ nhớ qua khe PCIe. Do đó, \texttt{benchmark\_cost.py} thiết lập giao thức đo cô lập hoàn toàn trên cùng một \textbf{GPU CUDA có 16.275,75 MiB VRAM} (\texttt{Python 3.13.7}, \texttt{PyTorch 2.11.0+cu128}, \texttt{CUDA 12.8}, \texttt{cuDNN 91900}):
+\begin{itemize}
+    \item \textbf{Khởi tạo tensor trực tiếp trên VRAM:} Tạo sẵn lô ảnh giả lập $x \in \mathbb{R}^{B\times 3\times 32\times 32}$ và nhãn $y \in \{0,\dots,C-1\}^B$ nằm cố định trên bộ nhớ GPU để chỉ đo thuần túy thời gian thực thi đồ thị mạng.
+    \item \textbf{Giữ nguyên độ chính xác và cờ tất định như lúc huấn luyện thật:} Chạy ở \texttt{FP32} (\texttt{amp=False}), bật các cờ xác định (\texttt{cudnn.deterministic=True}, \texttt{cudnn.benchmark=False}), giữ cấu hình mặc định của PyTorch là \texttt{matmul.allow\_tf32=False} và \texttt{cudnn.allow\_tf32=True}.
+    \item \textbf{Làm nóng và đồng bộ sự kiện phần cứng:} Chạy \textbf{50 vòng warmup} để GPU ổn định xung nhịp và cấp phát xong bộ đệm cuDNN/allocator; gọi \texttt{torch.cuda.synchronize()} và đặt lại bộ đếm đỉnh bộ nhớ \texttt{reset\_peak\_memory\_stats()}; sau đó đo \textbf{300 vòng lặp} bằng đồng hồ phần cứng \texttt{torch.cuda.Event(enable\_timing=True)} có đồng bộ từng vòng.
+    \item \textbf{Ba chế độ thực tế:} Suy luận đơn ảnh (\texttt{Infer B=1}, đo độ trễ phản hồi thời gian thực), suy luận theo lô (\texttt{Infer B=128}, đo thông lượng xử lý hàng loạt), và một bước huấn luyện hoàn chỉnh (\texttt{Train B=128}: gồm \texttt{zero\_grad(set\_to\_none=True)} $\rightarrow$ \texttt{forward} $\rightarrow$ \texttt{cross\_entropy} $\rightarrow$ \texttt{backward} $\rightarrow$ \texttt{optimizer.step()} với đúng \texttt{SGD} cho ResNet và \texttt{AdamW} cho ViT/ViT-Conv).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}llrrrrrrrrr@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{\textbf{Infer ($B=1$)}} & \multicolumn{2}{c}{\textbf{Infer ($B=128$)}} & \multicolumn{3}{c}{\textbf{Train ($B=128$)}} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-11}
+\textbf{Dataset} & \textbf{Mô hình} & \textbf{Params} & \textbf{MACs (M)} & \textbf{ms} & \textbf{ảnh/s} & \textbf{ms} & \textbf{ảnh/s} & \textbf{ms} & \textbf{ảnh/s} & \textbf{Peak MiB} \\
+\midrule
+CIFAR-10 & ResNet & 272.474 & 40,81 & 1,667 & 599,9 & 1,741 & 73.542 & 9,536 & 13.423 & 275,70 \\
+ & ViT & 274.282 & 20,31 & 1,841 & 543,2 & 1,977 & 64.751 & 7,674 & 16.681 & 305,79 \\
+ & ViT-Conv & 280.218 & 21,21 & 2,011 & 497,2 & 2,311 & 55.385 & 10,112 & 12.658 & 322,08 \\
+\midrule
+CIFAR-100 & ResNet & 278.324 & 40,82 & 1,755 & 569,7 & 1,860 & 68.833 & 9,949 & 12.865 & 275,81 \\
+ & ViT & 283.012 & 20,32 & 1,909 & 523,8 & 2,059 & 62.171 & 7,867 & 16.270 & 305,96 \\
+ & ViT-Conv & 288.948 & 21,22 & 2,077 & 481,4 & 2,253 & 56.816 & 9,768 & 13.105 & 322,26 \\
+\bottomrule
+\end{tabular}
+\caption{Bảng số liệu gốc từ \texttt{results/extension/registry/cost\_benchmark.csv} của Minh (1 MAC = 2 FLOPs).}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{../results/extension/registry/rq3_cost_comparison.pdf}
+    \caption{Biểu đồ 4 khung chi phí tính toán trên Slide 14: Khung (a) phơi bày sự chênh lệch lớn giữa mức tăng lý thuyết (Params, MACs) và mức tăng thời gian chạy thực tế của ViT-Conv so với ViT.}
+\end{figure}
+
+\subsubsection{Hai nghịch lý phần cứng bạn bắt buộc phải giải thích được}
+
+\textbf{Nghịch lý 1: Tại sao \texttt{ConvStem} chỉ cộng thêm đúng $5.936$ tham số ($+2{,}10\%$ đến $+2{,}16\%$) và $+0{,}90$ triệu MACs ($+4{,}41\%$ đến $+4{,}42\%$), nhưng lại làm bước huấn luyện chậm đi tới $+24{,}2\%$ (CIFAR-100) và $+31{,}8\%$ (CIFAR-10), kèm $+16{,}30\text{ MiB}$ bộ nhớ đỉnh?}
+\begin{itemize}
+    \item \textbf{MACs chỉ đếm phép nhân-cộng đại số, bỏ qua chi phí băng thông bộ nhớ:} Công cụ \texttt{FlopCounterMode} của PyTorch quy đổi $1\text{ MAC} = 2\text{ FLOPs}$ và chỉ đếm các tầng \texttt{Conv2d} và \texttt{Linear/MatMul}. Toàn bộ các toán tử chuẩn hóa và phi tuyến theo từng phần tử như \texttt{BatchNorm2d}, \texttt{GELU}, \texttt{LayerNorm}, \texttt{Softmax}, \texttt{Dropout} có số MAC bằng $0$ trong bảng đếm, nhưng trên GPU chúng lại là các tác vụ \textbf{bị nghẽn bởi băng thông đọc/ghi bộ nhớ (memory-bound)} và tốn chi phí điều phối gọi nhiều kernel CUDA liên tiếp (\textit{kernel launch overhead}).
+    \item \textbf{Độ phân giải không gian trung gian cao hơn:} \texttt{ViT} gốc nén thẳng ảnh $32\times32$ xuống lưới $8\times8$ chỉ bằng \textbf{1 kernel duy nhất} (\texttt{Conv 4x4, stride 4}). Trong khi đó, \texttt{ViT-Conv} phải duy trì bản đồ đặc trưng ở kích thước \textbf{$16\times16$} qua hai lớp \texttt{Conv 3x3 + BatchNorm2d + GELU} đầu tiên rồi mới hạ xuống $8\times8$ ở lớp thứ ba và chiếu $1\times1$ ở lớp thứ tư (tổng cộng 10 thao tác tầng tuần tự thay vì 1 tầng).
+    \item \textbf{Bằng chứng thép nằm ở độ chênh VRAM giữa \texttt{Infer} và \texttt{Train}:} Khi suy luận $B=128$ dưới chế độ \texttt{torch.no\_grad()}, PyTorch giải phóng ngay tensor trung gian sau mỗi lớp nên bộ nhớ đỉnh của \texttt{ViT} và \texttt{ViT-Conv} gần như trùng khít ($137{,}36\text{ MiB}$ so với $137{,}39\text{ MiB}$ trên CIFAR-100 — chỉ nhỉnh $0{,}03\text{ MiB}$ tiền trọng số). Thế nhưng khi chuyển sang \texttt{Train B=128}, cơ chế \texttt{autograd} buộc phải \textbf{giữ sống toàn bộ các tensor kích hoạt trung gian} của chuỗi \texttt{Conv 3x3}, \texttt{BatchNorm2d} và \texttt{GELU} trên lưới $16\times16$ và $8\times8$ cho cả 128 ảnh để phục vụ phép tính đạo hàm ngược \texttt{loss.backward()}, làm bộ nhớ cấp phát đỉnh nhảy vọt thêm đúng \textbf{$+16{,}30\text{ MiB}$} ($305{,}96 \rightarrow 322{,}26\text{ MiB}$) và kéo dài đáng kể pha backward!
+\end{itemize}
+
+\textbf{Nghịch lý 2: Nhìn khung (b), (c), (d) — tại sao \texttt{ResNet} có tới $40{,}82$ triệu MACs (gấp đôi $20{,}32$ triệu MACs của \texttt{ViT}), nhưng lại suy luận nhanh nhất ($1{,}860\text{ ms}$ so với $2{,}059\text{ ms}$) và tốn ít VRAM huấn luyện nhất ($275{,}81\text{ MiB}$ so với $305{,}96\text{ MiB}$)?}
+\begin{itemize}
+    \item \textbf{Thứ nhất — mật độ tính toán và cấu trúc đồ thị:} \texttt{ResNet} chỉ gồm các khối \texttt{Conv 3x3 + BatchNorm2d + ReLU} đồng nhất có tính cục bộ bộ nhớ rất cao. Ngược lại, \texttt{ViT} phải liên tục chuyển vị chiều tensor để tách/gộp 4 attention heads, nhân và lưu ma trận tương tác toàn cục kích thước $65\times65$ cho từng head ở cả 4 tầng, chạy \texttt{Softmax} theo hàng, \texttt{LayerNorm} và \texttt{GELU} — vừa chia nhỏ luồng GPU thành nhiều kernel vụn, vừa phải giữ nhiều bản đồ trung gian của cơ chế chú ý khi lan truyền ngược.
+    \item \textbf{Thứ hai — đường ống phần cứng \texttt{TF32} cho cuDNN so với \texttt{FP32} thuần cho MatMul:} Trong cấu hình mặc định chuẩn của PyTorch mà nhóm giữ nguyên từ lúc train (\texttt{cudnn.allow\_tf32=True}, \texttt{matmul.allow\_tf32=False}), các phép tích chập 2D của \texttt{ResNet} được cuDNN tăng tốc qua định dạng \textit{TensorFloat-32} trên phần cứng, trong khi các phép nhân ma trận tuyến tính của \texttt{ViT} thực thi ở \texttt{FP32} đầy đủ. Hệ quả đáng chú ý là: khi gắn thêm \texttt{ConvStem} vào \texttt{ViT}, \texttt{ViT-Conv} gánh cả hai loại chi phí nên thời gian một bước train ($9{,}768$--$10{,}112\text{ ms}$) trở nên chậm ngang hoặc chậm hơn cả \texttt{ResNet} ($9{,}536$--$9{,}949\text{ ms}$) dù tổng MACs chỉ bằng một nửa!
+\end{itemize}
+
+\ScriptBox{Gợi ý lời nói thuyết trình trên bục cho Slide 14 ($\approx 85$ giây)}{%
+``Em xin tiếp tục với câu hỏi nghiên cứu thứ ba (RQ3): việc gắn thêm khối tích chập ở đầu ViT mang lại những đánh đổi gì về độ bền không gian và chi phí phần cứng?\\
+Ở nửa trên, nhóm dịch 5.000 ảnh validation đi 1, 2 và 4 pixel theo bốn hướng với đệm phản chiếu gương. Ở mức dịch nhỏ dưới kích thước một patch là 1 và 2 pixel, vùng tiếp nhận chồng lấp $11\times11$ của ViT-Conv làm mượt biến dạng biên tốt hơn nên tỷ lệ giữ nguyên nhãn dự đoán cao hơn ViT gốc trên cả 8 tổ hợp. Tuy nhiên, đúng tại mốc dịch 4 pixel — tức bằng khít một bước lưới patch $4\times4$ của ViT — tương quan đảo chiều hoàn toàn: ở ViT gốc, các ô patch chỉ tịnh tiến nguyên khối sang vị trí token kế cận mà không bị cắt xẻ lại nội dung bên trong nên độ ổn định bật tăng trở lại; trong khi ViT-Conv chịu lệch pha tích lũy qua ba tầng tích chập có đệm biên, dẫn tới tụt accuracy nặng hơn ViT trên cả 12 trên 12 cặp dataset, tỷ lệ và seed.\\
+Ở nửa dưới, khi đo cô lập trực tiếp trên cùng một GPU CUDA, khối stem tuy chỉ thêm 2,1\% tham số và 4,4\% phép tính MACs lý thuyết, nhưng thực tế làm độ trễ suy luận lô 128 tăng 9,4 đến 16,9\%, đặc biệt kéo thời gian mỗi bước huấn luyện chậm thêm 24,2\% trên CIFAR-100 và 31,8\% trên CIFAR-10, đồng thời tăng 16,3 MiB VRAM đỉnh. Nguyên nhân là các tầng tích chập, BatchNorm và GELU trên lưới $16\times16$ và $8\times8$ làm tăng số lần gọi kernel và buộc autograd giữ lại toàn bộ tensor kích hoạt trung gian để tính đạo hàm ngược.''}
+
+\vspace{6pt}
+\subsection{Slide 15: Thử nghiệm cố định 17.600 bước cập nhật — Fixed Updates (RQ4)}
+
+Đây là thí nghiệm đối chứng phương pháp luận do \textbf{Minh phụ trách toàn bộ từ mở rộng mã nguồn \texttt{src/train.py} sang kiểm thử đơn vị và chạy thực nghiệm 6 lượt trên GPU}.
+
+\subsubsection{Phát hiện biến gây nhiễu (Confounding Variable) trong thiết kế cố định 100 Epoch}
+Ở giao thức huấn luyện tiêu chuẩn (Phần 3), nhóm khóa cố định \textbf{100 epoch} và \textbf{kích thước lô $B = 128$} cho mọi mức tỷ lệ dữ liệu. Hãy nhìn phép toán đếm số lần cập nhật trọng số (\texttt{optimizer.step()}) thực tế diễn ra:
+\begin{itemize}
+    \item \textbf{Tập 10\% ($4.500$ ảnh):} $4.500 = 35 \times 128 + 20 \implies$ mỗi epoch chỉ có $\lceil 4.500/128 \rceil = \textbf{36 batch}$ (35 batch đủ 128 ảnh và 1 batch lẻ cuối có 20 ảnh). Sau 100 epoch, mô hình chỉ nhận đúng \textbf{3.600 bước cập nhật gradient}.
+    \item \textbf{Tập 50\% ($22.500$ ảnh):} $22.500 = 175 \times 128 + 100 \implies$ mỗi epoch có $\lceil 22.500/128 \rceil = \textbf{176 batch}$. Sau 100 epoch, mô hình nhận \textbf{17.600 bước cập nhật gradient} (gấp $4{,}89$ lần tập 10\%).
+    \item \textbf{Tập 100\% ($45.000$ ảnh):} $45.000 = 351 \times 128 + 72 \implies$ mỗi epoch có $\textbf{352 batch}$, đạt \textbf{35.200 bước cập nhật} (gấp $9{,}78$ lần tập 10\%).
+\end{itemize}
+Như vậy, khi so sánh mức 10\% với mức 50\% theo cùng 100 epoch, ta đã vô tình trộn lẫn hai yếu tố: \textbf{(1) lượng ảnh huấn luyện ít hơn 5 lần} và \textbf{(2) số lần bước tối ưu hóa ít hơn gần 5 lần}. Một người phản biện khắt khe hoàn toàn có thể chất vấn: \textit{``Biết đâu ViT ở mức 10\% đạt kết quả thấp ($52{,}37\%$) chỉ vì AdamW mới chạy được 3.600 bước, chưa kịp hội tụ thì sao?''}
+
+\subsubsection{Cách Minh thiết kế chế độ Step-Based khớp lịch học tuyệt đối}
+Để tách bạch nghi vấn trên, Minh mở rộng hàm \texttt{\_fit\_steps} trong \texttt{src/train.py} để huấn luyện trên đúng tập \textbf{10\% CIFAR-10 ($4.500$ ảnh)} nhưng đặt mục tiêu cố định \textbf{\texttt{max\_steps = 17.600} bước} cho cả \texttt{ResNet} và \texttt{ViT} qua đủ 3 cặp seed $(2026/42, 2027/43, 2028/44)$:
+\begin{itemize}
+    \item \textbf{Khớp hoàn hảo lịch giảm tốc Cosine (\texttt{max LR diff = 0,0}):} Ở baseline 50\%, bộ điều lịch \texttt{CosineAnnealingLR} ($T_{\max}=100$) giảm learning rate một nấc theo công thức:
+    \[
+        \eta_k = \frac{1}{2}\eta_0\left(1 + \cos\left(\frac{k}{100}\pi\right)\right), \quad k = 1, 2, \dots, 100,
+    \]
+    sau mỗi 1 epoch $= 176$ bước. Do đó, ở chế độ đếm bước trên tập 10\%, cứ sau đúng \textbf{\texttt{eval\_every\_steps = 176} bước}, trainer thực hiện đánh giá validation một lần và gọi \texttt{scheduler.step()} một lần. Toàn bộ lượt chạy có đúng $17.600 / 176 = 100$ mốc đánh giá; đối chiếu tự động qua cả 6 lượt chạy xác nhận độ lệch learning rate lớn nhất tại mọi mốc $k$ so với baseline 50\% bằng đúng \textbf{$0{,}0$}.
+    \item \textbf{Chi tiết toán học về số vòng quét và số lượt mẫu:} Vì $17.600 = 488 \times 36 + 32$, mô hình quét qua tập 4.500 ảnh tổng cộng \textbf{488 vòng đầy đủ cộng thêm 32 batch đầu của vòng thứ 489}. Tổng số lượt ảnh đi qua mạng là:
+    \[
+        488 \times 4.500 + 32 \times 128 = 2.196.000 + 4.096 = \textbf{2.200.096 lượt mẫu}.
+    \]
+    Con số này thấp hơn đúng \textbf{$2{,}22\%$} so với $100 \times 22.500 = 2.250.000$ lượt mẫu của baseline 50\%, bởi cứ mỗi vòng 36 batch ở tập 10\% thì có một batch cuối chỉ chứa $20$ ảnh (trong khi ở tập 50\% cứ 176 batch mới có một batch cuối chứa $100$ ảnh). Trong suốt 488 vòng quét, các phép tăng cường dữ liệu ngẫu nhiên \texttt{RandomCrop(32, padding=4)} và \texttt{RandomHorizontalFlip} vẫn hoạt động trực tuyến ở từng vòng.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{10\% (3.600 bước)} & \textbf{10\% (17.600 bước)} & \textbf{50\% (17.600 bước)} & \textbf{Tăng do bước} & \textbf{Còn lại} & \textbf{Tỷ lệ thu hẹp} \\
+\midrule
+ResNet & $74{,}34 \pm 0{,}26\%$ & $78{,}69 \pm 0{,}16\%$ & $88{,}32 \pm 0{,}07\%$ & $+4{,}35 \pm 0{,}16$ & $9{,}63 \pm 0{,}22$ & \textbf{31,09\%} \\
+ViT    & $52{,}37 \pm 0{,}22\%$ & $55{,}23 \pm 0{,}21\%$ & $68{,}19 \pm 0{,}50\%$ & $+2{,}86 \pm 0{,}32$ & $12{,}96 \pm 0{,}52$ & \textbf{18,08\%} \\
+\bottomrule
+\end{tabular}
+\caption{Phân rã khoảng cách accuracy validation CIFAR-10 giữa mức 10\% và 50\% sau khi khớp đủ 17.600 bước.}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{../results/extension/fixed_updates/rq4_learning_curves.pdf}
+    \caption{Quỹ đạo học theo số bước cập nhật trên Slide 15: Sự đối lập rõ nét giữa đường xanh dương của ResNet (tăng bền bỉ đến cuối lịch cosine) và đường xanh dương của ViT (đạt đỉnh sớm quanh bước 5.100--6.700 rồi suy giảm do quá khớp).}
+\end{figure}
+
+\subsubsection{Đọc sâu ý nghĩa vật lý của hai đường cong trên Slide 15}
+Công thức tính tỷ lệ thu hẹp khoảng cách trên bảng là:
+\[
+    \text{Tỷ lệ thu hẹp} = \frac{\text{Acc}_{10\%,\,17.600} - \text{Acc}_{10\%,\,3.600}}{\text{Acc}_{50\%,\,17.600} - \text{Acc}_{10\%,\,3.600}} \times 100\%.
+\]
+\begin{itemize}
+    \item \textbf{Ở ResNet (khung trái):} Khi được bù từ 3.600 lên 17.600 bước, validation accuracy tăng từ $74{,}34\%$ lên $78{,}69\%$ ($+4{,}35$ điểm), gỡ lại được \textbf{31,09\%} trong tổng khoảng cách $13{,}98$ điểm tới mức 50\% ($88{,}32\%$); vẫn còn lại \textbf{$9{,}63$ điểm (68,91\%)} không thể lấp đầy nếu không có thêm ảnh mới. Đáng chú ý, đường xanh dương của ResNet tiếp tục leo dốc đều đặn tới tận cuối lịch cosine, đạt đỉnh ở các mốc đánh giá 89, 82 và 84 ($14.432$--$15.664$ bước), tương đồng với vị trí đạt đỉnh ở tập 50\% (epoch 84--94). Nhờ ràng buộc tích chập cục bộ và chia sẻ trọng số dịch chuyển, ResNet khai thác hiệu quả các góc cắt/lật mới từ data augmentation mà không bị vỡ cấu trúc tổng quát hóa.
+    \item \textbf{Ở ViT (khung phải — bằng chứng trực quan đắt giá nhất):} Dù được tăng gấp gần 5 lần ngân sách bước, đỉnh validation của ViT chỉ nhích thêm $+2{,}86$ điểm (từ $52{,}37\%$ lên $55{,}23\%$), tức chỉ thu hẹp được \textbf{18,08\%} khoảng cách $15{,}82$ điểm tới mức 50\% ($68{,}19\%$); phần thiếu hụt còn nguyên tới \textbf{$12{,}96$ điểm (81,92\%)}. Hơn thế nữa, hãy chỉ tay vào đường cong xanh dương bên phải: ViT \textbf{chạm đỉnh rất sớm} ngay tại mốc đánh giá 29--38 (\textbf{$5.104$--$6.688$ bước}, chỉ mới đi được khoảng một phần ba chặng đường), sau đó \textbf{suy giảm dần ngược trở xuống} về quanh vùng $52{,}4\%$ của mốc 3.600 bước!
+    \item \textbf{Tại sao có RandomCrop + lật ngang liên tục mà ViT vẫn suy giảm sau bước 6.000?} Bởi phép cắt xê dịch $\pm 4$ pixel và lật gương chỉ tạo ra các biến thể hình học lân cận của cùng $4.500$ bức ảnh gốc chứ không mang lại sự đa dạng ngữ nghĩa mới. Do self-attention toàn cục có không gian biểu diễn quá tự do và thiếu thiên kiến quy nạp không gian, sau khoảng một phần ba ngân sách bước, \texttt{ViT} chuyển sang \textbf{ghi nhớ quá khớp (memorization / overfitting)} trên 4.500 mẫu huấn luyện làm độ chính xác validation đi xuống.
+    \item \textbf{Tính minh bạch quy trình học thuật:} Slide ghi rõ 6 lượt Mốc C này được chạy làm phép thử chẩn đoán trên \textbf{validation CIFAR-10 sau khi nhóm đã mở khóa kết quả test chính thức} tại commit \texttt{e60fe9a}. Nhóm tuyệt đối không đưa các checkpoint RQ4 này lên chấm lại trên tập test để bảo vệ nguyên tắc ``tập test chỉ mở một lần cho các giả thuyết khóa trước''.
+\end{itemize}
+
+\ScriptBox{Gợi ý lời nói thuyết trình trên bục cho Slide 15 ($\approx 85$ giây)}{%
+``Sang RQ4 ở Slide 15, nhóm kiểm tra một biến gây nhiễu quan trọng trong giao thức cố định 100 epoch. Với batch size 128, tập 10\% chỉ có 36 batch mỗi epoch nên dừng ở 3.600 bước cập nhật, trong khi tập 50\% có 176 batch mỗi epoch, đạt tới 17.600 bước. Để tách câu hỏi liệu mô hình ở mức 10\% kém vì ít ảnh hay vì thiếu bước tối ưu, em đã mở rộng trainer sang chế độ đếm bước, giữ nguyên 4.500 ảnh của mức 10\% nhưng kéo dài lên đúng 17.600 bước, đồng thời bước lịch Cosine mỗi 176 bước để khớp tuyệt đối learning rate với baseline 50\%.\\
+Kết quả cho thấy việc bù đủ bước cập nhật chỉ thu hẹp được 31,09\% khoảng cách 10\%--50\% ở ResNet và vỏn vẹn 18,08\% ở ViT; phần lớn khoảng cách còn lại — tới 12,96 điểm ở ViT — vẫn đến từ sự thiếu hụt dữ liệu thật. Nhìn trên đồ thị, trong khi ResNet tiếp tục tận dụng augmentation để tăng đều đến gần cuối lịch học quanh bước 15.000, thì ViT chạm đỉnh rất sớm ngay khoảng bước 5.100 đến 6.700 rồi quay đầu giảm dần do ghi nhớ quá khớp trên 4.500 ảnh gốc. Điều này khẳng định việc ViT tụt sâu khi ít dữ liệu là hệ quả bản chất của việc thiếu thiên kiến quy nạp chứ không thể khắc phục chỉ bằng cách huấn luyện lâu hơn.''}
+
+\vspace{6pt}
+\subsection{Slide 16: Phần 5 — Giới hạn chính \& Ba kết luận tổng hợp toàn đề tài}
+
+Khi bước sang Slide 16, vai trò của bạn chuyển từ người báo cáo RQ3--RQ4 sang \textbf{người tổng kết toàn bộ công trình của cả nhóm}. Vì vậy bạn cần nắm chắc cả sợi dây liên kết với các kết quả trước đó của Lan Anh và Hiền, đồng thời hiểu rõ lý do đằng sau từng giới hạn phương pháp luận để tự tin bảo vệ trước hội đồng.
+
+\subsubsection{Kiến thức nền tảng về các phần trước (để bạn hiểu trọn vẹn 3 kết luận trên Slide 16)}
+\begin{itemize}
+    \item \textbf{Kết quả Data Scaling CIFAR-10 (Phần 3):} Trên tập test 10.000 ảnh, khi tăng dữ liệu train từ 10\% ($4.500$ ảnh) $\rightarrow$ 50\% ($22.500$ ảnh) $\rightarrow$ 100\% ($45.000$ ảnh), \texttt{ResNet} đạt $74{,}56\% \rightarrow 87{,}68\% \rightarrow 91{,}72\%$ (tăng $+17{,}16$ điểm), còn \texttt{ViT} đạt $51{,}44\% \rightarrow 67{,}07\% \rightarrow 74{,}97\%$ (tăng $+23{,}53$ điểm). \texttt{ResNet} đứng đầu ở mọi mức, nhưng độ dốc cải thiện theo dữ liệu của \texttt{ViT} lớn hơn nên khoảng cách test thu hẹp dần từ \textbf{$23{,}12 \rightarrow 20{,}61 \rightarrow 16{,}74$ điểm phần trăm}.
+    \item \textbf{Tại sao hiệu quả của \texttt{ViT-Conv} (RQ1) lại nổi bật ở CIFAR-100 10\% mà mờ nhạt ở CIFAR-10?} Hãy nhìn vào \textbf{số lượng ảnh trên mỗi lớp}: ở mức 10\% ($4.500$ ảnh), CIFAR-10 chỉ có 10 lớp nên mỗi lớp vẫn còn \textbf{450 ảnh} — đủ để tầng chiếu tuyến tính của ViT học các mẫu màu/hình cơ bản (nên test ViT và ViT-Conv hòa nhau ở $51{,}44\%$). Nhưng trên CIFAR-100 có tới 100 lớp chia thành 20 nhóm lớn (\textit{superclass}), ở mức 10\% mỗi lớp tinh (\textit{fine class}) chỉ còn đúng \textbf{45 ảnh}! Trong vùng cực kỳ khan hiếm mẫu/lớp đó, thiên kiến cục bộ của \texttt{ConvStem} phát huy tác dụng nhất quán qua cả 3 seed ($+2{,}40$, $+1{,}73$, $+1{,}02$ điểm; trung bình \textbf{$+1{,}72 \pm 0{,}69$ điểm test}, từ $18{,}17\%$ lên $19{,}89\%$, tương đương tăng tương đối $\approx 9{,}5\%$). Khi lên đủ 100\% dữ liệu ($450$ ảnh/lớp trên CIFAR-100), tự thân ViT đã học được cấu trúc cục bộ nên lợi ích của stem triệt tiêu ($\Delta_{100\%} = -0{,}09 \pm 0{,}74$ điểm), làm chỉ số tương tác $I = \Delta_{10\%} - \Delta_{100\%} = +1{,}81 \pm 1{,}38$ điểm dương trên cả 3 seed.
+    \item \textbf{Ý nghĩa RQ2 (lỗi phân cấp superclass của Hiền \& dịch chuyển attention của Lan Anh):}
+    \begin{itemize}
+        \item Trên CIFAR-100 validation 10\%, ghép từng ID ảnh cho thấy \texttt{ViT-Conv} thắng nhờ \textbf{giảm mạnh các lỗi nhầm hoang đường sang hẳn superclass khác} (giảm $207, 103, 65$ lỗi qua 3 seed, ví dụ không còn nhầm động vật có vú sang phương tiện giao thông nhờ bắt được kết cấu biên cục bộ), vượt xa phần biến động nhỏ ở lỗi nhầm tinh trong cùng một superclass.
+        \item Ở tầng mã hóa đầu tiên ($L_0$), bản đồ chú ý của \texttt{ViT-Conv} \textbf{giảm tỷ trọng chú ý vào các ô lân cận bán kính 1 ô} so với \texttt{ViT} ($-2{,}13$ điểm ở 10\% và $-6{,}81$ điểm ở 100\% khi giữ đường chéo; $-5{,}34$ điểm khi bỏ đường chéo). Cách hiểu trực giác là: vì \texttt{ConvStem} đã gom sẵn thông tin vùng $11\times11$ vào từng token rồi, tầng Self-Attention đầu tiên được ``giải phóng'' khỏi nhiệm vụ nhìn sát cạnh để phân bổ sự chú ý rộng hơn ra toàn ảnh. Tuy nhiên, vì mức giảm chú ý cục bộ mạnh nhất lại rơi vào mức 100\% dữ liệu (nơi accuracy không còn tăng), nhóm kết luận rất chặt chẽ rằng chỉ số attention này \textbf{mới mô tả sự thay đổi hành vi phân bổ chú ý} chứ chưa phải bằng chứng nhân quả trực tiếp giải thích mức tăng accuracy.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Giải thích cặn kẽ 5 giới hạn phương pháp luận trên Slide 16 (để phòng thủ phản biện)}
+Trong nghiên cứu chuẩn mực, nêu rõ giới hạn không phải là ``tự vạch áo cho người xem lưng'', mà là chứng minh nhóm kiểm soát chặt phạm vi hiệu lực của kết luận:
+\begin{enumerate}
+    \item \textbf{Hai bộ tối ưu riêng theo họ mô hình (\texttt{SGD + momentum 0,9} cho ResNet vs.\ \texttt{AdamW} cho ViT/ViT-Conv/Swin):}
+    \textit{Tại sao làm vậy?} Nếu ép cả hai dùng chung \texttt{SGD} thì \texttt{ViT} hội tụ rất kém vì gradient của self-attention cần chuẩn hóa thích nghi theo từng tham số của \texttt{AdamW}; ngược lại nếu ép \texttt{ResNet} dùng \texttt{AdamW} ở quy mô CIFAR thì khả năng tổng quát hóa thường kém chuẩn \texttt{SGD + momentum} của bài báo gốc He et al. Nhóm đã tinh chỉnh ngang ngân sách trên validation tuần 2 để chọn recipe tốt nhất cho mỗi họ, nhưng về mặt suy luận thống kê, kết quả quan sát được phản ánh \textbf{cặp (kiến trúc + công thức tối ưu chuẩn của kiến trúc đó)} chứ chưa cô lập tuyệt đối riêng kiến trúc dưới cùng một thuật toán cập nhật.
+    \item \textbf{Ba cặp hạt giống $(2026/42),\,(2027/43),\,(2028/44)$ đổi đồng thời lát cắt dữ liệu và khởi tạo trọng số:}
+    Thiết kế ghép cặp này đảm bảo ở mỗi lần lặp $s \in \{1,2,3\}$, mọi mô hình đều nhìn đúng một tập ảnh train/val y hệt nhau để phép trừ ghép cặp $\Delta$ hoàn toàn công bằng, đồng thời kiểm tra độ bền qua 3 lát cắt khác nhau. Giới hạn là độ lệch chuẩn mẫu ($\pm\text{SD}$) đang gộp chung phương sai do chọn mẫu dữ liệu với phương sai do khởi tạo trọng số ngẫu nhiên (muốn tách riêng hai thành phần phương sai này sẽ cần thiết kế nhân tố chéo $3 \text{ split} \times 3 \text{ init} = 9$ lượt cho mỗi cấu hình).
+    \item \textbf{Khối \texttt{ConvStem} gộp đồng thời nhiều thay đổi:}
+    Khi thay 1 lớp chiếu tuyến tính $4\times4$ bằng \texttt{ConvStem}, ta đã đưa vào cùng lúc 3 yếu tố: \textit{(i) tích chập chồng lấp nhiều tầng}, \textit{(ii) chuẩn hóa theo lô \texttt{BatchNorm2d}}, và \textit{(iii) hàm kích hoạt phi tuyến \texttt{GELU}}. Do đó, mức tăng $+1{,}72$ điểm ở CIFAR-100 10\% là tác động tổng hợp của cả cụm stem; muốn quy kết riêng từng yếu tố thì nghiên cứu tiếp theo cần tách ablation bỏ từng phần (ví dụ thay \texttt{BatchNorm} bằng \texttt{LayerNorm} hoặc bỏ phi tuyến).
+    \item \textbf{Phạm vi hậu nghiệm của RQ4:}
+    Chỉ thực hiện trên tập validation của CIFAR-10 cho hai mô hình cơ sở sau khi đã xem kết quả test để tránh chạy lại/chọn lọc trên tập test và giữ ngân sách GPU hợp lý ($\approx 1{,}1$ giờ GPU cho 6 lượt 17.600 bước); chưa mở rộng đối chứng số bước sang CIFAR-100 hay \texttt{ViT-Conv}.
+    \item \textbf{Bối cảnh ảnh độ phân giải thấp $32\times32$ huấn luyện từ đầu (\textit{from scratch}):}
+    Toàn bộ kết luận áp dụng cho chế độ học từ đầu với ngân sách nhỏ ($\approx 272\text{k}$--$289\text{k}$ tham số) trên ảnh $32\times32$. Ở chế độ tiền huấn luyện trên hàng chục triệu ảnh độ phân giải cao ($224\times224$ trở lên), tương quan giữa ViT và ResNet sẽ đảo chiều như bài báo gốc của Dosovitskiy et al.\ (2021) đã chỉ ra.
+\end{enumerate}
+
+\ScriptBox{Gợi ý lời nói thuyết trình trên bục cho Slide 16 ($\approx 70$ giây)}{%
+``Từ toàn bộ chuỗi thực nghiệm, ở Phần 5 nhóm ghi nhận thẳng thắn năm ranh giới phương pháp luận khi diễn giải kết quả: thứ nhất là mỗi họ kiến trúc dùng bộ tối ưu chuẩn riêng — SGD cho ResNet và AdamW cho họ Transformer; thứ hai là ba cặp seed thay đổi đồng thời cách chia tập và khởi tạo trọng số; thứ ba là khối ConvStem gộp chung tích chập nhiều lớp với BatchNorm và GELU; thứ tư là đối chứng 17.600 bước ở RQ4 chỉ chạy chẩn đoán trên validation CIFAR-10 sau khi đã khóa test; và cuối cùng là phạm vi khảo sát giới hạn ở ảnh nhỏ $32\times32$ huấn luyện từ đầu.\\
+Trong khuôn khổ đó, nhóm rút ra ba kết luận chính: Một là khi học từ đầu ở cùng ngân sách khoảng 274 đến 289 nghìn tham số, ResNet luôn dẫn đầu nhờ thiên kiến quy nạp tích chập, nhưng ViT có biên độ hưởng lợi lớn hơn khi mở rộng dữ liệu. Hai là việc lai ghép cụm tích chập vào đầu ViT phát huy hiệu quả rõ nhất khi số mẫu mỗi lớp rất ít như CIFAR-100 ở mức 10\% (+1,72 điểm test), nhưng lợi ích này triệt tiêu ở mức 100\% dữ liệu và đi kèm chi phí bước huấn luyện tăng 24 đến 32\% cũng như nhạy hơn tại mức dịch đúng một bước patch 4 pixel. Ba là thiếu bước cập nhật chỉ giải thích một phần nhỏ khoảng cách ở mức ít dữ liệu (18,08\% với ViT); nút thắt chính vẫn là nhu cầu dữ liệu đa dạng của cơ chế self-attention.''}
+
+\subsection{Slide 17 \& 18: Phân công đóng góp, Liêm chính dữ liệu \& Khai báo nguồn mã / AI}
+
+\begin{itemize}
+    \item \textbf{Cơ cấu đóng góp cân bằng (33,3\% -- 33,3\% -- 33,3\%):}
+    \begin{itemize}
+        \item \textbf{Nguyễn Thị Lan Anh (33,3\%):} Cài đặt \texttt{ViT} gốc, nhánh ablation bỏ $E_{\text{pos}}$, kiến trúc \texttt{ViT-Conv} trong \texttt{src/models/vit.py}, trích xuất và tính toán các chỉ số phân bổ attention (RQ2).
+        \item \textbf{Nguyễn Thị Hiền (33,3\%):} Phân tầng dữ liệu \& khóa manifest SHA-256 (\texttt{src/data.py}), cổng khóa và đánh giá tập test một lần (\texttt{src/evaluate.py}, \texttt{scripts/evaluate\_final.py}), phân rã lỗi ghép cặp/phân cấp 20 superclass, thử nghiệm dịch ảnh 1/2/4 pixel, tổng hợp thống kê báo cáo ACL và slide.
+        \item \textbf{Nguyễn Nhật Minh (33,3\%):} Cài đặt \texttt{ResNet-20} CIFAR (\texttt{src/models/resnet.py}) và nhánh thăm dò \texttt{Swin} (\texttt{src/models/swin.py}), toàn bộ hạ tầng huấn luyện xác định \& lưu/khôi phục trạng thái (\texttt{src/train.py}, \texttt{src/checkpoint.py}), chế độ đếm bước RQ4, đo chi phí GPU RQ3 (\texttt{scripts/benchmark\_cost.py}), công cụ kiểm toán tái lập và CLI suy luận (\texttt{src/predict.py}).
+    \end{itemize}
+    \item \textbf{Câu chuyện kiểm toán và thu hồi dữ liệu tuần 3 (nếu hội đồng hỏi về dòng ``thu hồi dữ liệu mô phỏng'' trên Slide 17):} Ở giai đoạn nháp tuần 3 trước khi chạy xong toàn bộ lưới GPU, trong kho mã từng có 9 tệp CSV của ViT/ablation được sinh tạm từ tập số đặt trước (bị phát hiện ngay khi chạy công cụ kiểm toán \texttt{reproduce\_week4.py --strict} vì số ảnh đúng $\text{acc}\times 5000$ không nguyên và thiếu đối ứng \texttt{best.pt}). Nhóm đã chủ động vô hiệu hóa kịch bản sinh giả lập, cách ly lưu vết minh bạch các tệp cũ vào thư mục \texttt{results/week3/retracted\_afe90b0/}, huấn luyện thật 100\% toàn bộ 28 lượt giai đoạn 1 cộng 36 lượt mở rộng Mốc A+B và 6 lượt Mốc C trên GPU CUDA, công bố trọn bộ trọng số qua Git LFS kèm bảng băm SHA-256 đạt \texttt{invalid\_run\_ids = []}.
+\end{itemize}
+
+\ScriptBox{Gợi ý lời nói chốt bài cho Slide 17--18 ($\approx 35$ giây)}{%
+``Cuối cùng, ở Slide 17 là bảng phân công đóng góp đồng đều của ba thành viên cùng khai báo nguồn mã và công cụ hỗ trợ. Toàn bộ 18 checkpoint cơ sở và 36 checkpoint mở rộng đều được khóa theo validation và kiểm tra tự động mã băm SHA-256 của manifest, cấu hình cùng tệp trọng số trước khi mở tập test đúng một lần duy nhất; mọi dữ liệu nháp không hợp lệ ở giai đoạn đầu đều đã được thu hồi lưu vết minh bạch và thay thế hoàn toàn bằng kết quả huấn luyện thực tế trên GPU. Phần trình bày của Nhóm 20 xin kết thúc tại đây, nhóm rất mong nhận được câu hỏi và góp ý từ thầy/cô ạ!''}
+
+\newpage
+
+% ==================== PHAN II ====================
+\section{PHẦN II — HIỂU THẬT SÂU TOÀN BỘ PHẦN MINH TRỰC TIẾP XÂY DỰNG TRONG DỰ ÁN}
+
+Phần này giải phẫu chi tiết từng tệp mã nguồn mang tên \textbf{Minh} trong kho dự án. Khi hội đồng hỏi bất kỳ câu nào về \texttt{ResNet}, \texttt{Swin}, \texttt{Trainer}, \texttt{Checkpoint/Resume}, \texttt{Reproducibility Audit} hay \texttt{Inference Demo}, đây là phần kiến thức giúp bạn trả lời như người nắm từng dòng lệnh trong lòng bàn tay.
+
+\subsection{Module 1 — \texttt{src/models/resnet.py}: Giải phẫu kiến trúc \texttt{CifarResNet} (ResNet-20)}
+
+\subsubsection{Tại sao phải tự cài thân CIFAR mà không gọi \texttt{torchvision.models.resnet18}?}
+Trong thư viện \texttt{torchvision}, các họ \texttt{ResNet-18/34/50} được thiết kế cho ảnh ImageNet $224\times224$:
+\begin{itemize}
+    \item Ngay ở đầu mạng, bản ImageNet dùng lớp \texttt{Conv 7x7, stride 2} tiếp nối bởi \texttt{MaxPool 3x3, stride 2}, làm kích thước không gian giảm 4 lần mỗi chiều ngay trước khi vào khối residual đầu tiên. Nếu đưa ảnh CIFAR $32\times32$ vào đó, ảnh lập tức bị bóp vụn xuống $8\times8$ từ tầng đầu, làm mất thông tin chi tiết không gian.
+    \item Đồng thời, \texttt{ResNet-18} có độ rộng kênh $64 \rightarrow 128 \rightarrow 256 \rightarrow 512$, chứa hơn \textbf{11,17 triệu tham số} — gấp hơn \textbf{40 lần} ngân sách $\approx 274\text{k}$ tham số của \texttt{ViT} tự cài, phá vỡ hoàn toàn tính công bằng của phép so sánh cùng ngân sách tham số!
+\end{itemize}
+Do đó, Minh cài đặt \texttt{CifarResNet} bám sát thiết kế dành riêng cho CIFAR-10 tại \textbf{Mục 4.2 bài báo gốc của He et al.\ (CVPR 2016)} với độ rộng $16 \rightarrow 32 \rightarrow 64$ kênh và 3 \texttt{BasicBlock} mỗi stage (tổng cộng $1 \text{ conv đầu} + 9\text{ block}\times 2\text{ conv} + 1 \text{ lớp linear cuối} = \textbf{20 tầng có trọng số}$, tức chuẩn \textbf{ResNet-20}).
+
+\subsubsection{Đường đi của Tensor và 4 quyết định thiết kế tinh tế trong \texttt{resnet.py}}
+Khi một lô ảnh $x \in \mathbb{R}^{B\times 3\times 32\times 32}$ đi qua \texttt{CifarResNet(width=16, blocks\_per\_stage=3, num\_classes=C)}:
+\[
+\begin{aligned}
+[B,3,32,32] &\xrightarrow{\text{Stem } 3\times3,\,s=1} [B,16,32,32] \xrightarrow{\text{Stage 1 (3 block)}} [B,16,32,32] \xrightarrow{\text{Stage 2 ($s=2$ đầu)}} [B,32,16,16] \\
+&\xrightarrow{\text{Stage 3 ($s=2$ đầu)}} [B,64,8,8] \xrightarrow{\text{Global AvgPool}} [B,64] \xrightarrow{\text{Linear}} [B,C].
+\end{aligned}
+\]
+Bốn chi tiết kỹ thuật quan trọng bên trong mã nguồn của Minh:
+\begin{enumerate}
+    \item \textbf{Tại sao mọi lớp \texttt{nn.Conv2d} đều đặt \texttt{bias=False}?}
+    Ngay sau mỗi lớp tích chập là một lớp chuẩn hóa theo lô \texttt{nn.BatchNorm2d}:
+    \[
+        \text{BN}(u) = \gamma \cdot \frac{u - \mu_B}{\sqrt{\sigma_B^2 + \epsilon}} + \beta.
+    \]
+    Nếu lớp tích chập cộng thêm hằng số dịch $b$ ($u = W*x + b$), thì ở tử số $(u - \mu_B)$, hằng số $b$ xuất hiện ở cả $u$ lẫn trung bình $\mu_B$ nên bị \textbf{triệt tiêu hoàn toàn bằng $0$}! Vai trò dịch chuyển đã do tham số $\beta$ của \texttt{BatchNorm2d} đảm nhiệm; đặt \texttt{bias=False} giúp loại bỏ các tham số thừa không có gradient hữu ích.
+    \item \textbf{Tại sao hàm \texttt{ReLU} thứ hai trong \texttt{BasicBlock} đặt SAU phép cộng nhánh tắt?}
+    Công thức chuẩn của khối residual là $y = \text{ReLU}\big(\mathcal{F}(x) + \mathcal{S}(x)\big)$, trong đó $\mathcal{F}(x) = \text{BN}_2(\text{Conv}_2(\text{ReLU}(\text{BN}_1(\text{Conv}_1(x)))))$. Nếu đặt \texttt{ReLU} trước phép cộng, đầu ra nhánh $\mathcal{F}(x)$ bị ép luôn không âm ($\ge 0$), khiến khối residual chỉ có thể cộng thêm giá trị dương chứ không thể học phần hiệu chỉnh âm bù trừ cho $\mathcal{S}(x)$.
+    \item \textbf{Tại sao dùng nhánh tắt Phương án B (\texttt{Option B: Conv 1x1 + BatchNorm}) thay vì Phương án A?}
+    Ở block đầu của Stage 2 ($16\rightarrow32$ kênh, $32\times32 \rightarrow 16\times16$) và Stage 3 ($32\rightarrow64$ kênh, $16\times16 \rightarrow 8\times8$), tensor đầu vào $x$ và nhánh $\mathcal{F}(x)$ khác cả độ phân giải không gian lẫn số kênh nên không thể cộng trực tiếp $\mathcal{F}(x) + x$. Phương án A (lấy mẫu cách ô và chèn số 0 vào nửa kênh mới) không có tham số học và bỏ phí một nửa thông tin không gian khi nhảy bước; trong khi \textbf{Phương án B} dùng phép chiếu tuyến tính học được \texttt{Conv2d(in\_ch, out\_ch, 1, stride=2, bias=False)} kèm \texttt{BatchNorm2d(out\_ch)} chỉ tốn tổng cộng $2.752$ tham số ở cả mạng nhưng giúp khớp không gian biểu diễn mượt hơn và giúp tổng tham số của ResNet tiến sát khít ngân sách của ViT!
+    \item \textbf{Tại sao khởi tạo Kaiming Normal với \texttt{mode='fan\_out', nonlinearity='relu'}?}
+    Hàm \texttt{ReLU} triệt tiêu một nửa miền giá trị âm nên làm phương sai tín hiệu giảm đi một nửa sau mỗi tầng nếu khởi tạo Gaussian thông thường. Khởi tạo Kaiming của He et al.\ đặt phương sai trọng số $\text{Var}(W) = \frac{2}{3\times 3 \times C_{\text{out}}}$, giữ cho phương sai của vector gradient trong pha lan truyền ngược (\texttt{backward}) không bị nổ (\textit{exploding}) hay tiêu biến (\textit{vanishing}) xuyên suốt 20 tầng sâu.
+\end{enumerate}
+
+\subsubsection{Bảng tính tay chứng minh con số 272.474 và 278.324 tham số của Minh}
+Nếu hội đồng hỏi \textit{``Con số 272.474 tham số tính từ đâu ra?''}, bạn có thể nhẩm rành mạch từng cụm (lưu ý mỗi lớp \texttt{BatchNorm2d($C$)} có đúng $2C$ tham số học được là $\gamma, \beta$; còn \texttt{running\_mean} và \texttt{running\_var} là bộ đệm thống kê \texttt{buffer}, không phải tham số huấn luyện nên hàm \texttt{count\_parameters} của Minh loại trừ chính xác):
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\linewidth}{@{}L{3.8cm}Yrr@{}}
+\toprule
+\textbf{Cụm tầng trong \texttt{CifarResNet}} & \textbf{Công thức đếm tham số (\texttt{requires\_grad=True})} & \textbf{CIFAR-10} & \textbf{CIFAR-100} \\
+\midrule
+Stem đầu vào ($3 \rightarrow 16$) & $\text{Conv } (3\cdot 16\cdot 9) + \text{BN } (2\cdot 16) = 432 + 32$ & $464$ & $464$ \\
+Stage 1 (3 block $16 \rightarrow 16$) & $3 \times \big[2\cdot(16\cdot 16\cdot 9) + 2\cdot(2\cdot 16)\big] = 3 \times 4.672$ & $14.016$ & $14.016$ \\
+Stage 2 — Block 0 ($16 \rightarrow 32, s=2$) & $\text{Main } (16\cdot32\cdot9 + 32\cdot32\cdot9 + 128) + \text{Proj } (16\cdot32 + 64)$ & $14.528$ & $14.528$ \\
+Stage 2 — Block 1 \& 2 ($32 \rightarrow 32$) & $2 \times \big[2\cdot(32\cdot 32\cdot 9) + 2\cdot(2\cdot 32)\big] = 2 \times 18.560$ & $37.120$ & $37.120$ \\
+Stage 3 — Block 0 ($32 \rightarrow 64, s=2$) & $\text{Main } (32\cdot64\cdot9 + 64\cdot64\cdot9 + 256) + \text{Proj } (32\cdot64 + 128)$ & $57.728$ & $57.728$ \\
+Stage 3 — Block 1 \& 2 ($64 \rightarrow 64$) & $2 \times \big[2\cdot(64\cdot 64\cdot 9) + 2\cdot(2\cdot 64)\big] = 2 \times 73.984$ & $147.968$ & $147.968$ \\
+Global AvgPool + Linear Head & $64 \times C + C$ ($C=10 \Rightarrow 650$; $C=100 \Rightarrow 6.500$) & $650$ & $6.500$ \\
+\midrule
+\textbf{Tổng cộng \texttt{CifarResNet}} & \textbf{Khớp 100\% với \texttt{count\_parameters(model)}} & \textbf{272.474} & \textbf{278.324} \\
+Đối chiếu \texttt{ViT} gốc (Lan Anh) & Đầu phân loại ViT: $96\times C + C$ ($970$ ở C10; $9.700$ ở C100) & $274.282$ ($-0{,}66\%$) & $283.012$ ($-1{,}66\%$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Module 2 — \texttt{src/models/swin.py}: Nhánh thăm dò \texttt{Swin Transformer} trên ảnh $32\times32$}
+
+\begin{itemize}
+    \item \textbf{Ý tưởng cốt lõi của Swin (Liu et al., ICCV 2021) so với ViT phẳng:} Thay vì giữ nguyên một độ phân giải lưới $8\times8$ và cho mọi cặp token chú ý toàn cục từ tầng đầu (thiếu tính phân cấp tỷ lệ của CNN), \texttt{Swin} đưa trở lại hai tính chất tựa CNN vào Transformer:
+    \begin{enumerate}
+        \item \textbf{Chú ý trong cửa sổ cục bộ dịch chuyển (W-MSA \& SW-MSA):} Ở block chẵn, mạng chia lưới thành các cửa sổ nhỏ $4\times4$ không chồng lấp và chỉ tính self-attention bên trong từng cửa sổ; sang block lẻ kế tiếp, lưới cửa sổ được \textbf{dịch chéo đi nửa kích thước cửa sổ} ($2$ ô) để thông tin trao đổi xuyên qua biên giữa các cửa sổ lân cận.
+        \item \textbf{Gộp patch phân cấp (\texttt{PatchMerging}):} Giữa các stage, cứ cụm $2\times2$ token lân cận được ghép lại làm giảm một nửa chiều cao/chiều rộng và nhân đôi số kênh — giống hệt cấu trúc kim tự tháp đặc trưng của ResNet!
+    \end{enumerate}
+    \item \textbf{Cách Minh tinh chỉnh cấu hình \texttt{SwinTransformer} của \texttt{torchvision} cho ảnh nhỏ $32\times32$:}
+    Bản Swin-Tiny gốc trên ImageNet dùng \texttt{patch\_size=4} và \texttt{window\_size=7} (28 triệu tham số), đưa ảnh $32\times32$ vào sẽ lỗi kích thước ngay ở stage 2. Minh cấu hình lại khởi tạo hoàn toàn ngẫu nhiên (\textbf{không tải pretrained weights}):
+    \begin{itemize}
+        \item \texttt{patch\_size = [2, 2]} $\implies$ lưới ban đầu là $16\times16$ token; qua hai lần \texttt{PatchMerging} ở 3 stage hạ dần xuống $16\times16 \rightarrow 8\times8 \rightarrow 4\times4$.
+        \item \texttt{window\_size = [4, 4]} $\implies$ chia hết hoàn hảo cho cả ba kích thước lưới $16\times16$ ($4\times4$ cửa sổ), $8\times8$ ($2\times2$ cửa sổ) và $4\times4$ ($1$ cửa sổ toàn cục ở stage cuối).
+        \item \texttt{embed\_dim = 26} (nhân đôi qua 3 stage thành $26 \rightarrow 52 \rightarrow 104$ kênh), \texttt{depths = [2, 2, 2]}, \texttt{num\_heads = [2, 4, 8]} (đảm bảo $26/2 = 52/4 = 104/8 = 13$ chiều mỗi head), \texttt{mlp\_ratio = 2.0}, \texttt{stochastic\_depth\_prob = 0.1} $\implies$ tổng cộng \textbf{261.824 tham số} (nằm sát ngân sách 272k--274k của ResNet và ViT).
+    \end{itemize}
+    \item \textbf{Giải thích kết quả thực nghiệm Swin trên CIFAR-10 validation (Slide 10):}
+    Ở mức 10\% dữ liệu, Swin đạt $51{,}53 \pm 0{,}58\%$ (thấp hơn nhẹ $52{,}37\%$ của ViT $-0{,}85$ điểm vì mỗi lớp tự chú ý bên trong cửa sổ $4\times4$ vẫn phải học ma trận chiếu QKV và bảng bù vị trí tương đối từ rất ít mẫu, cộng thêm \texttt{patch\_size=2x2} chỉ nhìn ô $2\times2$ pixel thô ban đầu). Nhưng khi có đủ 100\% dữ liệu ($45.000$ ảnh), cấu trúc phân cấp đa tỷ lệ và cửa sổ dịch chuyển phát huy sức mạnh rõ rệt: Swin đạt \textbf{$78{,}18 \pm 0{,}72\%$}, vượt \texttt{ViT} gốc \textbf{$+2{,}79$ điểm} đồng loạt trên cả 3 seed (dù vẫn đứng dưới $91{,}81\%$ của \texttt{ResNet} vốn có bộ lọc tích chập chia sẻ trọng số trượt trên từng pixel).
+\end{itemize}
+
+\subsection{Module 3 — \texttt{src/train.py} \& \texttt{src/checkpoint.py}: Hạ tầng huấn luyện tất định \& Atomic Resume}
+
+Đây là xương sống vận hành toàn bộ \textbf{70 lượt huấn luyện GPU} của cả dự án (28 lượt giai đoạn CIFAR-10 + 36 lượt mở rộng Mốc A+B + 6 lượt Mốc C RQ4):
+
+\begin{enumerate}
+    \item \textbf{Hàm mất mát từ logits thô và cách khử sai số trung bình ở batch lẻ cuối:}
+    \begin{itemize}
+        \item Hàm \texttt{run\_epoch} truyền trực tiếp logits thô $z \in \mathbb{R}^{B\times C}$ vào \texttt{F.cross\_entropy(logits, labels)} chứ tuyệt đối không gọi \texttt{softmax} trước, vì \texttt{cross\_entropy} dùng thủ thuật \texttt{log\_softmax} kết hợp \textit{Log-Sum-Exp trick} ($\log\sum_c e^{z_c - \max z}$) để tránh tràn số mũ (\texttt{NaN/Inf}), đồng thời có chốt chặn kiểm tra \texttt{torch.isfinite(loss)} dừng ngay bằng \texttt{FloatingPointError} nếu phát sinh tràn số.
+        \item \textbf{Chi tiết tính loss rất chuẩn trong mã của Minh (dòng 104 \texttt{src/train.py}):} Hàm \texttt{cross\_entropy} trả về loss trung bình của batch hiện tại. Ở tập 10\% ($4.500$ ảnh), 35 batch đầu mỗi batch có $128$ ảnh nhưng batch thứ 36 chỉ có $20$ ảnh. Nếu cộng trung bình đơn giản $\frac{1}{36}\sum_{b=1}^{36} L_b$ thì mỗi ảnh ở batch cuối bị tính trọng số gấp $128/20 = 6{,}4$ lần các ảnh khác! Minh viết \texttt{loss\_sum += loss.item() * size} rồi cuối epoch chia cho tổng số ảnh thực \texttt{samples}, đảm bảo trung bình chính xác tuyệt đối theo từng mẫu $\frac{1}{N}\sum_{i=1}^N \ell_i$.
+    \end{itemize}
+
+    \item \textbf{Năm chốt khóa tính tất định (Determinism) trong \texttt{seed\_everything}:}
+    \begin{itemize}
+        \item \texttt{CUBLAS\_WORKSPACE\_CONFIG = ':4096:8'}: Cấp bộ đệm cố định cho cuBLAS để phép nhân ma trận song song trên GPU luôn cộng gộp theo đúng một thứ tự xác định, không dao động dấu phẩy động giữa các lần chạy.
+        \item Khóa đồng bộ \texttt{random.seed(seed)}, \texttt{np.random.seed(seed)}, \texttt{torch.manual\_seed(seed)} (áp dụng cho cả CPU và toàn bộ thiết bị CUDA).
+        \item \texttt{cudnn.benchmark = False} và \texttt{cudnn.deterministic = True}: Cấm cuDNN tự đo thời gian lúc chạy để đổi thuật toán tích chập ngẫu nhiên theo tải nhiệt của GPU, đồng thời ép dùng kernel tích chập tất định.
+        \item \texttt{torch.use\_deterministic\_algorithms(True)} + DataLoader đơn tiến trình \texttt{num\_workers = 0} gắn \texttt{torch.Generator} riêng: Loại bỏ hoàn toàn hiện tượng tranh chấp thứ tự nạp batch giữa các tiến trình con trên Windows. Kết quả thực nghiệm kiểm chứng: huấn luyện lặp lại từ đầu lượt \texttt{resnet\_10\_seed42} cho ra tệp trọng số \texttt{best.pt}, \texttt{last.pt} và lịch sử học \textbf{trùng khớp bitwise từng tensor}!
+    \end{itemize}
+
+    \item \textbf{Phân tách vai trò \texttt{best.pt} vs.\ \texttt{last.pt} và kỹ thuật ghi nguyên tử (Atomic Save):}
+    \begin{itemize}
+        \item \textbf{Quy tắc chọn \texttt{best.pt}:} Chỉ ghi đè khi \texttt{val\_accuracy > best} (dấu lớn hơn nghiêm ngặt). Nếu ở epoch 85 đạt $4.416/5.000$ ảnh đúng và epoch 92 cũng đạt đúng $4.416/5.000$ ảnh đúng, trainer \textbf{giữ nguyên checkpoint ở epoch 85 sớm hơn}.
+        \item \textbf{Ghi nguyên tử qua tệp tạm trong \texttt{save\_checkpoint}:} Nếu gọi thẳng \texttt{torch.save(state, 'last.pt')} mà đúng mili-giây đang ghi đĩa bị cúp điện hoặc ngắt tiến trình, tệp \texttt{last.pt} cũ bị xóa trắng còn tệp mới ghi dở dang $\implies$ mất sạch 90 epoch đã chạy! Minh ghi toàn bộ dữ liệu ra \texttt{last.tmp} trước; chỉ khi \texttt{torch.save} hoàn tất 100\% mới gọi lệnh hệ điều hành nguyên tử \texttt{os.replace('last.tmp', 'last.pt')}.
+        \item \textbf{Nạp an toàn \texttt{weights\_only=True}:} Trong \texttt{load\_checkpoint}, Minh bật \texttt{weights\_only=True} (chuẩn bảo mật PyTorch 2.x) để chỉ cho phép giải tuần tự hóa tensor và kiểu dữ liệu cơ bản của Python, chặn triệt để nguy cơ thực thi mã độc qua \texttt{pickle}. Do đó, mảng trạng thái \texttt{uint32} của NumPy RNG được Minh chuyển sang \texttt{list} số nguyên thuần trước khi lưu rồi dựng lại \texttt{np.array(..., dtype=np.uint32)} khi khôi phục!
+    \end{itemize}
+
+    \item \textbf{Khôi phục trọn vẹn 5 nguồn ngẫu nhiên + trạng thái giữa vòng quét (\texttt{step\_state}):}
+    Nhiều người lầm tưởng khi \texttt{resume} chỉ cần gọi lại \texttt{seed\_everything(seed)} là xong — làm vậy thực ra là \textbf{sai hoàn toàn}, vì bộ sinh số ngẫu nhiên sẽ quay ngược về đầu epoch 1 khiến thứ tự xáo trộn batch và góc cắt \texttt{RandomCrop} ở epoch 51 lặp lại y nguyên epoch 1!
+    Trong \texttt{src/checkpoint.py}, Minh chụp lại \textbf{vị trí con trỏ tức thời} của cả 5 bộ sinh độc lập: \textit{(1) Python \texttt{random.getstate()}}, \textit{(2) NumPy \texttt{np.random.get\_state()}}, \textit{(3) PyTorch CPU \texttt{torch.get\_rng\_state()}}, \textit{(4) PyTorch CUDA \texttt{torch.cuda.get\_rng\_state\_all()}} (điều khiển mặt nạ Dropout/Stochastic Depth trên GPU), và \textit{(5) \texttt{loader.generator.get\_state()}} của DataLoader. Ở chế độ đếm bước RQ4, \texttt{last.pt} lưu thêm mảng hoán vị chỉ số ảnh của vòng quét hiện tại (\texttt{pass\_indices}), con trỏ vị trí batch đang đọc dở (\texttt{pass\_batch\_offset}) và tổng thống kê cộng dồn trong chu kỳ 176 bước (\texttt{interval\_loss\_sum}, \texttt{interval\_correct}...), đồng thời đối chiếu nghiêm ngặt \texttt{state['config'] == config} và \texttt{manifest\_sha256} trước khi cho chạy tiếp. Bộ kiểm thử đơn vị (\texttt{pytest}) đã kiểm chứng dừng và resume ngay tại các bước biên \textbf{175, 176 và 177} cho kết quả trùng khít tuyệt đối với lượt chạy không ngắt!
+\end{enumerate}
+
+\subsection{Module 4 — Kiểm toán tái lập (\texttt{reproduce\_week4.py}, \texttt{extension\_registry.py}) \& CLI Suy luận (\texttt{src/predict.py})}
+
+\begin{itemize}
+    \item \textbf{Cơ chế kiểm toán \texttt{--strict} và cổng khóa trước khi mở Test:}
+    Trước khi Hiền được phép mở tập test 10.000 ảnh, mọi lượt chạy phải vượt qua bài kiểm toán tự động với \texttt{invalid\_run\_ids = []}:
+    \begin{enumerate}
+        \item \textbf{Kiểm tra tính nguyên toán học của số đếm:} Với tập validation $N = 5.000$ ảnh, một giá trị accuracy thật bất kỳ bắt buộc phải có dạng $k / 5000$ với $k \in \{0, 1, \dots, 5000\}$, tức là $\text{round}(\text{acc} \times 5000)$ nhân ngược lại phải khớp tuyệt đối trong sai số dấu phẩy động. Mọi con số bịa/nội suy tay (ví dụ $67{,}13\%$ $\rightarrow 0{,}6713 \times 5000 = 3356{,}5$ lẻ nửa ảnh!) sẽ bị gắn cờ loại ngay lập tức.
+        \item \textbf{Kiểm tra chuỗi lịch sử và thời gian thực:} Đủ đúng 100 dòng lịch sử liên tục $1 \dots 100$, thời gian huấn luyện mỗi mốc dương, giá trị đỉnh trong \texttt{metrics.csv} khớp chính xác với \texttt{best\_val\_accuracy} và \texttt{best\_epoch} lưu bên trong tệp nhị phân \texttt{best.pt}.
+        \item \textbf{Đối chiếu chuỗi cung ứng mã băm \texttt{SHA-256}:} Mã băm \texttt{manifest\_sha256} ghi trong \texttt{best.pt} và \texttt{metadata.json} phải trùng khít với tệp JSON chia tập dữ liệu trên đĩa; mã băm SHA-256 của chính tệp \texttt{best.pt} phải khớp sổ đăng ký đã khóa (\texttt{checkpoint\_registry.csv} / \texttt{extension\_runs.csv}).
+    \end{enumerate}
+    \item \textbf{Lưu ý kỹ thuật thú vị về sai khác 2 ảnh giữa GPU và CPU trên ViT CIFAR-100 seed 43:}
+    Trong quá trình bàn giao \texttt{predictions\_val.json} từ \texttt{extension\_registry.py}, nhóm từng phát hiện lượt \texttt{cifar100\_vit\_100\_seed43} đạt $2.334/5.000$ ảnh đúng khi đánh giá trên GPU CUDA nhưng đạt $2.332/5.000$ khi đánh giá lại trên CPU. Nguyên nhân là dù một thiết bị đã khóa tất định nội bộ, phép nhân ma trận dấu phẩy động \texttt{FP32} giữa kiến trúc tập lệnh SIMD trên CPU và nhân song song CUDA trên GPU có thứ tự cộng gộp khác nhau ở chữ số thập phân thứ 7 ($\sim 10^{-7}$); với 2 bức ảnh nằm sát ranh giới quyết định giữa hai lớp có xác suất xấp xỉ nhau trên 100 lớp, sai số $\sim 10^{-7}$ đủ làm lật thứ tự \texttt{argmax}. Nhờ lưu sẵn \texttt{predictions\_val.json} theo từng ID ảnh kèm thiết bị thực thi, nhóm đối chiếu minh bạch được tới từng bức ảnh cụ thể!
+    \item \textbf{CLI Suy luận đơn ảnh \texttt{src/predict.py}:}
+    Nhận đường dẫn ảnh $32\times32$ và tệp \texttt{best.pt}, gọi \texttt{checked\_config} để dựng lại đúng kiến trúc mô hình và bộ hằng số chuẩn hóa (CIFAR-10 hoặc CIFAR-100) đã đóng gói bên trong chính checkpoint đó (tránh lỗi nạp nhầm chuẩn hóa CIFAR-10 cho mô hình CIFAR-100), kiểm tra nghiêm ngặt kích thước ảnh $32\times32$ RGB, chạy dưới \texttt{torch.inference\_mode()} và xuất JSON chứa nhãn dự đoán, phân phối xác suất \texttt{softmax} của toàn bộ các lớp cùng dấu vân tay \texttt{checkpoint\_sha256} (trên ảnh mẫu validation đầu tiên của manifest 2026 — chỉ số \texttt{23171}, mô hình ResNet 100\% seed 42 dự đoán đúng nhãn \textbf{airplane} với độ tự tin \textbf{99,9908\%}).
+\end{itemize}
+
+\newpage
+
+% ==================== PHAN III ====================
+\section{PHẦN III — BỘ 12 CÂU HỎI VẤN ĐÁP \& PHẢN BIỆN HỘI ĐỒNG DỄ HỎI NHẤT}
+
+\subsection{Nhóm A: 6 câu hỏi xoáy trực tiếp vào phần Slide 14--18 Minh thuyết trình}
+
+\textbf{Câu 1: Tại sao trên bảng chi phí RQ3, ResNet có số phép tính MACs gấp đôi ViT ($40{,}8\text{M}$ so với $20{,}3\text{M}$) nhưng thời gian chạy inference trên GPU lại nhanh hơn và tốn ít bộ nhớ VRAM huấn luyện hơn?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ có hai nguyên nhân phần cứng trực tiếp ạ. Thứ nhất, chỉ số MACs chỉ đếm phép nhân-cộng của tích chập và nhân ma trận, bỏ qua toàn bộ các toán tử ngốn băng thông bộ nhớ của ViT như \texttt{LayerNorm}, \texttt{Softmax} trên ma trận chú ý $65\times65$, \texttt{GELU} và các thao tác tách/gộp multi-head; các toán tử này vừa chia nhỏ luồng thực thi thành nhiều kernel CUDA rời rạc, vừa buộc autograd lưu nhiều tensor trung gian khi backward làm tốn VRAM hơn ($305{,}96$ so với $275{,}81\text{ MiB}$). Thứ hai, dưới thiết lập mặc định của PyTorch mà nhóm giữ đồng nhất với lúc huấn luyện, tích chập cuDNN của ResNet được phép tăng tốc bằng đường ống \texttt{TF32} (\texttt{cudnn.allow\_tf32=True}), trong khi phép nhân ma trận của ViT chạy ở \texttt{FP32} thuần (\texttt{matmul.allow\_tf32=False}).
+\end{quote}
+
+\textbf{Câu 2: Tại sao khối ConvStem chỉ tăng 2,1\% tham số và 4,4\% MACs mà làm thời gian một bước huấn luyện của ViT-Conv chậm thêm tới 24,2\% -- 31,8\%?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ vì ViT gốc chỉ dùng đúng 1 lớp tích chập $4\times4$ stride 4 để hạ thẳng ảnh $32\times32$ xuống lưới $8\times8$, trong khi ConvStem phải chạy tuần tự 4 lớp tích chập kèm 3 lớp \texttt{BatchNorm2d} và 3 hàm \texttt{GELU} ở độ phân giải không gian cao hơn là $16\times16$ rồi mới xuống $8\times8$. Trong bước huấn luyện, các lớp \texttt{BatchNorm} và \texttt{GELU} bị giới hạn bởi băng thông đọc/ghi bộ nhớ và buộc \texttt{autograd} phải lưu giữ toàn bộ bản đồ kích hoạt trung gian của lô 128 ảnh để tính đạo hàm ngược. Bằng chứng trực tiếp là lúc suy luận không lưu đồ thị đạo hàm thì VRAM đỉnh gần như không đổi ($+0{,}03\text{ MiB}$), nhưng lúc huấn luyện thì VRAM đỉnh tăng thêm đúng $+16{,}30\text{ MiB}$.
+\end{quote}
+
+\textbf{Câu 3: Giải thích lại vì sao dịch ảnh 1--2 pixel thì ViT-Conv ổn định nhãn hơn ViT, nhưng dịch đúng 4 pixel thì ViT-Conv lại mất nhiều accuracy hơn ở cả 12/12 cặp?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ chìa khóa nằm ở bước lưới patch $4\times4$ của ViT gốc ạ. Ở độ dịch 1--2 pixel nhỏ hơn một ô patch, ranh giới lưới rời rạc của ViT cắt ngang qua chi tiết vật thể làm vector từng token biến đổi mạnh, trong khi vùng tiếp nhận chồng lấp $11\times11$ của ConvStem làm mượt biến dạng nhỏ này. Nhưng khi dịch đúng 4 pixel — bằng khít kích thước và bước nhảy \texttt{stride=4} của ViT — các ô patch $4\times4$ bên trong ảnh của ViT không bị cắt xẻ lại nội dung mà chỉ dịch nguyên khối sang chỉ số token kế bên (nên tỷ lệ giữ nhãn của ViT bật tăng ngược trở lại ở mốc 4 pixel); còn chuỗi tích chập \texttt{stride (2,1,2)} có đệm biên ở từng tầng và trộn thông tin chồng lấp xuyên biên nên bị lệch pha đặc trưng nhiều hơn tại mốc này.
+\end{quote}
+
+\textbf{Câu 4: Ở RQ4, khi kéo dài tập 10\% lên 17.600 bước (488 vòng quét), nhóm có bật data augmentation không? Tại sao có augmentation mà đường học validation của ViT vẫn tụt giảm sau khoảng bước 6.000?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ trong suốt 488 vòng quét, nhóm vẫn bật trực tuyến \texttt{RandomCrop(32, padding=4)} và lật ngang ngẫu nhiên ở từng vòng chứ không nạp lại ảnh tĩnh. Tuy nhiên các phép dịch $\pm 4$ pixel và lật gương chỉ sinh biến thể hình học cục bộ quanh cùng 4.500 bức ảnh gốc chứ không tạo thêm sự đa dạng đối tượng mới. ResNet có sẵn ràng buộc tích chập cục bộ nên tiếp tục khai thác tốt các biến thể này đến bước $\sim 15.000$; ngược lại ViT không có thiên kiến không gian sẵn, dung lượng biểu diễn quá tự do so với 4.500 ảnh nên sau khoảng một phần ba chặng đường ($\sim 5.100$--$6.700$ bước) mô hình bắt đầu ghi nhớ quá khớp tập train làm suy giảm khả năng tổng quát hóa trên validation.
+\end{quote}
+
+\textbf{Câu 5: Tại sao nhóm dùng SGD cho ResNet mà lại dùng AdamW cho ViT? Dùng hai optimizer khác nhau như vậy thì so sánh kiến trúc có công bằng không?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ nếu ép cả hai dùng chung một bộ tối ưu thì phép so sánh sẽ thiên vị ngầm cho kiến trúc hợp với bộ tối ưu đó hơn — thực tế ViT huấn luyện bằng SGD thuần không warmup hội tụ rất kém do cơ chế self-attention cần bước cập nhật thích nghi theo phương sai từng tham số của AdamW, trong khi ResNet CIFAR đạt độ tổng quát hóa tốt nhất với SGD có momentum 0,9. Nhóm chọn cách tiếp cận thực tế là tinh chỉnh ngang ngân sách trên validation tuần 2 để khóa công thức chuẩn mực nhất cho mỗi họ kiến trúc, đồng thời ghi nhận rõ trong mục Giới hạn rằng kết quả phản ánh cặp (kiến trúc đi kèm quy trình tối ưu chuẩn của kiến trúc đó).
+\end{quote}
+
+\textbf{Câu 6: Tại sao ở RQ4 nhóm chỉ chạy trên tập validation CIFAR-10 mà không đánh giá luôn trên tập test?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ vì nhóm tuân thủ nghiêm kỷ luật chống rò rỉ tập test: ý tưởng chạy thêm 6 lượt Mốc C (17.600 bước) được triển khai để chẩn đoán sâu nguyên nhân sau khi nhóm đã mở khóa kết quả test chính thức tại commit \texttt{e60fe9a}. Tập validation 5.000 ảnh tách phân tầng hoàn toàn độc lập với tập train 4.500 ảnh nên đã đủ tin cậy để đo tỷ lệ thu hẹp khoảng cách 10\%--50\% mà không vi phạm quy tắc chỉ mở tập test một lần cho danh sách checkpoint khóa trước.
+\end{quote}
+
+\subsection{Nhóm B: 6 câu hỏi xoáy thẳng vào phần Mã nguồn \& Kỹ thuật Minh đứng tên tác giả}
+
+\textbf{Câu 7: Tại sao em không lấy luôn \texttt{resnet18} trong \texttt{torchvision} đổi lớp Linear cuối thành 10 lớp, mà phải tự viết lớp \texttt{CifarResNet} trong \texttt{src/models/resnet.py}?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ vì \texttt{ResNet-18} chuẩn được thiết kế cho ảnh ImageNet $224\times224$: vừa vào mạng nó đã dùng tích chập $7\times7$ stride 2 cộng MaxPool $3\times3$ stride 2 làm ảnh CIFAR $32\times32$ bị nén sập xuống $8\times8$ ngay trước khối residual đầu tiên, đồng thời có tới hơn 11 triệu tham số — gấp hơn 40 lần ViT của nhóm. Em cài đặt thân CIFAR theo Mục 4.2 bài báo gốc của He et al.\ với stem $3\times3$ stride 1 giữ nguyên độ phân giải $32\times32$, 3 stage kênh $16/32/64$ mỗi stage 3 BasicBlock (ResNet-20), đạt 272.474 tham số, khớp sát nút trong phạm vi $0{,}66\%$ so với 274.282 tham số của ViT.
+\end{quote}
+
+\textbf{Câu 8: Trong \texttt{BasicBlock} của em, tại sao tất cả các lớp \texttt{Conv2d} đều đặt \texttt{bias=False} và khi đổi kích thước stage em lại dùng nhánh tắt \texttt{Conv 1x1 + BatchNorm}?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ em đặt \texttt{bias=False} vì ngay sau mỗi lớp \texttt{Conv2d} đều có \texttt{BatchNorm2d}; phép trừ trung bình theo kênh $\mu_B$ trong BatchNorm sẽ khử hoàn toàn mọi hằng số cộng thêm trước đó, và vai trò dịch chuyển đã do tham số $\beta$ của BatchNorm đảm nhận. Còn khi chuyển stage đổi số kênh ($16\rightarrow32\rightarrow64$) và hạ kích thước không gian với \texttt{stride=2}, em dùng nhánh tắt chiếu \texttt{Conv 1x1 stride 2 + BatchNorm} (phương án B) để hai nhánh có cùng kích thước tensor khi cộng phần tử và học được tổ hợp kênh tuyến tính tốt hơn phương án đệm số 0, chỉ tốn thêm 2.752 tham số toàn mạng.
+\end{quote}
+
+\textbf{Câu 9: Làm thế nào em cấu hình được \texttt{SwinTransformer} chạy trên ảnh $32\times32$ với ngân sách $\approx 262\text{k}$ tham số, và tại sao Swin vượt ViT ở 100\% dữ liệu nhưng không vượt ở 10\%?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ em khởi tạo từ đầu không dùng pretrained weights, hạ \texttt{patch\_size} xuống $2\times2$ để tạo lưới $16\times16$ token, đặt \texttt{window\_size} là $4\times4$ và 3 stage độ rộng $26 \rightarrow 52 \rightarrow 104$ kênh qua hai bước \texttt{PatchMerging} (lưới giảm $16\times16 \rightarrow 8\times8 \rightarrow 4\times4$, đều chia hết cho cửa sổ $4\times4$), tổng cộng 261.824 tham số. Ở mức 10\% ($4.500$ ảnh), mỗi lớp tự chú ý cửa sổ vẫn phải học các phép chiếu QKV từ đầu trên ô $2\times2$ rất nhỏ nên đạt $51{,}53\%$ (tương đương/thấp hơn nhẹ ViT); nhưng khi đủ 45.000 ảnh ở mức 100\%, tính phân cấp đa tỷ lệ và cửa sổ cục bộ dịch chuyển giúp Swin học cấu trúc không gian tốt hơn hẳn ViT phẳng, đạt $78{,}18\%$ (cao hơn ViT $+2{,}79$ điểm).
+\end{quote}
+
+\textbf{Câu 10: Khi huấn luyện bị ngắt giữa chừng rồi chạy tiếp từ \texttt{last.pt}, làm sao em đảm bảo thứ tự trộn ảnh, góc cắt RandomCrop và lịch learning rate không bị lệch dù chỉ 1 bước?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ nếu chỉ đặt lại seed ban đầu khi resume thì bộ sinh ngẫu nhiên sẽ quay về trạng thái epoch 1 làm lặp lại thứ tự ảnh cũ. Trong \texttt{src/checkpoint.py} và \texttt{src/train.py}, ngoài trọng số mô hình, bộ đệm optimizer và trạng thái scheduler, em chụp lại vị trí con trỏ tức thời của cả 5 bộ sinh số ngẫu nhiên độc lập (Python \texttt{random}, NumPy, PyTorch CPU, PyTorch CUDA và \texttt{torch.Generator} riêng của DataLoader); riêng chế độ đếm bước còn lưu thêm mảng hoán vị \texttt{pass\_indices} và vị trí lô \texttt{pass\_batch\_offset} đang chạy dở. Toàn bộ checkpoint được ghi nguyên tử qua tệp tạm \texttt{.tmp} rồi \texttt{os.replace} để không bao giờ hỏng file khi sập nguồn, và đã có unit test kiểm chứng dừng/nối tiếp tại các bước lẻ 175, 176, 177 khớp tuyệt đối với lượt chạy liền mạch.
+\end{quote}
+
+\textbf{Câu 11: Công cụ kiểm toán \texttt{reproduce\_week4.py --strict} dựa vào nguyên tắc kỹ thuật nào để phát hiện một tệp kết quả CSV bị giả lập hoặc sai lệch?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ công cụ kiểm tra bốn tầng đối chiếu chéo ạ: (1) kiểm tra tính nguyên toán học — vì tập validation có đúng 5.000 ảnh nên $\text{accuracy} \times 5000$ bắt buộc phải là một số nguyên chính xác; (2) kiểm tra chuỗi lịch sử \texttt{metrics.csv} đủ 100 mốc liên tục với thời gian dương và đỉnh khớp đúng \texttt{best\_epoch} lưu bên trong tệp nhị phân \texttt{best.pt}; (3) đối chiếu cấu hình YAML trong checkpoint khớp cấu hình khóa trước; và (4) xác thực chuỗi băm \texttt{SHA-256} của cả tệp manifest chứa ID ảnh lẫn tệp trọng số \texttt{best.pt}.
+\end{quote}
+
+\textbf{Câu 12: Hai tệp \texttt{best.pt} và \texttt{last.pt} khác nhau thế nào về mục đích sử dụng? Khi demo bằng \texttt{src/predict.py} em làm sao tránh lỗi nạp nhầm cấu hình chuẩn hóa giữa CIFAR-10 và CIFAR-100?}
+\begin{quote}
+\textbf{Đáp gọn:} Dạ \texttt{best.pt} lưu bức ảnh chụp tại mốc có validation accuracy cao nhất (nếu hòa điểm giữ mốc sớm hơn) và là tệp duy nhất dùng để suy luận, phân tích lỗi và chấm tập test; còn \texttt{last.pt} luôn cập nhật ở mốc mới nhất kèm trạng thái RNG và vòng quét để phục vụ nối tiếp huấn luyện khi gián đoạn. Trong \texttt{src/predict.py}, em không bắt người dùng truyền tay tham số kiến trúc hay mean/std bên ngoài mà đọc trực tiếp từ điển \texttt{config} đóng gói sẵn bên trong chính tệp checkpoint qua hàm \texttt{checked\_config}, tự động dựng đúng factory mô hình, bộ tên lớp (10 hoặc 100 lớp) và bộ hằng số chuẩn hóa tương ứng, đồng thời xuất kèm mã \texttt{checkpoint\_sha256} vào kết quả JSON để truy xuất nguồn gốc.
+\end{quote}
+
+\vspace{8pt}
+\hrule height 0.8pt
+\vspace{6pt}
+\begin{center}
+    \small\textit{Tài liệu tổng hợp từ mã nguồn, sổ đăng ký thực nghiệm đã xác minh và báo cáo cuối kỳ Nhóm 20 — Chúc Minh bảo vệ xuất sắc!}
+\end{center}
+
+\end{document}

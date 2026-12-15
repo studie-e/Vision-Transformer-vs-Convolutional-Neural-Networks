@@ -1,0 +1,545 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\ExplSyntaxOn
+\cs_if_exist:NF \prop_new_linked:N { \cs_set_eq:NN \prop_new_linked:N \prop_new:N }
+\ExplSyntaxOff
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.88]{Consolas}}{}
+
+\usepackage[a4paper,top=1.9cm,bottom=1.95cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{NavyPrimary}{HTML}{1B365D}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{AmberWarn}{HTML}{B45309}
+\definecolor{SlateDark}{HTML}{1E293B}
+\definecolor{BoxBlueBg}{HTML}{F0F6FF}
+\definecolor{BoxBlueBorder}{HTML}{2563EB}
+\definecolor{BoxGreenBg}{HTML}{ECFDF5}
+\definecolor{BoxGreenBorder}{HTML}{059669}
+\definecolor{BoxAmberBg}{HTML}{FFFBEB}
+\definecolor{BoxAmberBorder}{HTML}{D97706}
+\definecolor{BoxGrayBg}{HTML}{F8FAFC}
+\definecolor{BoxGrayBorder}{HTML}{64748B}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyPrimary,
+    urlcolor=TealAccent,
+    pdftitle={Cam nang Thuyet trinh va Lam chu Ky thuat Du an - Nguyen Thi Lan Anh},
+    pdfauthor={Nguyen Thi Lan Anh - 24022256}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.24}
+\setlist[itemize]{topsep=3pt,itemsep=2.5pt,leftmargin=1.35em}
+\setlist[enumerate]{topsep=3pt,itemsep=3pt,leftmargin=1.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{SlateDark}{\textbf{Cẩm nang Thuyết trình \& Kỹ thuật Dự án} (ViT vs.\ ResNet)}}
+\fancyhead[R]{\footnotesize\textcolor{SlateDark}{Nguyễn Thị Lan Anh — 24022256}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\NoteBox}[4]{%
+    \par\vspace{4pt}%
+    \noindent\fcolorbox{#2}{#1}{%
+        \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+            \vspace{3pt}
+            {\bfseries\textcolor{#2}{#3}}\par\vspace{2pt}
+            #4
+            \vspace{3pt}
+        \end{minipage}%
+    }%
+    \par\vspace{4pt}%
+}
+
+\newcommand{\ScriptBox}[2]{%
+    \NoteBox{BoxGreenBg}{BoxGreenBorder}{#1}{#2}%
+}
+
+\newcommand{\DeepBox}[2]{%
+    \NoteBox{BoxBlueBg}{BoxBlueBorder}{#1}{#2}%
+}
+
+\newcommand{\WarnBox}[2]{%
+    \NoteBox{BoxAmberBg}{BoxAmberBorder}{#1}{#2}%
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ==================== TRANG TIEU DE ====================
+\begin{center}
+    {\Large\bfseries\textcolor{NavyPrimary}{CẨM NANG LÀM CHỦ THUYẾT TRÌNH \& KỸ THUẬT DỰ ÁN}}\\[6pt]
+    {\large\bfseries So sánh Vision Transformer (ViT), ViT-Conv và ResNet trên CIFAR-10 / CIFAR-100}\\[6pt]
+    {\normalsize Tài liệu học sâu cá nhân dành riêng cho \textbf{Nguyễn Thị Lan Anh (MSSV: 24022256)} — Nhóm 20}
+\end{center}
+\vspace{2pt}
+\hrule height 1pt
+\vspace{6pt}
+
+\WarnBox{Bản đồ 3 vùng: ``Phần Lan Anh Thuyết Trình'' vs.\ ``Phần Lan Anh Làm''}{%
+Trong bộ slide cuối (\texttt{Deeplearning.pdf}, 18 trang), nhóm chia thứ tự trình bày theo mạch câu chuyện (từ bài toán/dữ liệu $\to$ kiến trúc $\to$ mở rộng $\to$ kết luận), dẫn đến \textbf{sự lệch pha} giữa những slide Lan Anh đứng nói và toàn bộ mã nguồn/thí nghiệm Lan Anh trực tiếp thiết kế:
+\begin{itemize}
+    \item \textbf{Vùng A — Lan Anh trực tiếp thuyết trình trên slide:}
+    \begin{itemize}
+        \item \emph{Slide 5:} Kiến trúc 2 mô hình đối chứng (trọng tâm là \textbf{ViT tự cài 274.282 tham số} bên phải; đối chiếu ngang tham số với ResNet-20 bên trái).
+        \item \emph{Slide 10:} Kết quả \textbf{Ablation loại bỏ $E_{\text{pos}}$} của ViT (mất 5,57 điểm phần trăm trên validation 50\%) và nhánh thăm dò Swin.
+        \item \emph{Slide 11:} \textbf{Thiết kế mở rộng ViT-Conv} — thay tầng cắt patch độc lập $4\times4$ bằng \texttt{ConvStem} chồng lấp (vùng tiếp nhận $11\times11$ pixel), giữ nguyên 65 token, chỉ tăng $+5.936$ tham số.
+        \item \emph{Slide 12:} \textbf{Kết quả mở rộng RQ1} — biểu đồ tác động tương tác giữa stem tích chập và tỷ lệ dữ liệu, bảng độ chính xác test CIFAR-100 và bảng $\Delta, I$ qua 3 seed.
+        \item \emph{Slide 13 (nửa Attention RQ2):} Biểu đồ 3 chỉ số patch-to-patch attention theo 4 tầng encoder (\texttt{L0}--\texttt{L3}), đối chiếu với nửa phân rã lỗi phân cấp superclass.
+    \end{itemize}
+    \item \textbf{Vùng B — Lan Anh KHÔNG tự viết code nhưng PHẢI nắm để nói trơn tru trên slide mình:}
+    \begin{itemize}
+        \item \emph{Trên Slide 5:} Mô hình \textbf{ResNet-20} (\texttt{272.474} tham số ở CIFAR-10) do \textbf{Minh} cài — cần hiểu vì sao thiết kế ResNet-20 bỏ stem $7\times7$ để khớp ngân sách tham số với ViT (\texttt{-0,66\%}).
+        \item \emph{Trên Slide 10:} Nhánh \textbf{Swin} (\texttt{261.824} tham số) do \textbf{Minh} cài — cần biết Swin dùng \emph{shifted window} cục bộ nên vượt ViT tại 100\% nhưng vẫn thua ResNet.
+        \item \emph{Trên Slide 12:} Các bảng tổng hợp CIFAR-100 test, đối chiếu ảnh theo ID và tính $\Delta, I$ qua 3 seed (\texttt{2026/42}, \texttt{2027/43}, \texttt{2028/44}) là kết quả từ pipeline chia dữ liệu/cổng duyệt test do \textbf{Hiền} viết (\texttt{src/data.py}, \texttt{scripts/evaluate\_extension\_test.py}, \texttt{scripts/rq1\_effects.py}); phần chạy GPU cho bộ 12 lượt seed 42 và seed 43 được thực hiện đồng nhất trên môi trường CUDA do \textbf{Minh} vận hành.
+        \item \emph{Trên Slide 13:} Nửa phân tích \textbf{lỗi trong/khác superclass} (\texttt{-207 / -103 / -65} lỗi khác superclass ở 10\%) là script ghép cặp do \textbf{Hiền} viết (\texttt{scripts/paired\_extension.py}, \texttt{scripts/cifar100\_mapping.py}). Lan Anh nói phần attention, nhưng phải biết kết nối với kết quả phân cấp đó.
+    \end{itemize}
+    \item \textbf{Vùng C — Lan Anh trực tiếp xây dựng sâu trong code nhưng slide chỉ nhắc thoáng qua:}
+    \begin{itemize}
+        \item Toàn bộ kiến trúc \textbf{ViT gốc} (\texttt{src/models/vit.py}, 327 dòng), biến thể ablation \texttt{use\_pos\_embed=False}, và kiến trúc mở rộng \textbf{ViT-Conv} (\texttt{src/models/vit\_conv.py}, 213 dòng).
+        \item Bộ trích xuất bản đồ attention (\texttt{get\_attention\_weights}, \texttt{get\_attention\_map}) và đường ống đo định lượng \textbf{Attention RQ2} (\texttt{scripts/attention\_rq2.py}, 558 dòng) chạy trên toàn bộ \textbf{30 checkpoint $\times$ 5.000 ảnh validation} với hai chế độ \texttt{include\_diag} / \texttt{exclude\_diag} cùng đường nền giải tích phân bố đều.
+        \item Bộ công cụ vẽ sơ đồ kiến trúc, biểu đồ RQ1/RQ2 (\texttt{scripts/make\_vit\_diagram.py}, \texttt{scripts/plot\_lanh\_extension.py}), tài liệu \texttt{docs/lanh-attention-rq2.md} và các mục phương pháp/mở rộng trong báo cáo \texttt{reports/sections/method\_vit.tex}, \texttt{ablation.tex}.
+    \end{itemize}
+\end{itemize}
+}
+
+\NoteBox{BoxGrayBg}{BoxGrayBorder}{Nhắc nhở rà soát nhanh trước giờ thuyết trình (trên file \texttt{Deeplearning.pdf})}{%
+Khi kiểm tra lại 18 trang slide hiện hành trong \texttt{Deeplearning.pdf}, cần lưu ý 3 điểm hình thức để chủ động xử lý hoặc đính chính nếu chưa kịp xuất lại PDF:
+\begin{enumerate}
+    \item \textbf{Trang 5 (slide Lan Anh nói):} Ô chữ ViT đang gõ nhầm ``\texttt{247k tham số}'' ở tiêu đề nhỏ — con số đúng đã kiểm chứng trong code và báo cáo là \textbf{274.282 tham số} (gần 274k, không phải 247k). Nếu chưa sửa kịp trên Canva, khi nói nhớ đọc chính xác là ``hơn 274 nghìn tham số''.
+    \item \textbf{Trang 7:} Hiện là một trang trắng nháp xen giữa Phần 2 và Phần 3 — chú ý bấm qua nhanh hoặc xóa trước khi trình chiếu.
+    \item \textbf{Trang 1 (bìa):} MSSV của bạn Minh đang ghi \texttt{24023636}, khác với mã \texttt{24022406} trong báo cáo LaTeX (\texttt{reports/final.tex}) — nhắc nhóm đối chiếu thống nhất.
+\end{enumerate}
+}
+
+\tableofcontents
+\newpage
+
+% ==================== PHAN 0: NEN TANG TU CON SO 0 ====================
+\section{Phần 0 — Hiểu từ con số 0: Dự án này đang làm gì từ những khái niệm sơ khai nhất?}
+
+Nếu người chấm hỏi hoặc khi tự ôn lại từ đầu trước lúc nhìn vào mã PyTorch, toàn bộ dự án 4 tuần của nhóm có thể hiểu như một \textbf{thí nghiệm khoa học có kiểm soát} xoay quanh một câu hỏi gốc: \emph{``Khi không dùng tập dữ liệu khổng lồ hàng triệu ảnh và giữ nguyên kích thước mạng tương đương nhau, vì sao mô hình tích chập truyền thống (ResNet) lại học tốt hơn Vision Transformer (ViT), và nếu cấy thêm bộ tiền xử lý tích chập vào đầu ViT thì khoảng cách đó đổi ra sao?''}
+
+\subsection{Bức ảnh đi vào mạng dưới dạng 3.072 con số như thế nào?}
+Máy tính không ``nhìn'' thấy con mèo hay chiếc xe tải. Với tập CIFAR-10 và CIFAR-100:
+\begin{itemize}
+    \item Mỗi ảnh có kích thước rất nhỏ: \textbf{32 pixel ngang $\times$ 32 pixel dọc}, mỗi điểm ảnh gồm \textbf{3 kênh màu cơ bản Đỏ -- Lục -- Lam (RGB)}.
+    \item Vì vậy, 1 ảnh thực chất chỉ là một khối số gồm $3 \times 32 \times 32 = 3.072$ giá trị độ sáng. Khi gom nhiều ảnh (ví dụ $B = 128$ ảnh mỗi lần học gọi là một \emph{batch}), đầu vào của mạng là một mảng số 4 chiều ký hiệu $[B, 3, 32, 32]$.
+    \item Trước khi đưa vào mạng, toàn bộ pixel được \textbf{chuẩn hóa (normalization)} bằng cách trừ đi trung bình và chia độ lệch chuẩn của tập train (ví dụ trên CIFAR-10 là $(0{,}4914, 0{,}4822, 0{,}4465)$ và $(0{,}2470, 0{,}2435, 0{,}2616)$) để các con số phân bố quanh 0, giúp quá trình tối ưu ổn định.
+    \item Đầu ra của mạng là một vector gồm $C$ con số thô gọi là \textbf{logits} ($C = 10$ với CIFAR-10, $C = 100$ với CIFAR-100). Lớp có logit lớn nhất chính là nhãn dự đoán (\texttt{argmax}); hàm \texttt{softmax} biến bộ logits này thành $C$ xác suất cộng lại bằng 1 để tính độ tự tin và hàm mất mát.
+\end{itemize}
+
+\subsection{Tích chập (Convolution), kênh (Channel), bước nhảy (Stride) và Vùng tiếp nhận (RF)}
+Phần cốt lõi để hiểu cả ResNet lẫn tầng đầu của ViT / ViT-Conv nằm ở phép tích chập 2D:
+\begin{enumerate}
+    \item \textbf{Bộ lọc (kernel / filter) và Kênh (feature map):} Một bộ lọc $3\times3$ trên ảnh RGB thực chất là một khối trọng số $3 \times 3 \times 3 = 27$ con số (quét cả 3 kênh màu cùng lúc). Khi trượt bộ lọc này qua từng vị trí trên ảnh rồi lấy tổng tích chập tại mỗi điểm, ta thu được \textbf{1 bản đồ đặc trưng (feature map = 1 kênh đầu ra)}. Nếu dùng $K = 16$ bộ lọc độc lập khác nhau (mỗi bộ dò một mẫu khác: cạnh ngang, cạnh dọc, góc, đốm màu...), đầu ra sẽ có đúng \textbf{16 kênh}. Đây chính là quy luật vàng: \emph{số bộ lọc = số kênh đầu ra}.
+    \item \textbf{Bước nhảy (\texttt{stride}) và Đệm viền (\texttt{padding}):}
+    \begin{itemize}
+        \item \texttt{stride = 1, padding = 1} với nhân $3\times3$: giữ nguyên kích thước ảnh ($32\times32 \to 32\times32$), vừa trích xuất đặc trưng vừa không bị mất viền.
+        \item \texttt{stride = 2, padding = 1} với nhân $3\times3$: bộ lọc nhảy cách 2 ô mỗi bước, nên kích thước không gian giảm một nửa ($32\times32 \to 16\times16$, hoặc $16\times16 \to 8\times8$).
+    \end{itemize}
+    \item \textbf{Vùng tiếp nhận (Receptive Field — RF):} Là kích thước vùng pixel trên ảnh gốc mà một điểm đặc trưng ở tầng sâu ``nhìn'' thấy được. Một lớp $3\times3$ chỉ nhìn thấy ô $3\times3$ pixel. Nhưng nếu xếp chồng hai lớp $3\times3$, mỗi ô ở lớp 2 tổng hợp từ $3\times3$ ô của lớp 1 — tức đã bao quát một vùng rộng hơn trên ảnh gốc. Khối \texttt{ConvStem} của Lan Anh xếp 3 lớp $3\times3$ với \texttt{stride = (2, 1, 2)}, tạo ra vùng tiếp nhận đúng $11\times11$ pixel (sẽ chứng minh chi tiết bằng công thức ở Phần II).
+    \item \textbf{BatchNorm và GELU:} Sau phép nhân tuyến tính của tích chập, \texttt{BatchNorm2d} chuẩn hóa phân bố của từng kênh trong batch (giảm hiện tượng giá trị bùng nổ hoặc triệt tiêu), còn hàm kích hoạt \texttt{GELU} (Gaussian Error Linear Unit) tạo tính phi tuyến mượt mà để mạng học được ranh giới phức tạp thay vì chỉ là tổ hợp tuyến tính.
+\end{enumerate}
+
+\subsection{Vision Transformer (ViT) làm việc khác ResNet ở chỗ nào?}
+\begin{itemize}
+    \item \textbf{ResNet (Mạng tích chập — CNN):} Mang sẵn hai giả định bẩm sinh (\emph{inductive bias}) rất mạnh về hình ảnh:
+    \begin{enumerate}
+        \item \emph{Tính cục bộ (locality):} Những pixel đứng cạnh nhau có liên hệ chặt nhất, nên xử lý theo lưới $3\times3$ trước rồi mới gộp dần ra toàn ảnh.
+        \item \emph{Tính đồng biến dịch chuyển (translation equivariance):} Cùng một bộ lọc dùng chung trên khắp bức ảnh — dù cái tai mèo nằm góc trên hay góc dưới thì cùng bộ lọc dò cạnh đó vẫn phát hiện ra. Nhờ hai giả định sẵn có này, CNN cần ít ảnh hơn để học tốt.
+    \end{enumerate}
+    \item \textbf{ViT gốc:} Gần như \emph{gỡ bỏ hai giả định trên}. Nó cắt ảnh $32\times32$ thành lưới $8\times8 = 64$ miếng vuông $4\times4$ gọi là \textbf{patch}, nén mỗi patch (gồm $3 \times 4 \times 4 = 48$ con số) thành một vector $D = 96$ chiều gọi là \textbf{token}.
+    \begin{itemize}
+        \item Nó nhét thêm một vector rỗng mang tên \textbf{CLS token} (đứng ở vị trí 0, đóng vai trò ``đại diện tổng hợp'' để cuối mạng đưa ra dự đoán lớp), tạo thành chuỗi $1 + 64 = 65$ token.
+        \item Vì cơ chế Self-Attention chỉ so sánh các vector từng cặp một mà \emph{không hề biết token nào nằm trái, phải, trên, dưới}, ViT buộc phải cộng thêm một bảng tọa độ học được gọi là \textbf{Positional Embedding ($E_{\text{pos}}$)} kích thước $[1, 65, 96]$.
+        \item Qua 4 tầng \textbf{Self-Attention}, \emph{mọi patch đều nhìn trực tiếp tới cả 64 patch khác ngay từ tầng đầu tiên} thông qua ba phép chiếu Query ($Q$), Key ($K$), Value ($V$) và hàm trọng số:
+        \[
+            \text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V
+        \]
+        Vì không ép buộc nhìn cục bộ từ nhỏ đến lớn và cũng không dùng chung bộ lọc trượt theo không gian ở encoder, ViT phải \emph{tự học cấu trúc hình học 2D từ dữ liệu trắng}. Khi dữ liệu ít, nó yếu hơn hẳn ResNet.
+    \end{itemize}
+    \item \textbf{Ý tưởng mở rộng ViT-Conv (do Lan Anh thiết kế):} Không sửa bên trong 4 tầng Transformer, mà chỉ thay đúng bước cắt patch thô $4\times4$ không chồng lấp ở cửa vào bằng một \textbf{Convolutional Stem} nhỏ ($3\times3 \to 3\times3 \to 3\times3 \to 1\times1$). Mục tiêu là bơm vừa đủ ``cảm quan cạnh và vùng lân cận'' ở mức pixel cho token trước khi đưa vào Transformer, mà vẫn giữ đúng lưới $8\times8 = 64$ patch để đối chiếu công bằng 1-1 với ViT gốc.
+\end{itemize}
+
+\subsection{Học mô hình, chia dữ liệu và kiểm soát công bằng}
+\begin{itemize}
+    \item \textbf{Vì sao cắt dữ liệu xuống 10\%, 50\%, 100\%?} Toàn bộ tập train gốc 50.000 ảnh được tách riêng 5.000 ảnh làm validation cố định; còn lại 45.000 ảnh train được rút lồng nhau ($10\% = 4.500$ ảnh $\subset 50\% = 22.500$ ảnh $\subset 100\% = 45.000$ ảnh). Nếu chỉ thử ở 100\% (4.500 ảnh/lớp trên CIFAR-10), nhiều mô hình trông tương đối ổn; ép xuống 10\% (chỉ 450 ảnh/lớp trên CIFAR-10 và vỏn vẹn \textbf{45 ảnh/lớp} trên CIFAR-100) sẽ bóc trần ngay mô hình nào thực sự tiết kiệm dữ liệu nhờ inductive bias.
+    \item \textbf{Step vs.\ Epoch:} Với batch size $128$, 1 epoch ở mức 10\% tốn $\lceil 4.500 / 128 \rceil = 36$ bước cập nhật trọng số (\emph{step}); mức 50\% tốn $176$ step; mức 100\% tốn $352$ step. Khi train 100 epoch, tổng số bước lần lượt là $3.600$, $17.600$ và $35.200$ — con số $17.600$ bước này chính là nền tảng cho thí nghiệm RQ4 (Fixed Updates) của Minh ở cuối buổi thuyết trình.
+    \item \textbf{Seed và Split ghép cặp:} Mọi thí nghiệm đều chạy trên 3 cặp seed khóa cứng \texttt{(2026, 42)}, \texttt{(2027, 43)}, \texttt{(2028, 44)} (một seed chia split/val, một seed khởi tạo mô hình). Nhờ dùng cùng file manifest kiểm tra bằng mã băm \textbf{SHA-256}, ViT và ViT-Conv của cùng một seed được đánh giá trên \emph{từng bức ảnh giống hệt nhau}, cho phép đo hiệu số ghép cặp $\Delta$ chính xác tới từng ảnh.
+\end{itemize}
+
+\newpage
+
+% ==================== PHAN I: SLIDE LAN ANH THUYET TRINH ====================
+\section{Phần I — Làm chủ tuyệt đối các slide Lan Anh thuyết trình}
+
+Theo phân công trong kịch bản thuyết trình (\texttt{Deeplearning.pdf}), Lan Anh phụ trách nói xuyên suốt 5 mảng trọng tâm: \textbf{Slide 5, Slide 10, Slide 11, Slide 12 và Slide 13 (nửa Attention)}.
+
+\subsection{Slide 5 — Kiến trúc đối chứng: ViT tự cài (bên phải) và đối chiếu ngân sách với ResNet (bên trái)}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\linewidth]{../reports/figures/vit_architecture_lanh.pdf}
+    \caption{Sơ đồ kiến trúc Vision Transformer tự cài do Lan Anh dựng bằng \texttt{scripts/make\_vit\_diagram.py} (\texttt{reports/figures/vit\_architecture\_lanh.pdf}).}
+    \label{fig:vit_arch_la}
+\end{figure}
+
+\DeepBox{Thông số kỹ thuật chính xác cần nắm ở Slide 5 (đối chiếu giữa \texttt{method\_vit.tex} và \texttt{vit.py})}{%
+\begin{itemize}
+    \item \textbf{Đầu vào và tạo token:} Ảnh $[B, 3, 32, 32]$ đi qua lớp \texttt{Conv2d(3, 96, kernel=4, stride=4, bias=True)}. Phép toán này vừa cắt ảnh thành lưới $8\times8 = 64$ patch $4\times4$ \emph{không chồng lấp}, vừa chiếu tuyến tính mỗi patch 48 chiều ($3\times4\times4$) lên $D = 96$ chiều $\to$ tensor $[B, 64, 96]$ ($4.704$ tham số).
+    \item \textbf{Ghép CLS và cộng $E_{\text{pos}}$:} Nối 1 token \texttt{CLS} ($96$ tham số) vào đầu chuỗi được $65$ token $[B, 65, 96]$; cộng bảng nhúng vị trí học được $E_{\text{pos}} \in \mathbb{R}^{1 \times 65 \times 96}$ ($6.240$ tham số) rồi qua Dropout $p=0{,}1$.
+    \item \textbf{Thân 4 Encoder Block (kiến trúc Pre-LN):} Mỗi khối gồm \texttt{LayerNorm} $\to$ \texttt{MHSA} ($h = 4$ head, $d_k = 96/4 = 24$, có \texttt{QKV} và \texttt{Proj}) $\to$ cộng tắt residual; rồi \texttt{LayerNorm} $\to$ \texttt{MLP} ($96 \to 144 \to 96$ với tỷ lệ \texttt{mlp\_ratio = 1,5} và kích hoạt \texttt{GELU}) $\to$ cộng tắt residual. Một block tốn đúng $65.520$ tham số; 4 block tốn $262.080$ tham số ($\approx 95{,}5\%$ toàn mạng).
+    \item \textbf{Đầu phân loại (Head):} Lấy duy nhất trạng thái của token đầu tiên \texttt{x[:, 0]} (tức \texttt{CLS}), đưa qua \texttt{LayerNorm} cuối ($192$ tham số) và tầng \texttt{Linear(96, 10)} ($970$ tham số ở CIFAR-10; $9.700$ tham số ở CIFAR-100). Tổng tham số ViT: \textbf{274.282} trên CIFAR-10 và \textbf{283.012} trên CIFAR-100.
+    \item \textbf{Điểm chạm sang ResNet-20 của Minh (bên trái slide):} ResNet-20 dùng kiểu CIFAR-10 (\texttt{Conv 3x3} $16$ kênh, 3 stage $16/32/64$ kênh mỗi stage 3 \texttt{BasicBlock}, shortcut phương án B bằng \texttt{Conv 1x1}, Global Average Pooling) tổng cộng \textbf{272.474} tham số ở CIFAR-10 (chỉ lệch $-0{,}66\%$ so với ViT) và \textbf{278.324} ở CIFAR-100 ($-1{,}66\%$). Điều này đảm bảo thắng thua không đến từ việc mạng nào ``to'' hơn.
+\end{itemize}
+}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Phân rã từng thành phần tham số của ResNet-20, ViT gốc và ViT-Ablation trên CIFAR-10 (nguồn: \texttt{reports/sections/method\_vit.tex}).}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Thành phần} & \textbf{Số tham số} \\
+\midrule
+ResNet-20 & Stem + 3 stage + shortcut $1\times1$ + Linear & 272.474 \\
+\midrule
+ViT gốc & \texttt{PatchEmbedding} ($4\times4$, stride 4) & 4.704 \\
+ViT gốc & Token \texttt{CLS} + Nhúng vị trí $E_{\text{pos}}$ ($96 + 6.240$) & 6.336 \\
+ViT gốc & 4 khối Pre-LN Transformer ($4 \times 65.520$) & 262.080 \\
+ViT gốc & \texttt{LayerNorm} cuối + đầu \texttt{Linear(96, 10)} & 1.162 \\
+\textbf{Tổng ViT} & \textbf{Độ lệch so với ResNet: $+0{,}66\%$} & \textbf{274.282} \\
+\midrule
+ViT-Ablation & Bỏ tham số học $E_{\text{pos}}$ (thay bằng buffer 0 không học) & \textbf{268.042} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\ScriptBox{Lời nói gợi ý cho Slide 5 (tầm 55--60 giây; lưu ý đính chính nhầm ``247k'' trên slide thành ``274 nghìn'')}{%
+``Ở Slide 5, để so sánh công bằng với kiến trúc CNN, nhóm thiết kế cả hai mô hình đối chứng xoay quanh mức khoảng 274 nghìn tham số — xin lưu ý nhỏ là tiêu đề nhánh phải trên slide đang gõ nhầm thứ tự chữ số là 247k, con số chính xác trong code là \textbf{274.282 tham số}. Nếu bên trái là ResNet-20 của bạn Minh xử lý theo lưới tích chập phân cấp ở độ phân giải đầy đủ $32\times32$, thì ở bên phải, em tự cài đặt Vision Transformer cho ảnh nhỏ bằng cách chia ảnh thành lưới $8\times8 = 64$ patch kích thước $4\times4$ không chồng lấp, chiếu về 96 chiều, ghép thêm một token CLS và cộng nhúng vị trí học được $E_{\text{pos}}$ thành chuỗi 65 token. Chuỗi này đi qua 4 tầng encoder dạng Pre-LN, mỗi tầng 4 head với chiều mỗi head là 24 và MLP hệ số 1,5, trước khi lấy trạng thái CLS để phân loại. Nhờ thiết kế gọn này, ViT chỉ chênh ResNet chưa tới 0,7\% tham số, nên mọi khác biệt hiệu năng phía sau hoàn toàn phản ánh cơ chế học đặc trưng của hai họ kiến trúc.''
+}
+
+\subsection{Slide 10 — Ablation loại bỏ nhúng vị trí $E_{\text{pos}}$ và nhánh thăm dò Swin}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Tổng hợp kết quả Ablation bỏ $E_{\text{pos}}$ và nhánh mở rộng Swin trên CIFAR-10 ($n=3$ seed 42, 43, 44).}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\textbf{Mô hình / Cấu hình} & \textbf{Tỷ lệ dữ liệu} & \textbf{Validation (\%)} & \textbf{Test (\%)} \\
+\midrule
+ViT đầy đủ (có $E_{\text{pos}}$, 274.282 ts) & 50\% (22.500 ảnh) & $68{,}19 \pm 0{,}50$ & $68{,}18 \pm 0{,}38$ \\
+\textbf{ViT-NoPos (bỏ $E_{\text{pos}}$, 268.042 ts)} & \textbf{50\% (22.500 ảnh)} & $\mathbf{62{,}63 \pm 0{,}33}$ & $\mathbf{62{,}21 \pm 0{,}51}$ \\
+\emph{Chênh lệch Ablation (NoPos $-$ ViT)} & \emph{50\%} & \emph{$-5{,}57$ điểm \%} & \emph{$-5{,}97$ điểm \%} \\
+\midrule
+ViT đầy đủ (đối chiếu nhánh Swin) & 10\% / 100\% & $52{,}37$ / $75{,}39$ & $51{,}63$ / $74{,}99$ \\
+Swin thăm dò (do Minh cài, 261.824 ts) & 10\% / 100\% & $51{,}53$ / $78{,}18$ & $50{,}25$ / $77{,}78$ \\
+ResNet-20 (đối chiếu chuẩn CNN) & 10\% / 50\% / 100\% & $74{,}34$ / $88{,}32$ / $91{,}81$ & $73{,}79$ / $87{,}92$ / $91{,}50$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\DeepBox{Bản chất toán học cần hiểu ở Slide 10}{%
+\begin{itemize}
+    \item \textbf{Tại sao bỏ $E_{\text{pos}}$ khiến ViT thành ``túi patch'' (bag-of-patches)?} Không có $E_{\text{pos}}$, phép Self-Attention chỉ phụ thuộc vào tích vô hướng $q_i^\top k_j$ giữa nội dung các vector. Nếu ta tráo ngẫu nhiên vị trí của 64 patch trong ảnh (đưa bánh xe lên nóc nhà, đưa nóc nhà xuống mặt đường), đầu ra ở token CLS hoàn toàn \emph{bất biến hoán vị} — mô hình vẫn dự đoán y hệt. Khi đó ViT chỉ còn nhận diện dựa trên ``thống kê mảnh màu/kết cấu rời rạc'' chứ không còn cấu trúc hình học không gian.
+    \item \textbf{Vì sao chạy Ablation ở mức 50\% mà không phải 10\%?} Tại 50\% (22.500 ảnh), ViT gốc đã học được cấu trúc không gian tương đối ổn định ($68{,}19\%$ val), đủ để tách rõ phần suy giảm do mất thông tin vị trí ($-5{,}57$ điểm trên val; $-5{,}97$ điểm trên test), đồng thời tiết kiệm một nửa thời gian train so với 100\%. Điều đáng chú ý: dù giảm gần 6 điểm, ViT-NoPos vẫn đạt $62{,}21\%$ trên test — chứng tỏ bản thân tập màu sắc và kết cấu cục bộ trong các patch $4\times4$ trên CIFAR-10 đã mang sẵn tín hiệu phân loại đáng kể.
+    \item \textbf{Liên kết sang Swin (nửa dưới slide):} Nhờ chia cửa sổ cục bộ phân cấp ($4\times4$ patch rồi gộp xuống, dịch cửa sổ ở tầng chẵn), Swin khôi phục một phần inductive bias cục bộ nên ở 100\% vượt ViT gốc $+2{,}79$ điểm trên test ($77{,}78\%$ vs.\ $74{,}99\%$). Tuy nhiên ở 10\%, Swin lại tụt nhẹ xuống $50{,}25\%$ và ở mọi mức vẫn thua xa ResNet ($91{,}50\%$). Chính kết quả này đặt ra động cơ trực tiếp cho phần mở rộng: thay vì đổi toàn thân encoder sang Swin, liệu chỉ cần sửa \emph{lớp cắt patch đầu vào} thành tích chập thì ViT có cải thiện được không?
+\end{itemize}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 10 (tầm 50 giây)}{%
+``Trước khi bước sang phần mở rộng, nhóm thực hiện hai kiểm chứng phụ trợ về vai trò của thông tin không gian. Thứ nhất, khi vô hiệu hóa nhúng vị trí $E_{\text{pos}}$ bằng một bộ đệm toàn số 0 ở mức 50\% dữ liệu, toàn bộ 4 tầng Transformer trở thành mô hình bất biến hoán vị dạng túi patch — không phân biệt được thứ tự trên-dưới hay trái-phải của các mảnh ảnh. Độ chính xác giảm đồng loạt trên cả ba seed, tụt trung bình 5,57 điểm phần trăm trên validation và 5,97 điểm trên test. Thứ hai, ở nhánh thăm dò Swin do bạn Minh triển khai, việc đưa chú ý cửa sổ cục bộ phân cấp giúp Swin vượt ViT 2,79 điểm khi đủ 100\% dữ liệu, nhưng lại hơi kém hơn ở mức 10\% và vẫn thua xa ResNet. Hai tín hiệu này gợi ý rằng điểm nghẽn nằm ngay ở cách ViT nhìn không gian lân cận ngay từ lớp đầu vào.''
+}
+
+\subsection{Slide 11 — Thiết kế kiến trúc mở rộng ViT-Conv (Thay bước cắt patch thô bằng ConvStem)}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\linewidth]{../results/extension/attention/vit_vs_vit_conv_stem_diagram.pdf}
+    \caption{So sánh cấu trúc đầu vào giữa ViT gốc và ViT-Conv (nguồn: \texttt{results/extension/attention/vit\_vs\_vit\_conv\_stem\_diagram.pdf}).}
+    \label{fig:stem_diagram}
+\end{figure}
+
+\DeepBox{3 lý do kỹ thuật làm cho thiết kế \texttt{ViT-Conv} trở thành thí nghiệm đối chứng rất ``sạch''}{%
+\begin{enumerate}
+    \item \textbf{Cô lập đúng một biến độc lập duy nhất:} Trong \texttt{src/models/vit\_conv.py}, toàn bộ 4 khối \texttt{TransformerBlock}, \texttt{cls\_token}, \texttt{pos\_embed}, \texttt{LayerNorm}, hàm head, optimizer \texttt{AdamW} ($lr = 10^{-3}$, weight decay $0{,}05$), warmup 5 epoch và 100 epoch cosine decay \emph{được giữ nguyên 100\%}. Thứ duy nhất thay đổi là thay \texttt{PatchEmbedding} (\texttt{Conv2d 4x4, s=4}) bằng \texttt{ConvStem}.
+    \item \textbf{Chồng lấp biên giới patch bằng vùng tiếp nhận $11\times11$ pixel:} Chuỗi 3 lớp tích chập $3\times3$ với số kênh \texttt{(16, 16, 32)} và bước nhảy \texttt{(2, 1, 2)}, mỗi lớp kèm \texttt{BatchNorm2d + GELU}, rồi kết thúc bằng một phép chiếu tuyến tính \texttt{Conv 1x1} sang $96$ chiều (theo đúng thiết kế của Xiao et al., 2021). Khác với patch $4\times4$ cắt cứng làm đứt đôi đường nét ở rìa mỗi ô $4\times4$, mỗi token xuất ra từ \texttt{ConvStem} mang thông tin tích lũy từ một vùng tiếp nhận chồng lấp rộng \textbf{$11\times11$ pixel}.
+    \item \textbf{Giữ nguyên đúng 65 token và ngân sách $+2{,}1\%$ tham số:} Tổng hệ số giảm mẫu $2 \times 1 \times 2 = 4$ vẫn đưa ảnh $32\times32$ về lưới $8\times8 = 64$ token (cộng $1$ \texttt{CLS} $= 65$). Độ phức tạp self-attention $\mathcal{O}(N^2 D)$ được giữ y nguyên, đồng thời cho phép đo và so sánh trực tiếp bản đồ attention trên từng tọa độ lưới $[8, 8]$ ở RQ2. Stem mới chỉ tốn $10.640$ tham số thay vì $4.704$, tức chỉ tăng đúng \textbf{$+5.936$ tham số} ($+2{,}16\%$ ở CIFAR-10; $+2{,}10\%$ ở CIFAR-100 — dưới xa ngưỡng $3\%$ đã cam kết).
+\end{enumerate}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 11 (tầm 60 giây)}{%
+``Từ câu hỏi đó, ở Slide 11, em thiết kế biến thể mở rộng ViT-Conv theo hướng tiếp cận của Xiao và cộng sự năm 2021 với nguyên tắc cô lập hoàn toàn biến thí nghiệm. Thay vì dùng một phép nhân chập $4\times4$ stride 4 cắt rời ảnh thành 64 ô độc lập, em thay bằng khối \texttt{ConvStem} gồm ba tầng tích chập $3\times3$ liên tiếp có số kênh 16, 16 và 32, bước nhảy 2, 1 và 2 kèm BatchNorm và GELU, rồi dùng một tầng chiếu tuyến tính $1\times1$ đưa về đúng 96 chiều. Nhờ tổng bước nhảy vẫn bằng 4, đầu ra giữ nguyên lưới $8\times8$ tương ứng 65 token, cho phép tái sử dụng toàn bộ 4 tầng encoder, nhúng vị trí và cấu hình AdamW như ViT gốc, đồng thời tạo ra vùng tiếp nhận chồng lấp $11\times11$ pixel để khâu nối thông tin biên giữa các patch. Cách thiết kế này chỉ làm tăng thêm 5.936 tham số — tức khoảng 2,1\% tổng số tham số của mô hình.''
+}
+
+\subsection{Slide 12 — Kết quả RQ1: Tác động của ConvStem theo độ giàu dữ liệu ($\Delta$ và $I$)}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\linewidth]{../results/extension/attention/stem_delta_vs_ratio.pdf}
+    \caption{Chênh lệch hiệu năng ghép cặp $\Delta = \text{Acc}(\text{ViT-Conv}) - \text{Acc}(\text{ViT})$ trên validation theo từng seed và trung bình 3 seed (\texttt{results/extension/attention/stem\_delta\_vs\_ratio.pdf}).}
+    \label{fig:stem_delta}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Kết quả kiểm thử trên tập test CIFAR-100 và hiệu ứng ghép cặp ($\Delta$, $I$) qua $n=3$ seed (nguồn: \texttt{results/extension/test/summary.csv} và \texttt{rq1\_effects\_cifar100.csv}).}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Mô hình / Chỉ số} & \textbf{10\% (45 ảnh/lớp)} & \textbf{50\% (225 ảnh/lớp)} & \textbf{100\% (450 ảnh/lớp)} \\
+\midrule
+ResNet-20 (test CIFAR-100, \%) & $31{,}06 \pm 1{,}73$ & $57{,}75 \pm 0{,}79$ & $66{,}25 \pm 0{,}51$ \\
+ViT gốc (test CIFAR-100, \%) & $18{,}17 \pm 0{,}68$ & $36{,}96 \pm 0{,}17$ & $46{,}68 \pm 0{,}79$ \\
+\textbf{ViT-Conv (test CIFAR-100, \%)} & $\mathbf{19{,}89 \pm 0{,}15}$ & $\mathbf{37{,}75 \pm 0{,}29}$ & $46{,}59 \pm 0{,}37$ \\
+\midrule
+\textbf{$\Delta$ test (ViT-Conv $-$ ViT, điểm \%)} & $\mathbf{+1{,}72 \pm 0{,}69}$ & $+0{,}79 \pm 0{,}42$ & $-0{,}09 \pm 0{,}74$ \\
+\emph{Từng seed 42 / 43 / 44 (test CIFAR-100)} & $+2{,}40$ / $+1{,}73$ / $+1{,}02$ & $+0{,}71$ / $+0{,}42$ / $+1{,}25$ & $-0{,}51$ / $-0{,}52$ / $+0{,}76$ \\
+\textbf{Tương tác $I = \Delta_{0{,}10} - \Delta_{1{,}00}$ (điểm \%)} & \multicolumn{3}{c}{$\mathbf{+1{,}81 \pm 1{,}38}$ \; (\emph{Val CIFAR-100: $+2{,}49 \pm 1{,}05$})} \\
+\midrule
+$\Delta$ validation CIFAR-10 (điểm \%) & $-0{,}46 \pm 1{,}80$ & $-0{,}12 \pm 0{,}83$ & $+0{,}01 \pm 0{,}65$ \\
+\emph{Từng seed 42 / 43 / 44 (val CIFAR-10)} & $+0{,}56$ / $+0{,}60$ / $-2{,}54$ & $+0{,}82$ / $-0{,}76$ / $-0{,}42$ & $-0{,}52$ / $-0{,}18$ / $+0{,}74$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\DeepBox{Cách đọc dữ liệu thông minh và trung thực cho Slide 12}{%
+\begin{itemize}
+    \item \textbf{Chú ý mật độ ảnh trên mỗi lớp (yếu tố then chốt lý giải khác biệt giữa CIFAR-10 và CIFAR-100):}
+    Ở mức 10\% của CIFAR-10, vẫn có tới $4.500 / 10 = \mathbf{450}$ ảnh cho mỗi lớp — ngang ngửa với mức 100\% của CIFAR-100 ($45.000 / 100 = \mathbf{450}$ ảnh/lớp)! Chỉ ở mức 10\% của CIFAR-100 ($4.500 / 100 = \mathbf{45}$ ảnh/lớp), dữ liệu mới thực sự rơi vào vùng ``rất khan hiếm''.
+    \item \textbf{Xu hướng nhất quán trên CIFAR-100:} Ở mức 45 ảnh/lớp, \texttt{ConvStem} giúp tăng ở cả 3/3 seed ($+2{,}40; +1{,}73; +1{,}02$, trung bình $+1{,}72$ điểm tức tăng gần $9{,}5\%$ tương đối trên nền $18{,}17\%$). Đến 50\% mức tăng thu hẹp còn $+0{,}79$ điểm; đến 100\% hầu như triệt tiêu hoàn toàn ($-0{,}09$ điểm). Do đó, chỉ số tương tác $I = \Delta_{0{,}10} - \Delta_{1{,}00}$ dương ở cả 3/3 seed ($+2{,}91; +2{,}25; +0{,}26$ trên test; $+3{,}54; +2{,}48; +1{,}44$ trên val), khẳng định đúng giả thuyết: \emph{lợi ích của convolutional stem co lại khi dữ liệu dồi dào dần}.
+    \item \textbf{Tại sao trên CIFAR-10 kết luận ``phụ thuộc seed''?} Vì ở 10\% CIFAR-10 (450 ảnh/lớp), seed 42 và 43 tăng nhẹ ($+0{,}56$ và $+0{,}60$), riêng seed 44 tụt $-2{,}54$, kéo trung bình thành $-0{,}46 \pm 1{,}80$. Và trên test ở mức 10\% / 50\% / 100\% CIFAR-10, ViT-Conv đạt $51{,}44 / 67{,}16 / 74{,}74\%$ — gần như sát với ViT ($51{,}63 / 68{,}18 / 74{,}99\%$).
+    \item \textbf{Đỉnh kết luận RQ1 không được bỏ quên:} Dù ViT-Conv giúp ViT cải thiện rõ ở chế độ 45 ảnh/lớp, ResNet-20 vẫn đạt $31{,}06\% \to 57{,}75\% \to 66{,}25\%$ trên test CIFAR-100 — tức vẫn \emph{cao hơn ViT-Conv tới hơn 11--20 điểm phần trăm}. Một stem tích chập nông đầu vào không thể thay thế toàn bộ kiến trúc phân cấp tích chập nhiều tầng ở cỡ 280 nghìn tham số.
+\end{itemize}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 12 (tầm 70 giây)}{%
+``Slide 12 trình bày kết quả thực nghiệm cho RQ1 qua ba cặp seed độc lập. Điểm mấu chốt để đọc biểu đồ này là số ảnh trên mỗi lớp: ở mức 10\% của CIFAR-10 đã có 450 ảnh/lớp — bằng đúng mức 100\% của CIFAR-100 — nên trên CIFAR-10, hai mô hình gần như hòa nhau và hiệu số $\Delta$ dao động theo seed, chẳng hạn seed 44 âm 2,54 điểm. Nhưng khi chuyển sang CIFAR-100 ở mức 10\%, nơi mỗi lớp chỉ còn vỏn vẹn 45 ảnh, \texttt{ConvStem} giúp ViT tăng đều trên cả ba seed, đạt trung bình $+1{,}72$ điểm phần trăm trên tập test (tăng khoảng 9,5\% tương đối từ nền 18,17\%). Lợi thế này thu hẹp còn $+0{,}79$ điểm ở mức 50\% và gần như triệt tiêu ở 100\% ($\Delta = -0{,}09$), cho ra chỉ số tương tác $I$ dương ở cả ba seed trên cả validation lẫn test. Tuy nhiên, ResNet-20 vẫn dẫn đầu tuyệt đối với 66,25\% trên CIFAR-100 test, cho thấy chỉ cấy thêm một stem nông chưa đủ bù đắp hết inductive bias của toàn mạng CNN.''
+}
+
+\subsection{Slide 13 — Phân tích cơ chế RQ2: Dịch chuyển phân bổ Attention và lỗi phân cấp}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\linewidth]{../results/extension/attention/attention_by_layer_3seed.pdf}
+    \caption{Ba chỉ số patch-to-patch attention qua 4 tầng encoder (nguồn: \texttt{results/extension/attention/attention\_by\_layer\_3seed.pdf}).}
+    \label{fig:attn_rq2}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Thay đổi attention giữa ViT-Conv và ViT ($\text{ViT-Conv} - \text{ViT}$) trên CIFAR-100 (5.000 ảnh validation, $n=3$ seed, trích \texttt{paired\_stem\_deltas\_by\_layer.csv}).}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Tầng} & \textbf{$\Delta$ Khoảng cách (patch)} & \textbf{$\Delta$ Entropy chuẩn hóa} & \textbf{$\Delta$ Tỷ trọng cục bộ} \\
+\midrule
+CIFAR-100 10\% (\texttt{include\_diag}) & \textbf{L0} & $+0{,}007$ & $-0{,}001$ & $\mathbf{-0{,}0213}$ \\
+CIFAR-100 10\% (\texttt{include\_diag}) & \textbf{L1} & $-0{,}020$ & $\mathbf{+0{,}0580}$ & $+0{,}0049$ \\
+\midrule
+CIFAR-100 100\% (\texttt{include\_diag}) & \textbf{L0} & $\mathbf{+0{,}269}$ & $-0{,}012$ & $\mathbf{-0{,}0681}$ \\
+CIFAR-100 100\% (\texttt{include\_diag}) & \textbf{L1} & $\mathbf{+0{,}398}$ & $\mathbf{+0{,}0565}$ & $\mathbf{-0{,}0401}$ \\
+CIFAR-100 100\% (\texttt{exclude\_diag}) & \textbf{L0} & $+0{,}204$ & $-0{,}012$ & $\mathbf{-0{,}0534}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\DeepBox{Cách nối hai nửa Slide 13 (nửa lỗi của Hiền + nửa Attention của Lan Anh) và luận điểm phản chứng sắc bén}{%
+\begin{itemize}
+    \item \textbf{Ý nghĩa trực giác của 3 chỉ số Attention:}
+    \begin{enumerate}
+        \item \emph{Local Attention Ratio (Tỷ trọng cục bộ, bán kính Chebyshev $\le 1$):} Tổng trọng số một patch dành cho chính nó và tối đa 8 ô láng giềng sát cạnh (tức vùng $3\times3$ trên lưới patch $8\times8$). Chỉ số này càng cao $\implies$ tầng attention đang bận gom thông tin lân cận.
+        \item \emph{Mean Attention Distance:} Khoảng cách Euclid trung bình (tính theo đơn vị ô patch hoặc pixel $= 4 \times \text{patch}$) mà mỗi patch ``nhìn'' tới các patch khác.
+        \item \emph{Normalized Entropy ($H / \ln K$):} Đo độ ``trải đều'' hay ``tập trung'' của sự chú ý (gần 1 nghĩa là nhìn tản đều khắp nơi như nền ngẫu nhiên đều; thấp hơn nghĩa là hội tụ vào vài điểm nổi bật).
+    \end{enumerate}
+    \item \textbf{Điều thú vị quan sát được (từ \texttt{L0} sang \texttt{L1}):} Khi gắn \texttt{ConvStem}, vì lớp tích chập phía dưới đã gom sẵn đặc trưng cục bộ trong vùng $11\times11$ pixel, tầng \texttt{L0} của ViT-Conv không cần dồn quá nhiều trọng số vào lân cận nữa — \textbf{Local Attention Ratio ở L0 giảm đồng loạt} (CIFAR-100 10\% giảm $-0{,}0213$; 100\% giảm mạnh $-0{,}0681$ khi giữ đường chéo và vẫn giảm $-0{,}0534$ khi bỏ đường chéo). Cùng lúc, \texttt{Mean Distance} ở L0--L1 tăng lên khi đủ dữ liệu ($+0{,}27$ và $+0{,}40$ ô patch) và \texttt{Entropy} ở L1 mở rộng thêm ($+0{,}057$--$+0{,}058$).
+    \item \textbf{Nửa kia của Slide 13 (phần phân cấp của Hiền để Lan Anh hiểu ngữ cảnh chung):} Ở 10\% CIFAR-100, Hiền tách lỗi theo 20 superclass và phát hiện ViT-Conv giảm rất mạnh số ca \emph{nhầm sang superclass khác} ($-207; -103; -65$ ảnh qua 3 seed), đổi lại chỉ tăng nhẹ nhầm giữa các loài gần nhau trong cùng superclass ($+81; 0; +20$), nhờ vậy tăng ròng số ảnh đúng ($+126; +103; +45$). Ngược lại ở 100\%, lỗi khác superclass tăng lên ($+120; +37; +56$).
+    \item \textbf{Điểm phản biện khoa học ăn điểm tuyệt đối:} Tuyệt đối \textbf{không được khẳng định} ``nhờ giảm Local Ratio ở L0 nên ViT-Conv chính xác hơn''. Lý do: mức giảm Local Ratio mạnh nhất lại xảy ra tại \textbf{100\% CIFAR-100 ($-6{,}81$ điểm)} — chính là nơi độ chính xác tổng bị tụt ($\Delta < 0$)! Vì vậy, tập chỉ số này \emph{chỉ mô tả sự dịch chuyển cách phân bổ attention khi đầu vào đã qua tích chập}, chứ chưa phải bằng chứng nhân quả trực tiếp lý giải vì sao $\Delta$ dương ở 10\%.
+\end{itemize}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 13 — Phần Attention của Lan Anh (tầm 65 giây)}{%
+``Sang Slide 13 để trả lời RQ2 về cơ chế bên trong: cùng với phân tích lỗi phân cấp 20 superclass trên CIFAR-100 do Hiền thực hiện, em trích xuất bản đồ attention 64$\times$64 patch-to-patch trên 5.000 ảnh validation qua cả 30 checkpoint ở cả hai chế độ có và không tính đường chéo tự chú ý. Kết quả cho thấy một sự dịch chuyển rất rõ: vì ConvStem đã xử lý sẵn ngữ cảnh cục bộ trong vùng $11\times11$ pixel, tầng encoder đầu tiên L0 của ViT-Conv giảm tỷ trọng chú ý cục bộ so với ViT gốc — giảm 2,13 điểm phần trăm ở mức 10\% và giảm tới 6,81 điểm ở mức 100\% trên CIFAR-100, ngay cả khi đã loại đường chéo vẫn giảm 5,34 điểm — đồng thời tầng L0 và L1 đẩy khoảng cách chú ý trung bình ra xa hơn và tăng độ trải entropy ở L1. Tuy nhiên, điểm chúng em nhấn mạnh là trung thực khoa học: sự thay đổi chú ý này mạnh nhất ở mức 100\%, nơi mà hiệu số độ chính xác lại không dương, nên nó mới ghi nhận sự tái phân bổ chú ý khi đặc trưng đầu vào đổi từ patch thô sang feature map tích chập chứ chưa thể kết luận là nguyên nhân nhân quả trực tiếp tạo ra độ lợi ở mức 10\%.''
+}
+
+\newpage
+
+% ==================== PHAN II: CHIEU SAU KY THUAT LAN ANH XAY DUNG ====================
+\section{Phần II — Hiểu thật sâu toàn bộ phần Lan Anh trực tiếp xây dựng trong dự án}
+
+Đây là phần để trả lời chắc chắn mọi câu hỏi ``xoáy code'' của giảng viên hướng dẫn hoặc hội đồng về các tệp mà tên Lan Anh đứng tác giả chính.
+
+\subsection{Giải phẫu chi tiết \texttt{src/models/vit.py} (327 dòng)}
+
+File \texttt{src/models/vit.py} cài đặt ViT từ đầu không mượn backbone ngoài (như \texttt{timm}), bảo toàn khả năng bóc tách trọng số attention và bật/tắt \texttt{pos\_embed}:
+\begin{enumerate}
+    \item \textbf{\texttt{PatchEmbedding} (dòng 35--58):} Thực chất dùng một lớp duy nhất \texttt{nn.Conv2d(3, 96, kernel\_size=4, stride=4)}. Việc dùng \texttt{Conv2d} với \texttt{kernel = stride = 4} cho ra kết quả toán học \emph{giống hệt} cắt ảnh $32\times32$ thành 64 ô $4\times4$ rồi nhân ma trận tuyến tính từ $48 \to 96$, nhưng chạy nhanh hơn trên CUDA và xuất thẳng shape $[B, 96, 8, 8]$, sau đó gọi \texttt{flatten(2).transpose(1, 2)} để đổi sang $[B, 64, 96]$. Số tham số: $3 \times 4 \times 4 \times 96 + 96\text{ (bias)} = 4.608 + 96 = \mathbf{4.704}$.
+    \item \textbf{\texttt{MultiHeadSelfAttention} (dòng 61--112):}
+    \begin{itemize}
+        \item Chiếu gộp một lần \texttt{self.qkv = nn.Linear(96, 288, bias=True)} để sinh cả $Q, K, V$ một lượt ($96 \times 288 + 288 = 27.936$ tham số), rồi chia thành 4 head $[B, 4, 65, 24]$.
+        \item Tính điểm tương đồng \texttt{(q @ k.transpose(-2, -1)) * (24 ** -0.5)} thành $[B, 4, 65, 65]$, qua \texttt{softmax(dim=-1)}.
+        \item \textbf{Móc trích xuất attention cho nghiên cứu (\texttt{self.\_attn\_weights}):} Ngay sau bước \texttt{softmax} (trước khi nhân \texttt{attn\_drop}), module lưu lại \texttt{self.\_attn\_weights = attn.detach()}. Lệnh \texttt{.detach()} cực kỳ quan trọng vì nó cắt bản sao này khỏi đồ thị tính đạo hàm (autograd), tránh làm rò rỉ bộ nhớ VRAM GPU trong quá trình train 100 epoch!
+        \item Qua \texttt{self.proj = nn.Linear(96, 96)} ($96 \times 96 + 96 = 9.312$ tham số). Tổng cho khối MHSA: $27.936 + 9.312 = \mathbf{37.248}$.
+    \end{itemize}
+    \item \textbf{\texttt{MLP} (dòng 115--135) và \texttt{TransformerBlock} (dòng 138--167):}
+    \begin{itemize}
+        \item Với \texttt{mlp\_ratio = 1,5}, chiều ẩn là $96 \times 1{,}5 = \mathbf{144}$. Hai lớp \texttt{Linear(96, 144)} và \texttt{Linear(144, 96)} kẹp \texttt{GELU} và \texttt{Dropout(0.1)} tiêu tốn $(96 \times 144 + 144) + (144 \times 96 + 96) = 13.968 + 13.920 = \mathbf{27.888}$ tham số.
+        \item Hai \texttt{LayerNorm(96)} trước MHSA và MLP (chuẩn \textbf{Pre-LN} giúp gradient truyền mượt ở ViT nhỏ hơn Post-LN) tốn $2 \times (96\text{ scale} + 96\text{ bias}) = \mathbf{384}$ tham số.
+        \item Cộng lại đúng \textbf{65.520 tham số/block} ($37.248 + 27.888 + 384$). Nhân 4 block ra \textbf{262.080}.
+    \end{itemize}
+    \item \textbf{Chế độ Ablation \texttt{use\_pos\_embed = False} (dòng 197--203):} Thay vì xóa bỏ phép cộng có thể gây sai lệch nhánh code, dòng 202 gọi \texttt{self.register\_buffer('pos\_embed', torch.zeros(1, 65, 96))}. Trong PyTorch, \texttt{register\_buffer} lưu tensor toàn số 0 không tính gradient (\texttt{requires\_grad=False}), không cập nhật và không tính vào bộ đếm \texttt{trainable parameters}, làm tổng tham số giảm chính xác $65 \times 96 = 6.240$ (từ $274.282 \to 268.042$).
+    \item \textbf{Khởi tạo trọng số (dòng 215--228):} \texttt{cls\_token} và \texttt{pos\_embed} khởi tạo phân phối chuẩn cắt cụt \texttt{trunc\_normal\_(std=0.02)} (chuẩn của ViT gốc/DeiT); mọi lớp \texttt{Linear} dùng \texttt{xavier\_uniform\_} và bias bằng 0; mọi lớp \texttt{LayerNorm} khởi tạo weight bằng 1, bias bằng 0.
+\end{enumerate}
+
+\subsection{Giải phẫu chi tiết \texttt{src/models/vit\_conv.py} (213 dòng): Đếm tham số và Chứng minh Vùng tiếp nhận $11\times11$}
+
+\DeepBox{Kiểm chứng từng phép tính bên trong \texttt{ConvStem} (\texttt{stem\_channels = (16, 16, 32)})}{%
+\begin{enumerate}
+    \item \textbf{Đếm chính xác từng tham số (từ $3 \to 16 \to 16 \to 32 \to 96$):}
+    \begin{itemize}
+        \item \emph{Tầng 1:} \texttt{Conv2d(3, 16, k=3, s=2, p=1, bias=False)} ($3\times3\times3\times16 = 432$) + \texttt{BatchNorm2d(16)} ($16\gamma + 16\beta = 32$) $\implies \mathbf{464}$ tham số. Kích thước không gian: $[B, 16, 16, 16]$.
+        \item \emph{Tầng 2:} \texttt{Conv2d(16, 16, k=3, s=1, p=1, bias=False)} ($3\times3\times16\times16 = 2.304$) + \texttt{BatchNorm2d(16)} ($32$) $\implies \mathbf{2.336}$ tham số. Kích thước: $[B, 16, 16, 16]$.
+        \item \emph{Tầng 3:} \texttt{Conv2d(16, 32, k=3, s=2, p=1, bias=False)} ($3\times3\times16\times32 = 4.608$) + \texttt{BatchNorm2d(32)} ($64$) $\implies \mathbf{4.672}$ tham số. Kích thước: $[B, 32, 8, 8]$.
+        \item \emph{Tầng 4 (chiếu tuyến tính):} \texttt{Conv2d(32, 96, k=1, s=1, p=0, bias=True)} ($1\times1\times32\times96 + 96 = 3.072 + 96$) $\implies \mathbf{3.168}$ tham số. Kích thước: $[B, 96, 8, 8]$.
+        \item \emph{Tổng kết:} $464 + 2.336 + 4.672 + 3.168 = \mathbf{10.640}$ tham số. Trừ đi $4.704$ của \texttt{PatchEmbedding}, ta có độ chênh lệch cố định $\mathbf{+5.936}$ tham số. Tổng ViT-Conv là \textbf{280.218} (CIFAR-10) và \textbf{288.948} (CIFAR-100). (Các lớp \texttt{Conv2d} dùng khởi tạo \texttt{kaiming\_normal\_(mode='fan\_out')} đồng bộ với tiêu chuẩn ResNet).
+    \end{itemize}
+    \item \textbf{Chứng minh toán học Vùng tiếp nhận (Receptive Field = $11\times11$, không phải $7\times7$):}
+    Áp dụng công thức tích lũy chuẩn của mạng tích chập qua 4 tầng $(\text{kernel } k_\ell, \text{stride } s_\ell)$:
+    \[
+        R_\ell = R_{\ell-1} + (k_\ell - 1) \cdot J_{\ell-1}, \qquad J_\ell = J_{\ell-1} \cdot s_\ell
+    \]
+    với $R_0 = 1, J_0 = 1$ tại mặt phẳng ảnh gốc:
+    \begin{itemize}
+        \item Sau Tầng 1 ($k_1=3, s_1=2$): $R_1 = 1 + (3-1)\cdot 1 = \mathbf{3}$; bước nhảy tích lũy $J_1 = 1 \times 2 = 2$.
+        \item Sau Tầng 2 ($k_2=3, s_2=1$): $R_2 = 3 + (3-1)\cdot 2 = \mathbf{7}$; bước nhảy tích lũy $J_2 = 2 \times 1 = 2$.
+        \item Sau Tầng 3 ($k_3=3, s_3=2$): $R_3 = 7 + (3-1)\cdot 2 = \mathbf{11}$; bước nhảy tích lũy $J_3 = 2 \times 2 = 4$.
+        \item Sau Tầng 4 ($k_4=1, s_4=1$): $R_4 = 11 + (1-1)\cdot 4 = \mathbf{11}$; $J_4 = 4$.
+    \end{itemize}
+    Như vậy một token đầu ra của \texttt{ConvStem} có tâm cách nhau 4 pixel nhưng nhìn trùm qua một vùng rộng tới \textbf{$11\times11$ pixel} trên ảnh gốc $32\times32$! (Lưu ý: bản ghi chú slide nháp đầu tiên của nhóm từng viết nhầm là $7\times7$ do quên cộng lớp thứ 3, nhưng hiện file slide \texttt{Deeplearning.pdf} trang 11 và báo cáo \texttt{extension.tex} đều đã chuẩn hóa thành $11\times11$ pixel).
+\end{enumerate}
+}
+
+\subsection{Giải phẫu đường ống đo lường Attention RQ2 (\texttt{scripts/attention\_rq2.py}, 558 dòng)}
+
+Đây là một trong những đóng góp định lượng công phu nhất của Lan Anh, kiểm thử trên toàn bộ \textbf{5.000 ảnh validation $\times$ 30 checkpoint} (12 lượt ViT, 12 lượt ViT-Conv ở hai mức $10\%/100\%$ trên cả CIFAR-10 và CIFAR-100, cùng 6 lượt \texttt{ref\_nopos} ở mức $50\%$ để kiểm chứng tính hợp lệ của phép đo):
+
+\begin{enumerate}
+    \item \textbf{Loại bỏ CLS và chuẩn hóa lại xác suất patch-to-patch:} Tensor attention thô từ \texttt{get\_attention\_weights()} có dạng $[B, H, 65, 65]$ với hàng 0 và cột 0 thuộc về \texttt{CLS}. Code cắt bỏ hàng 0 và cột 0 bằng \texttt{raw\_p2p = attn[:, :, 1:, 1:]} (được $[B, 4, 64, 64]$), đồng thời lưu riêng khối lượng attention đổ vào CLS (\texttt{cls\_mass = attn[:, :, 1:, 0].mean(-1)} — thực tế rất nhỏ, chỉ tầm $0{,}8\%$--$1{,}9\%$). Vì 64 ô patch chưa cộng bằng 1 sau khi cắt CLS, script bắt buộc chia lại cho tổng từng hàng:
+    \begin{itemize}
+        \item Chế độ \textbf{\texttt{include\_diag} ($K=64$):} Giữ nguyên ô đường chéo $A[i, i]$ (mức độ một patch nhìn vào chính mình) và chuẩn hóa từng hàng sao cho $\sum_{j=0}^{63} \tilde{A}_{i,j} = 1$.
+        \item Chế độ \textbf{\texttt{exclude\_diag} ($K=63$):} Nhân mặt nạ $(1 - I_{64})$ để triệt tiêu $A[i, i] = 0$, sau đó chuẩn hóa trên 63 ô còn lại. Làm song song hai chế độ nhằm loại trừ khả năng chỉ số thay đổi chỉ vì mô hình dồn trọng số vào bản thân ô đó (\emph{self-attention diag}) chứ không phải nhìn lân cận xung quanh.
+    \end{itemize}
+    \item \textbf{Công thức 3 chỉ số hình học trên lưới $8\times8$:} Mỗi patch $i$ có tọa độ lưới $(r_i, c_i) \in \{0,\dots,7\}^2$:
+    \begin{align*}
+        d_{\text{Euclid}}(i, j) &= \sqrt{(r_i - r_j)^2 + (c_i - c_j)^2} \quad (\text{đổi sang pixel: } \times 4), \\
+        \text{LocalMask}(i, j) &= \mathbb{I}\big[\max(|r_i - r_j|, |c_i - c_j|) \le 1\big] \quad (\text{bán kính Chebyshev} \le 1, \text{ vùng } 3\times3), \\
+        \text{MeanDist} &= \frac{1}{64} \sum_{i, j} \tilde{A}_{i, j} \, d_{\text{Euclid}}(i, j), \qquad
+        \text{LocalRatio} = \frac{1}{64} \sum_{i, j} \tilde{A}_{i, j} \, \text{LocalMask}(i, j), \\
+        H_{\text{norm}} &= \frac{1}{64 \ln K} \sum_{i=0}^{63} \left(-\sum_{j=0}^{63} \tilde{A}_{i, j} \ln \max(\tilde{A}_{i, j}, 10^{-12})\right) \in [0, 1].
+    \end{align*}
+    \item \textbf{Nghiệm giải tích \texttt{uniform\_attention\_baseline}:} Nếu một tầng không học được gì mà chỉ chú ý đều khắp nơi ($\tilde{A}_{i,j} = 1/K$), xác suất lý thuyết sẽ là:
+    \begin{itemize}
+        \item Với \texttt{include\_diag} ($K=64$): \texttt{MeanDist} $= 4{,}1365$ patch ($16{,}55$ px), \texttt{LocalRatio} $= 0{,}1182$ ($11{,}82\%$), $H_{\text{norm}} = 1{,}0000$.
+        \item Với \texttt{exclude\_diag} ($K=63$): \texttt{MeanDist} $= 4{,}2021$ patch ($16{,}81$ px), \texttt{LocalRatio} $= 0{,}1042$ ($10{,}42\%$), $H_{\text{norm}} = 1{,}0000$.
+    \end{itemize}
+    Nhờ đường chấm ngang baseline giải tích này trên biểu đồ Hình~\ref{fig:attn_rq2}, ta nhìn thấy ngay: từ \texttt{L0} lên \texttt{L3}, mọi mô hình đều có xu hướng tiệm cận đường phân bố đều ($H_{\text{norm}}$ tăng từ $\sim 0{,}86 \to 0{,}95$ và \texttt{LocalRatio} giảm về đường nền $\sim 0{,}10$), tức chú ý cục bộ tập trung mạnh nhất ở các tầng đầu rồi hòa trộn toàn cục ở các tầng sâu.
+    \item \textbf{Kiểm định chéo với Ablation \texttt{ViT-NoPos} (\texttt{ref\_nopos}):} Khi bỏ $E_{\text{pos}}$ ở mức 50\% CIFAR-10, \texttt{LocalRatio} ở tầng L0 tụt từ $0{,}1857$ (ViT có $E_{\text{pos}}$) xuống $0{,}1645$ và \texttt{MeanDist} tăng từ $3{,}687 \to 3{,}901$ patch. Điều này chứng minh bộ đo lường phát hiện đúng cấu trúc không gian: \emph{khi mất tọa độ, đầu vào bị ``mù khoảng cách'' nên đánh mất ngay độ tập trung cục bộ ở L0}.
+\end{enumerate}
+
+\newpage
+
+% ==================== PHAN III: 12 CAU HOI VAN DAP ====================
+\section{Phần III — Bộ 12 câu hỏi vấn đáp \& phản biện (nhắm đúng Lan Anh)}
+
+\subsection{Sáu câu hỏi nhắm vào các slide Lan Anh trực tiếp thuyết trình}
+
+\begin{enumerate}
+    \item \textbf{Hỏi (Slide 5):} \emph{Tại sao ViT lại biến thành một ``cái túi patch'' khi bỏ $E_{\text{pos}}$, nhưng khi bỏ rồi nó vẫn đạt tới $62{,}21\%$ trên CIFAR-10 test thay vì tụt về mức đoán mò $10\%$?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Vì phép Self-Attention xử lý tập hợp vector theo từng cặp $q_i^\top k_j$ mà không hề phụ thuộc thứ tự chỉ số trong chuỗi — tráo vị trí 64 patch vẫn cho ra cùng biểu diễn ở CLS. Tuy nhiên nó không về $10\%$ vì trên tập ảnh nhỏ 10 lớp như CIFAR-10, bản thân phân bố màu sắc và họa tiết trong từng miếng $4\times4$ (như màu xanh bầu trời ở lớp \emph{airplane} hay mảng sóng biển ở \emph{ship}) đã đủ mang tín hiệu phân biệt ở mức $62\%$; $E_{\text{pos}}$ quyết định phần quan hệ cấu trúc hình dáng còn lại ($+5{,}97$ điểm test).
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 5):} \emph{Tại sao trong \texttt{PatchEmbedding} của ViT em lại gọi hàm \texttt{nn.Conv2d} thay vì dùng hàm cắt patch rồi nhân \texttt{nn.Linear}? Chẳng phải ViT không dùng tích chập sao?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Về mặt toán học, \texttt{Conv2d(3, 96, kernel=4, stride=4)} tương đương tuyệt đối 100\% với việc cắt ảnh thành 64 khối $4\times4\times3$ không chồng lấp, trải phẳng thành vector 48 chiều rồi nhân cùng một ma trận \texttt{Linear(48, 96)}. Vì bước nhảy đúng bằng kích thước nhân (\texttt{stride = kernel = 4}), các ô không hề giao nhau như tích chập thực thụ. Em chọn \texttt{Conv2d} vì đây là cách cài chuẩn của ViT gốc và PyTorch giúp tránh thao tác \texttt{unfold/reshape} thủ công, cho phép phần cứng GPU thực thi nhanh hơn.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 11):} \emph{Nếu thay bằng một lớp \texttt{Conv 7x7} hoặc hai lớp \texttt{Conv 3x3} thì sao? Vì sao lại chọn đúng chuỗi \texttt{(16, 16, 32)} với bước nhảy \texttt{(2, 1, 2)} rồi còn thêm lớp \texttt{1x1}?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Thứ nhất, nhóm kế thừa thiết kế chuẩn từ bài báo của Xiao et al.\ (2021) với tổng bước nhảy $2\times1\times2 = 4$ để đầu ra vừa khít lưới $8\times8 = 64$ token như ViT gốc. Thứ hai, chuỗi ba lớp $3\times3$ tiết kiệm tham số hơn hẳn một nhân lớn $7\times7$ hay $11\times11$ nhưng vẫn đạt vùng tiếp nhận chồng lấp $11\times11$ pixel và chèn thêm phi tuyến GELU + BatchNorm vào giữa. Cuối cùng, lớp chiếu $1\times1$ ở cuối không dùng kích hoạt để thực hiện phép ánh xạ tuyến tính thuần sang 96 chiều giống đúng vai trò lớp chiếu patch trước khi cộng $E_{\text{pos}}$. Chọn chuỗi kênh \texttt{(16, 16, 32)} giúp tổng độ phình tham số chỉ là $+5.936$ ($\approx +2{,}1\%$), giữ so sánh công bằng dưới trần $+3\%$.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 12):} \emph{Tại sao trên CIFAR-10 mức 10\% \texttt{ConvStem} lại không giúp thắng ổn định như trên CIFAR-100 mức 10\% ($\Delta$ dương 3/3 seed)?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Vì tỷ lệ $10\%$ của CIFAR-10 ($4.500 / 10$) cho mỗi lớp tới \textbf{450 ảnh huấn luyện} — bằng đúng lượng ảnh/lớp của mức 100\% trên CIFAR-100! Với 450 ảnh/lớp, ViT gốc đã đủ mẫu để tự học dần quan hệ biên giữa các patch nên stem tích chập không còn tạo lợi thế rõ rệt (lại bị nhiễu ngẫu nhiên từ seed 44 ở CIFAR-10 làm $\Delta = -2{,}54$). Ngược lại, ở 10\% CIFAR-100 mỗi lớp chỉ có 45 ảnh, ViT gốc thiếu mẫu nặng nên inductive bias của \texttt{ConvStem} phát huy tác dụng đồng loạt ở cả 3 seed ($+1{,}72$ điểm test).
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 12):} \emph{Chỉ số tương tác $I = \Delta_{0{,}10} - \Delta_{1{,}00}$ đạt $+1{,}81 \pm 1{,}38$ điểm trên test (với độ lệch chuẩn $1{,}38$ khá lớn so với $1{,}81$). Nhóm có tự tin khẳng định ý nghĩa thống kê của nó không?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Nhóm diễn đạt rất thận trọng dựa trên 3 cặp seed ghép cặp chứ không thổi phồng p-value: tuy độ lớn trung bình dao động giữa các seed (trên test seed 42/43/44 là $+2{,}91 / +2{,}25 / +0{,}26$; trên validation là $+3{,}54 / +2{,}48 / +1{,}44$), dấu dương xuất hiện ở \textbf{cả 3/3 seed ghép cặp} trên CIFAR-100 ở cả validation lẫn test. Điều đó cho thấy xu hướng nhất quán ``lợi ích của ConvStem rõ ở 45 ảnh/lớp và thu hẹp về gần 0 khi lên 450 ảnh/lớp'', trong khi trên CIFAR-10 ($I = -0{,}47 \pm 2{,}44$) nhóm kết luận rõ là chưa ổn định và phụ thuộc seed.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 13):} \emph{Tại sao ở 10\% CIFAR-100, chỉ số \texttt{Local Attention Ratio} ở L0 chỉ giảm $-2{,}13$ điểm mà accuracy lại tăng; còn ở 100\% nó giảm tới $-6{,}81$ điểm thì accuracy lại giảm nhẹ? Vậy bản đồ attention này có mâu thuẫn với mục tiêu mở rộng không?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Không mâu thuẫn mà đây là một \emph{phát hiện phản chứng} quan trọng. Nó chứng minh rằng việc thay đổi sang \texttt{ConvStem} thực sự làm tầng L0 giảm bớt nhu cầu gom lân cận (vì stem đã gom sẵn trong vùng $11\times11$) và giải phóng L0--L1 vươn ra xa hơn. Nhưng sự dịch chuyển hình học này \emph{xảy ra mạnh nhất khi mô hình nhìn nhiều dữ liệu (100\%)} — lúc mà ưu thế chống overfitting của \texttt{ConvStem} đã hết và phần dư của stem đôi khi làm mất chi tiết sắc nét của từng pixel dẫn tới giảm nhẹ accuracy ($\Delta = -0{,}09$ test). Do đó nhóm chỉ kết luận đây là bằng chứng mô tả cơ chế tái phân bổ chú ý, không đánh đồng nó với nguyên nhân nhân quả của mức lợi $10\%$.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Sáu câu hỏi xoáy sâu vào code và toán học mà Lan Anh tự thiết kế}
+
+\begin{enumerate}
+    \setcounter{enumi}{6}
+    \item \textbf{Hỏi (\texttt{vit.py}):} \emph{Em dùng Pre-LN thay vì Post-LN như Transformer nguyên bản (Vaswani 2017) nhằm mục đích gì?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Trong Post-LN, lớp \texttt{LayerNorm} đặt nằm trên nhánh chính sau phép cộng residual, khiến gradient ở các tầng dưới dễ bị biến dạng hoặc cần chiến lược warmup rất nhạy khi mạng không quá lớn hoặc học với ít dữ liệu. Đặt \texttt{LayerNorm} trước mỗi khối MHSA và MLP (Pre-LN) giữ cho nhánh tắt residual thành một ``đường cao tốc đồng nhất'' dẫn thẳng gradient từ đầu ra về lớp đầu vào, giúp ViT hội tụ ổn định ngay từ đầu với 100 epoch.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{vit.py}):} \emph{Khi lưu \texttt{self.\_attn\_weights = attn.detach()} để trích xuất cho RQ2, tại sao phải có \texttt{.detach()} và nếu đo vào lúc train thì ảnh hưởng ra sao?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Thứ nhất, \texttt{detach()} ngắt tensor $[B, 4, 65, 65]$ khỏi đồ thị autograd của PyTorch nên khi chạy \texttt{loss.backward()}, nó không làm giữ thêm bộ nhớ activation hoặc truyền ngược sai vào bản sao. Thứ hai, trong lúc \texttt{train()}, PyTorch tự động lưu các bản sao qua từng batch nếu không giải phóng, còn khi chạy RQ2 ta bật \texttt{model.eval()} và \texttt{with torch.inference\_mode():} (hoặc \texttt{no\_grad}) thì không có Dropout hay đồ thị gradient nào, đảm bảo ma trận xác suất softmax thu được phản ánh đúng 100\% mô hình suy luận.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{vit\_conv.py}):} \emph{Chứng minh nhanh tại sao chuỗi 3 lớp \texttt{Conv 3x3} stride \texttt{(2, 1, 2)} lại cho vùng tiếp nhận $11\times11$ pixel, và công thức tổng quát là gì?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Em áp dụng hệ thức truy hồi $R_\ell = R_{\ell-1} + (k_\ell - 1)\cdot J_{\ell-1}$ với $J_\ell = J_{\ell-1}\cdot s_\ell$. Bắt đầu từ pixel đơn ($R_0=1, J_0=1$): sau lớp 1 ($k=3, s=2$) được $R_1=3, J_1=2$; sau lớp 2 ($k=3, s=1$) được $R_2=3+2\times2=7, J_2=2$; sau lớp 3 ($k=3, s=2$) được $R_3=7+2\times2=11, J_3=4$; lớp chiếu $1\times1$ ($k=1$) giữ nguyên $R_4=11$. Như vậy dù khoảng cách tâm giữa hai token kề nhau chỉ là $4$ pixel, mỗi token đã tổng hợp thông tin chồng lấp từ một cửa sổ $11\times11$ pixel.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{vit\_conv.py}):} \emph{Trong \texttt{src/models/vit\_conv.py}, em khởi tạo \texttt{Conv2d} bằng \texttt{kaiming\_normal\_} với \texttt{nonlinearity='relu'} dù hàm kích hoạt phía sau dùng \texttt{GELU}. Có sai lệch gì không?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Đây là thực hành chuẩn để giữ đồng bộ quy ước khởi tạo với khối tích chập trong ResNet: cả \texttt{ReLU} và \texttt{GELU} đều triệt tiêu phần âm (khác nhau nhỏ ở vùng gần 0) nên phương sai giữ ổn định tín hiệu truyền thẳng của \texttt{kaiming\_normal\_} (\texttt{fan\_out}, hệ số $\sqrt{2/n}$) hoạt động tốt cho cả hai, hơn nữa ngay phía sau mỗi lớp Conv là \texttt{BatchNorm2d} lập tức đưa phân bố kênh về trung bình 0 phương sai 1 trước khi đưa vào \texttt{GELU}.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{attention\_rq2.py}):} \emph{Tại sao trong \texttt{attention\_rq2.py}, em bắt buộc phải báo cáo song song cả hai chế độ \texttt{include\_diag} và \texttt{exclude\_diag}?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Trong lưới $3\times3$ quanh một ô (khoảng cách Chebyshev $\le 1$), ô đường chéo $A[i, i]$ (tức mức độ một patch tự nhìn chính nó, có khoảng cách $= 0$) thường chiếm tỷ trọng cao hơn bất kỳ ô nào khác ($\approx 2\% - 4\%$ so với nền $1/64 = 1{,}56\%$). Nếu một mô hình tăng độ tự tin bằng cách chỉ tự nhìn chính nó nhiều hơn thì cả \texttt{LocalRatio} lẫn \texttt{MeanDist} đều bị kéo lệch theo dù không hề nhìn hàng xóm xung quanh. Báo cáo thêm \texttt{exclude\_diag} (ép $A[i, i] = 0$, chuẩn hóa lại 63 ô lân cận) giúp chứng minh độ giảm local ratio ở L0 không phải là ảo giác từ ô đường chéo.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{attention\_rq2.py}):} \emph{Khi tổng hợp số liệu trên 5.000 ảnh validation của \texttt{attention\_rq2.py}, vì sao em viết hàm trả về \texttt{sum} theo từng batch rồi mới chia cho $N = 5.000$ ở cuối, chứ không lấy trung bình của từng batch rồi cộng chia lại?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Vì $5.000$ ảnh với \texttt{batch\_size = 256} sẽ cho 19 batch đầy (256 ảnh) và 1 batch cuối chỉ có $5.000 - 19\times256 = \mathbf{136}$ ảnh. Nếu lấy \texttt{.mean()} trên từng batch rồi lấy trung bình cộng của 20 con số đó thì batch cuối chỉ có 136 ảnh sẽ bị gán trọng số ngang bằng một batch 256 ảnh, gây sai số thống kê nhẹ. Bằng cách dùng \texttt{.sum(dim=0)} ở mỗi batch và chia tổng cuối cho đúng \texttt{total\_images = 5000}, giá trị trung bình toàn tập chính xác tuyệt đối tới từng chữ số thập phân bất kể chọn batch size nào (64, 128 hay 256).
+    \end{itemize}
+\end{enumerate}
+
+\end{document}

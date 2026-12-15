@@ -146,7 +146,7 @@ def plot_stem_delta_vs_ratio(
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc='upper center', ncol=4, frameon=False, fontsize=9.5, bbox_to_anchor=(0.5, 0.99))
     fig.suptitle(
-        'Hiệu quả thay Convolutional Stem theo quy mô dữ liệu (từ bảng validation đã xác minh của Hiền)',
+        'Hiệu quả thay Convolutional Stem theo quy mô dữ liệu',
         fontsize=11.5, fontweight='bold', y=1.04,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.92])
@@ -189,7 +189,7 @@ def plot_stem_comparison_diagram(
         'Ô 4×4 rời rạc · [B, 96, 8, 8] → [B, 64, 96]', '#dceeff', '#1f77b4')
 
     # Bottom branch: ViT-Conv (căn giữa trên dãy 4 khối đỏ 1.95..7.49 để không chạm hộp Ảnh vào)
-    ax.text(4.72, 2.30, 'Nhánh 2: ViT-Conv (ConvStem chồng lấp RF 7×7 — 10.640 params, +5.936)',
+    ax.text(4.72, 2.30, 'Nhánh 2: ViT-Conv (ConvStem chồng lấp RF 11×11 — 10.640 params, +5.936)',
             ha='center', va='center', fontsize=9.0, fontweight='bold', color='#c0392b')
     box(1.95, 0.72, 1.25, 1.25, 'Conv 3×3\ns=2, p=1', '3→16\nBN+GELU\n16×16 (464)', '#fdecea', '#c0392b')
     box(3.38, 0.72, 1.25, 1.25, 'Conv 3×3\ns=1, p=1', '16→16\nBN+GELU\n16×16 (2.336)', '#fdecea', '#c0392b')

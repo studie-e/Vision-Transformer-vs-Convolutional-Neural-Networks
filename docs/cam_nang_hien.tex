@@ -1,0 +1,471 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\ExplSyntaxOn
+\cs_if_exist:NF \prop_new_linked:N { \cs_set_eq:NN \prop_new_linked:N \prop_new:N }
+\ExplSyntaxOff
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.88]{Consolas}}{}
+
+\usepackage[a4paper,top=1.9cm,bottom=1.95cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{NavyPrimary}{HTML}{1B365D}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{AmberWarn}{HTML}{B45309}
+\definecolor{SlateDark}{HTML}{1E293B}
+\definecolor{BoxBlueBg}{HTML}{F0F6FF}
+\definecolor{BoxBlueBorder}{HTML}{2563EB}
+\definecolor{BoxGreenBg}{HTML}{ECFDF5}
+\definecolor{BoxGreenBorder}{HTML}{059669}
+\definecolor{BoxAmberBg}{HTML}{FFFBEB}
+\definecolor{BoxAmberBorder}{HTML}{D97706}
+\definecolor{BoxGrayBg}{HTML}{F8FAFC}
+\definecolor{BoxGrayBorder}{HTML}{64748B}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyPrimary,
+    urlcolor=TealAccent,
+    pdftitle={Cam nang Thuyet trinh va Lam chu Ky thuat Du an - Nguyen Thi Hien},
+    pdfauthor={Nguyen Thi Hien - 24022321}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.24}
+\setlist[itemize]{topsep=3pt,itemsep=2.5pt,leftmargin=1.35em}
+\setlist[enumerate]{topsep=3pt,itemsep=3pt,leftmargin=1.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{SlateDark}{\textbf{Cẩm nang Thuyết trình \& Kỹ thuật Dự án} (ViT vs.\ ResNet)}}
+\fancyhead[R]{\footnotesize\textcolor{SlateDark}{Nguyễn Thị Hiền — 24022321}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\NoteBox}[4]{%
+    \par\vspace{4pt}%
+    \noindent\fcolorbox{#2}{#1}{%
+        \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+            \vspace{3pt}
+            {\bfseries\textcolor{#2}{#3}}\par\vspace{2pt}
+            #4
+            \vspace{3pt}
+        \end{minipage}%
+    }%
+    \par\vspace{4pt}%
+}
+
+\newcommand{\ScriptBox}[2]{%
+    \NoteBox{BoxGreenBg}{BoxGreenBorder}{#1}{#2}%
+}
+
+\newcommand{\DeepBox}[2]{%
+    \NoteBox{BoxBlueBg}{BoxBlueBorder}{#1}{#2}%
+}
+
+\newcommand{\WarnBox}[2]{%
+    \NoteBox{BoxAmberBg}{BoxAmberBorder}{#1}{#2}%
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ==================== TRANG TIEU DE ====================
+\begin{center}
+    {\Large\bfseries\textcolor{NavyPrimary}{CẨM NANG LÀM CHỦ THUYẾT TRÌNH \& KỸ THUẬT DỰ ÁN}}\\[6pt]
+    {\large\bfseries So sánh Vision Transformer (ViT), ViT-Conv và ResNet trên CIFAR-10 / CIFAR-100}\\[6pt]
+    {\normalsize Tài liệu học sâu cá nhân dành riêng cho \textbf{Nguyễn Thị Hiền (MSSV: 24022321)} — Nhóm 20}
+\end{center}
+\vspace{2pt}
+\hrule height 1pt
+\vspace{6pt}
+
+\WarnBox{Bản đồ 3 vùng: ``Phần Hiền Thuyết Trình'' vs.\ ``Phần Hiền Làm''}{%
+Trong bộ slide cuối (\texttt{Deeplearning.pdf}, 18 trang), Hiền mở màn và giữ nhịp dữ liệu/đối chiếu lỗi ở nửa đầu, đồng thời gánh toàn bộ hạ tầng kiểm chứng khoa học suốt 4 tuần:
+\begin{itemize}
+    \item \textbf{Vùng A — Hiền trực tiếp thuyết trình trên slide:}
+    \begin{itemize}
+        \item \emph{Slide 1--3:} Giới thiệu nhóm, lộ trình 5 phần, bài toán $32\times32$ và \textbf{4 câu hỏi nghiên cứu (RQ1--RQ4)}.
+        \item \emph{Slide 4:} \textbf{Dữ liệu \& Giao thức} — tách 45.000 train / 5.000 val phân tầng; tập con lồng $10\% \subset 50\% \subset 100\%$; test độc lập 10.000 ảnh; augmentation và 3 cặp seed \texttt{(2026,42), (2027,43), (2028,44)}.
+        \item \emph{Slide 8:} \textbf{Data Scaling (CIFAR-10)} — ResNet vượt ViT ở cả 3 mức ($+22{,}16 / +19{,}74 / +16{,}51$ điểm test).
+        \item \emph{Slide 9:} \textbf{Lỗi ghép cặp 50\%} — 4 ô (\texttt{3.207,7 / 382,0 / 1.208,3 / 202,0}), bóc 3 lớp \texttt{cat/bird/deer} và ảnh \texttt{Index 10617} vs.\ \texttt{1589}.
+        \item \emph{Slide 13 (nửa lỗi phân cấp RQ2):} Tách 20 superclass CIFAR-100 (giảm lỗi khác superclass $-207/-103/-65$ ở 10\%; \texttt{skunk} $+16/+14/+12$ trên 50 ảnh).
+        \item \emph{Cộng thêm Slide 14 (dịch ảnh RQ3):} Hiền viết code đo \texttt{validation\_translations.py} (sụt mạnh hơn ở 4 px trong 12/12 cặp) dù Minh thuyết trình phần này.
+    \end{itemize}
+    \item \textbf{Vùng B — Hiền KHÔNG tự viết code nhưng PHẢI nắm để nói chuẩn:}
+    \begin{itemize}
+        \item \emph{Slide 8:} Mô hình đứng sau đường cong là \textbf{ResNet-20} (\textbf{Minh}, \texttt{SGD}) và \textbf{ViT} (\textbf{Lan Anh}, \texttt{AdamW}).
+        \item \emph{Slide 9:} Ảnh chú ý \texttt{Index 10617} và \texttt{1589} trích từ hook trong \texttt{src/models/vit.py} của \textbf{Lan Anh}.
+        \item \emph{Slide 13:} Nửa còn lại là 3 chỉ số attention \texttt{L0--L3} của \textbf{Lan Anh} — cần nối mượt vì sao chúng không đồng biến nhân quả ở 100\%.
+        \item \emph{Vận hành GPU:} Các lượt seed 42 và 43 chạy đồng nhất trên môi trường CUDA do \textbf{Minh} phụ trách; Hiền chạy smoke và các lượt đối chứng CPU/GPU mở rộng.
+    \end{itemize}
+    \item \textbf{Vùng C — Hiền trực tiếp xây dựng sâu trong code nhưng ít hiện trên slide:}
+    \begin{itemize}
+        \item Hạ tầng chia dữ liệu chống rò rỉ \texttt{src/data.py} (532 dòng: phân tầng, lồng nhau, khóa \texttt{manifest\_sha256}).
+        \item Bộ đánh giá \& ``cổng khóa test'' một lần: \texttt{src/evaluate.py}, \texttt{scripts/evaluate\_final.py}, \texttt{scripts/evaluate\_extension\_test.py} (\texttt{preflight()} khóa đủ 18 nền + 36 mở rộng).
+        \item Hệ thống thống kê ghép cặp, 20 superclass và dịch ảnh (\texttt{analyze\_hien\_week3.py}, \texttt{reproduce\_week4.py}, \texttt{cifar100\_mapping.py}, \texttt{paired\_extension.py}, \texttt{rq1\_effects.py}, \texttt{validation\_translations.py}, \texttt{baseline\_class\_errors.py}) cùng ghép báo cáo cuối (\texttt{reports/final.tex}, \texttt{extension.tex}).
+    \end{itemize}
+\end{itemize}
+}
+
+\NoteBox{BoxGrayBg}{BoxGrayBorder}{Nhắc nhở rà soát nhanh trước giờ thuyết trình (trên file \texttt{Deeplearning.pdf})}{%
+Hiền là người mở đầu (Slide 1--4) và tổng kiểm tra số liệu cho cả nhóm, nên cần để ý 3 điểm nhỏ trong file \texttt{Deeplearning.pdf}:
+\begin{enumerate}
+    \item \textbf{Trang 1 (bìa):} MSSV của bạn Minh đang ghi \texttt{24023636}, khác với \texttt{24022406} trong báo cáo LaTeX (\texttt{reports/final.tex}) — thống nhất trước với nhóm.
+    \item \textbf{Trang 5:} Ô chữ bên ViT ghi nhầm ``\texttt{247k}'' thay vì \textbf{274.282 tham số} (Lan Anh nói nhưng Hiền nên biết để nhắc nhóm chỉnh).
+    \item \textbf{Trang 7:} Hiện là một trang trắng nháp nằm ngay trước Slide 8 của Hiền — chú ý xóa trang trắng này hoặc bấm qua nhanh để mạch chuyển từ Phần 2 sang Phần 3 không bị khựng.
+\end{enumerate}
+}
+
+\tableofcontents
+\newpage
+
+% ==================== PHAN 0: NEN TANG TU CON SO 0 ====================
+\section{Phần 0 — Hiểu từ con số 0: Tại sao đánh giá và kiểm chứng khoa học mới là ``xương sống'' của dự án?}
+
+Nhiều người mới nhìn thường nghĩ chỉ cần viết code định nghĩa mô hình rồi nhấn nút cho chạy là xong. Thực tế trong nghiên cứu học sâu, \textbf{nếu cách chia dữ liệu bị rò rỉ, hoặc so sánh hai mô hình trên hai tập ảnh khác nhau, hoặc cứ chạy thử rồi nhìn trộm tập test để chỉnh siêu tham số}, thì toàn bộ kết quả phía sau đều vô nghĩa về mặt khoa học. Phần việc của Hiền chính là dựng ra ``luật chơi bất biến'' và ``kính hiển vi thống kê'' cho cả nhóm.
+
+\subsection{Từ một bức ảnh số hóa đến bài toán chia tập dữ liệu an toàn}
+\begin{itemize}
+    \item \textbf{Dữ liệu gốc CIFAR-10 và CIFAR-100:} Cả hai tập đều có tổng cộng \textbf{60.000 ảnh màu} rất nhỏ ($32\times32\times3 = 3.072$ con số mỗi ảnh), chia sẵn làm \textbf{50.000 ảnh gốc để học} (\texttt{train=True}) và \textbf{10.000 ảnh gốc để thi thật} (\texttt{train=False} — gọi là tập \emph{test}). CIFAR-10 chia đều thành 10 lớp (6.000 ảnh/lớp); CIFAR-100 chia đều thành 100 lớp chi tiết (\emph{fine classes}), mỗi lớp gom nhóm trong \textbf{20 lớp cha} (\emph{coarse / superclass}, mỗi superclass chứa đúng 5 lớp con).
+    \item \textbf{Tại sao không được dùng tập test trong lúc luyện mô hình hay chọn epoch?} Nếu chọn checkpoint tốt nhất dựa trên tập test (hoặc điều chỉnh learning rate sau khi xem điểm test), ta đã vô tình ``học thuộc đề thi''. Vì vậy Hiền phải chẻ 50.000 ảnh học gốc thành:
+    \begin{itemize}
+        \item \textbf{5.000 ảnh Validation (tập duyệt):} Hoàn toàn độc lập, dùng để chọn \texttt{best.pt} theo từng epoch và chạy mọi thí nghiệm chẩn đoán (ghép lỗi, chú ý attention, dịch ảnh).
+        \item \textbf{45.000 ảnh Train thực sự:} Rồi từ 45.000 ảnh này rút tiếp xuống các mức \textbf{10\%} ($4.500$ ảnh), \textbf{50\%} ($22.500$ ảnh) và \textbf{100\%} ($45.000$ ảnh).
+    \end{itemize}
+    \item \textbf{Tại sao các tập con 10\% $\subset$ 50\% $\subset$ 100\% phải ``lồng nhau'' (nested) và ``phân tầng'' (stratified)?}
+    \begin{itemize}
+        \item \emph{Phân tầng (Stratified):} Mỗi lớp luôn có đúng tỷ lệ bằng nhau — ở CIFAR-100 mức 10\%, mỗi lớp trong 100 lớp phải có chính xác $4.500 / 100 = \mathbf{45}$ ảnh train và $5.000 / 100 = \mathbf{50}$ ảnh val, tuyệt đối không để lớp có 50 ảnh lớp còn 40 ảnh.
+        \item \emph{Lồng nhau (Nested):} Tập 50\% phải chứa trọn vẹn 100\% số ảnh của tập 10\% cộng thêm phần mới. Nhờ vậy khi độ chính xác tăng từ 10\% lên 50\%, ta chắc chắn đó là hiệu ứng \emph{thêm dữ liệu mới}, chứ không phải do vô tình bốc trúng 4.500 ảnh khác dễ hơn hay khó hơn!
+    \end{itemize}
+\end{itemize}
+
+\subsection{Ma trận tiền xử lý: Augmentation và Chuẩn hóa RGB khác nhau ở chỗ nào?}
+\begin{itemize}
+    \item \textbf{Data Augmentation (chỉ bật ở Train, cấm tuyệt đối ở Val và Test):} Trong lúc học, mỗi khi lấy một ảnh $32\times32$, \texttt{src/data.py} đệm thêm 4 pixel viền xung quanh thành $40\times40$ rồi cắt ngẫu nhiên lại $32\times32$ (\texttt{RandomCrop(32, padding=4)}), kèm lật gương trái--phải với xác suất 50\% (\texttt{RandomHorizontalFlip}). Việc này giúp mạng không học vẹt tọa độ tuyệt đối của pixel. Khi chấm điểm Validation hay Test (\texttt{make\_eval\_transform}), ảnh được giữ nguyên vẹn để phép đo xác định 100\%.
+    \item \textbf{Chuẩn hóa theo từng dataset:} Dải độ sáng $(0..1)$ được đưa về quanh 0 bằng trung bình và độ lệch chuẩn đo chuẩn cho từng tập: CIFAR-10 dùng $(0{,}4914, 0{,}4822, 0{,}4465) / (0{,}2470, 0{,}2435, 0{,}2616)$, còn CIFAR-100 dùng $(0{,}5071, 0{,}4867, 0{,}4408) / (0{,}2675, 0{,}2565, 0{,}2761)$.
+\end{itemize}
+
+\subsection{3 cặp Seed, SHA-256 và phép đối sánh ghép cặp (Paired Evaluation)}
+\begin{itemize}
+    \item \textbf{Vì sao không chạy 1 lần rồi kết luận?} Khởi tạo trọng số ngẫu nhiên, thứ tự xáo trộn batch và cách chọn 5.000 ảnh val có thể làm độ chính xác lệch 1--2 điểm \%. Do đó cả nhóm khóa 3 cặp \texttt{(split\_seed, train\_seed)} cố định là \texttt{(2026, 42)}, \texttt{(2027, 43)}, \texttt{(2028, 44)} — báo cáo mọi chỉ số dưới dạng $\text{Mean} \pm \text{Sample SD}$ ($n=3$).
+    \item \textbf{Mã băm SHA-256 là gì?} Là ``dấu vân tay toán học'' dài 64 ký tự thập lục phân của một tệp hoặc một danh sách chỉ số ảnh. Chỉ cần đổi thứ tự 1 chỉ số ảnh trong manifest hoặc sửa 1 byte trọng số trong \texttt{best.pt}, mã SHA-256 đổi khác hoàn toàn. Hiền dùng \texttt{manifest\_sha256} và \texttt{checkpoint\_sha256} để bảo đảm \emph{cặp ResNet--ViT hay cặp ViT--ViT-Conv luôn thi trên từng ID ảnh giống hệt nhau}.
+    \item \textbf{Sức mạnh của ghép cặp theo từng ảnh:} Thay vì chỉ nhìn trung bình tổng thể (ví dụ 68,2\% vs.\ 68,1\%), lưu \texttt{predictions\_val.json} theo từng ID ảnh giúp trả lời câu hỏi sâu hơn nhiều: \emph{``Trong 5.000 ảnh đó, bao nhiêu ảnh mô hình A làm đúng mà B làm sai, tập trung vào lớp nào, và là sai trong cùng lớp cha hay nhầm hẳn sang lớp cha khác?''}
+\end{itemize}
+
+\newpage
+
+% ==================== PHAN I: SLIDE HIEN THUYET TRINH ====================
+\section{Phần I — Làm chủ tuyệt đối các slide Hiền thuyết trình (và các điểm giao)}
+
+Theo phân công trong kịch bản nhóm (\texttt{Deeplearning.pdf}), Hiền trình bày các phần mở đầu dữ liệu, Scaling, Ghép cặp lỗi và Phân rã lỗi phân cấp RQ2: \textbf{Slide 1--4, Slide 8, Slide 9 và Slide 13 (nửa lỗi phân cấp)}. Ngoài ra Hiền nên nắm sẵn Slide 14 (nửa dịch ảnh) vì mình là tác giả code đo lường.
+
+\subsection{Slide 1--4 — Mở màn, 4 câu hỏi nghiên cứu (RQ1--RQ4) và Giao thức dữ liệu}
+
+\DeepBox{Khung sườn logic Hiền cần truyền tải chỉ trong 2 phút đầu ở Slide 3 và Slide 4}{%
+\begin{enumerate}
+    \item \textbf{Bài toán (Slide 3):} Trên tập ảnh lớn hàng triệu ảnh, ViT dễ cạnh tranh hoặc vượt CNN; nhưng khi xuống ảnh độ phân giải thấp $32\times32$ (CIFAR-10 / CIFAR-100) với ngân sách gọn khoảng 274 nghìn tham số và tập dữ liệu khan hiếm ($10\%$--$100\%$), liệu ViT có bị sụt vì thiếu \emph{inductive bias} cục bộ và bất biến dịch chuyển không?
+    \item \textbf{4 câu hỏi nghiên cứu xuyên suốt nửa sau bài báo:}
+    \begin{itemize}
+        \item \textbf{RQ1:} Nếu ghép thêm \texttt{ConvStem} chồng lấp ở cửa vào ViT, mức cải thiện $\Delta$ có phụ thuộc độ giàu dữ liệu ($I = \Delta_{0{,}10} - \Delta_{1{,}00} > 0$) không?
+        \item \textbf{RQ2:} Bên trong, cơ chế dự đoán thay đổi ra sao qua 2 góc nhìn: phân bổ trọng số attention theo tầng (Lan Anh) và cấu trúc lỗi trên 20 superclass (Hiền)?
+        \item \textbf{RQ3:} Cái giá thực tế của \texttt{ConvStem} là gì xét về độ bền dịch chuyển không gian $1, 2, 4$ pixel (Hiền) và chi phí thực thi trên GPU (Minh)?
+        \item \textbf{RQ4:} Khoảng cách còn lại giữa ViT và ResNet ở $10\%$ / $100\%$ có bị phóng đại bởi việc huấn luyện cùng số epoch (nhưng chênh lệch số bước cập nhật tới gần 10 lần) hay không? (Minh).
+    \end{itemize}
+    \item \textbf{Giao thức dữ liệu chặt chẽ (Slide 4):}
+    \begin{itemize}
+        \item Chẻ 50.000 ảnh gốc thành \textbf{45.000 train + 5.000 val} phân tầng (giữ nguyên tập \textbf{10.000 test} chỉ mở khóa đúng một lần cuối cùng sau khi chốt cấu hình).
+        \item Tập con lồng nhau $10\% \subset 50\% \subset 100\%$ tương ứng \texttt{4.500 / 22.500 / 45.000} ảnh (trên CIFAR-100 chỉ còn \texttt{45 / 225 / 450} ảnh cho mỗi lớp).
+        \item Khóa đủ 3 cặp seed \texttt{(2026,42)}, \texttt{(2027,43)}, \texttt{(2028,44)} qua cùng quy ước \texttt{manifest\_sha256} để ghép cặp công bằng từng ảnh.
+    \end{itemize}
+\end{enumerate}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 3--4 (tầm 70--80 giây)}{%
+``Xin chào thầy/cô và các bạn, em là Nguyễn Thị Hiền đại diện Nhóm 20 trình bày đề tài đối sánh Vision Transformer và mạng tích chập ResNet trên ảnh nhỏ. Như trên Slide 3, câu hỏi gốc của nhóm là: khi đưa về cỡ mạng tương đương nhau quanh 274 nghìn tham số trên ảnh $32\times32$ và không dùng dữ liệu tiền huấn luyện ngoài, ViT chịu thiệt đến đâu trước CNN khi dữ liệu khan hiếm, và nếu cấy một bộ lọc tích chập ngắn vào đầu ViT thì tác động thực sự qua 4 câu hỏi RQ1 đến RQ4 như thế nào? Để đo lường không thiên lệch, ở Slide 4 nhóm tách cố định 50.000 ảnh gốc thành 45.000 train và 5.000 validation phân tầng, rút lồng ba mức dữ liệu 10\%, 50\% và 100\% sao cho tập nhỏ luôn nằm gọn trong tập lớn — đặc biệt ở CIFAR-100 mức 10\%, mỗi lớp chỉ còn đúng 45 ảnh. Tập test 10.000 ảnh được cách ly tuyệt đối và toàn bộ thí nghiệm đều chạy lặp 3 cặp seed độc lập cùng khóa mã băm SHA-256 để đảm bảo hai mô hình luôn đối chiếu trên từng ID ảnh giống hệt nhau.''
+}
+
+\subsection{Slide 8 — Kết quả Data Scaling nền tảng trên CIFAR-10}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.92\linewidth]{../results/hien_week4/validation_scaling.png}
+    \caption{Đường cong độ chính xác theo tỷ lệ dữ liệu 10\%, 50\%, 100\% trên validation CIFAR-10 với $n=3$ seed (\texttt{results/hien\_week4/validation\_scaling.png}).}
+    \label{fig:val_scaling_hien}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Bảng tổng hợp kết quả mô hình nền trên CIFAR-10 ($n=3$ seed, trích \texttt{results/minh\_week4/baseline\_table.tex}).}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\textbf{Kiến trúc} & \textbf{Tỷ lệ dữ liệu} & \textbf{Validation (\%)} & \textbf{Test (\%)} \\
+\midrule
+ResNet-20 (272.474 ts) & 10\% (4.500 ảnh) & $74{,}34 \pm 0{,}26$ & $73{,}79 \pm 0{,}54$ \\
+ResNet-20 (272.474 ts) & 50\% (22.500 ảnh) & $88{,}32 \pm 0{,}07$ & $87{,}92 \pm 0{,}14$ \\
+ResNet-20 (272.474 ts) & 100\% (45.000 ảnh) & $91{,}81 \pm 0{,}01$ & $91{,}50 \pm 0{,}11$ \\
+\midrule
+ViT gốc (274.282 ts) & 10\% (4.500 ảnh) & $52{,}37 \pm 0{,}22$ & $51{,}63 \pm 0{,}52$ \\
+ViT gốc (274.282 ts) & 50\% (22.500 ảnh) & $68{,}19 \pm 0{,}50$ & $68{,}18 \pm 0{,}38$ \\
+ViT gốc (274.282 ts) & 100\% (45.000 ảnh) & $75{,}39 \pm 0{,}74$ & $74{,}99 \pm 0{,}27$ \\
+\midrule
+\textbf{Khoảng cách (ResNet $-$ ViT)} & \textbf{10\% / 50\% / 100\%} & $+21{,}97 / +20{,}13 / +16{,}42$ & $\mathbf{+22{,}16 / +19{,}74 / +16{,}51}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\DeepBox{Thông điệp vàng phải nhấn thật rõ trên Slide 8}{%
+\begin{itemize}
+    \item \textbf{Chênh lệch hiệu năng dữ liệu gấp 10 lần (10x data efficiency gap):} Hãy so sánh chéo hai con số nổi bật nhất: ResNet-20 chỉ dùng \textbf{10\% dữ liệu} (4.500 ảnh) đã đạt \textbf{73,79\% trên test} — gần như ngang bằng với ViT dùng \textbf{100\% dữ liệu} (45.000 ảnh, \textbf{74,99\%}). Tức là để đạt cùng độ chính xác trên ảnh nhỏ, ViT đòi hỏi lượng ảnh lớn hơn khoảng 10 lần!
+    \item \textbf{Độ ổn định vượt trội của ResNet:} Nhìn vào độ lệch chuẩn qua 3 seed ở mức 100\%, ResNet gần như không đổi ($91{,}81 \pm 0{,}01\%$ trên validation; $91{,}50 \pm 0{,}11\%$ trên test), trong khi ViT dao động lớn hơn ($75{,}39 \pm 0{,}74\%$).
+    \item \textbf{Khoảng cách thu hẹp dần nhưng không khép kín:} Từ 10\% lên 100\%, độ chênh giữa ResNet và ViT trên tập test co lại từ $+22{,}16$ xuống $+19{,}74$ và $+16{,}51$ điểm phần trăm, chứng tỏ ViT ``khát dữ liệu'' hơn rõ rệt đúng như lý thuyết thiếu inductive bias.
+\end{itemize}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 8 (tầm 55 giây)}{%
+``Sang Slide 8 là kết quả thực nghiệm nền tảng trên CIFAR-10 qua 3 cặp seed. Có hai phát hiện rất rõ trên đường cong validation và bảng test: thứ nhất, ResNet-20 vượt trội ViT ở cả ba quy mô dữ liệu với khoảng cách lần lượt là 22,16, 19,74 và 16,51 điểm phần trăm trên tập test. Thứ hai, mức hiệu quả dữ liệu bộc lộ sự chênh lệch gần gấp 10 lần: ResNet chỉ học với 10\% dữ liệu đã đạt 73,79\% trên test, xấp xỉ mức 74,99\% của ViT khi dùng trọn bộ 100\% dữ liệu. Ngoài ra, ResNet hội tụ cực kỳ ổn định giữa các seed, trong khi ViT phụ thuộc mạnh vào lượng mẫu huấn luyện và chỉ bắt đầu thu hẹp dần khoảng cách khi dữ liệu tăng từ 10\% lên 100\%.''
+}
+
+\subsection{Slide 9 — Phân rã 4 nhóm lỗi ghép cặp theo ảnh và Bản đồ Attention trực quan}
+
+\begin{figure}[h]
+    \centering
+    \begin{minipage}[t]{0.47\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{../results/minh_week4/paired/d50_s42_errors.png}
+        \caption{Phân bố 4 nhóm dự đoán ghép cặp trên 5.000 ảnh val mức 50\% (seed 42, \texttt{d50\_s42\_errors.png}).}
+        \label{fig:paired_errors_hien}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{../results/week4_lanh/visualizations/1_vit_0.10_attention.png}
+        \caption{Bản đồ attention trên ảnh \texttt{Index 10617} (đúng) và \texttt{1589} (sai) của ViT (\texttt{1\_vit\_0.10\_attention.png}).}
+        \label{fig:vit_vis_hien}
+    \end{minipage}
+\end{figure}
+
+\DeepBox{Nắm chắc số liệu ghép cặp ở Slide 9 (nguồn: \texttt{results/minh\_week4/paired\_effects.tex} và \texttt{docs/hien-ban-giao-mo-rong.md})}{%
+\begin{itemize}
+    \item \textbf{4 ô ghép cặp trung bình trên 5.000 ảnh validation CIFAR-10 (mức 50\%, 3 seed):}
+    \begin{itemize}
+        \item \emph{Cả hai đều đúng:} \textbf{3.207,7 ảnh} ($64{,}15\%$).
+        \item \emph{Chỉ ViT sai (ResNet đúng):} \textbf{1.208,3 ảnh} ($24{,}17\%$).
+        \item \emph{Chỉ ResNet sai (ViT đúng):} \textbf{382,0 ảnh} ($7{,}64\%$).
+        \item \emph{Cả hai đều sai:} \textbf{202,0 ảnh} ($4{,}04\%$).
+        \item Tỷ lệ giữa hai nhóm bất đồng cho thấy số ảnh chỉ có ViT đoán sai gấp hơn \textbf{3,16 lần} số ảnh chỉ có ResNet đoán sai ($1.208{,}3$ so với $382{,}0$). Khi trình bày Slide 9, chỉ cần đọc gọn bộ 4 ô thống kê chuẩn trên biểu đồ (\texttt{3.207,7 / 1.208,3 / 382,0 / 202,0}) và nhấn mạnh độ chênh lớn hơn 3 lần giữa lỗi đơn lẻ của ViT và ResNet.
+    \end{itemize}
+    \item \textbf{Những lớp bị thiệt hại nặng nhất trong 10 lớp:} Ba lớp động vật có biên mờ, dáng thay đổi nhiều và nền phức tạp gồm \textbf{cat} (ResNet hơn ViT tới \textbf{+37,33 điểm}), \textbf{bird} (\textbf{+29,00 điểm}) và \textbf{deer} (\textbf{+23,27 điểm}). Trong khi đó ở các lớp có phom khối rõ và mảng màu lớn như \emph{ship}, \emph{truck}, \emph{airplane}, khoảng cách nhỏ hơn nhiều.
+    \item \textbf{Cách đọc tấm hình attention của Lan Anh bên cạnh (Hình~\ref{fig:vit_vis_hien}):}
+    \begin{itemize}
+        \item Ảnh trên (\texttt{Index 10617}, \emph{airplane}): Mô hình dự đoán đúng vì trọng số chú ý từ token CLS bám đúng vào thân và cánh máy bay nổi bật trên nền trời đồng nhất.
+        \item Ảnh dưới (\texttt{Index 1589}, \emph{dog} ở nền cỏ rậm): Trên ảnh nhiễu nền nhiều chi tiết nhỏ, ở mức dữ liệu ít ViT phân tán sự chú ý ra khắp thảm cỏ xung quanh thay vì khoanh đúng đầu/thân con chó, dẫn đến đoán sai.
+    \end{itemize}
+\end{itemize}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 9 (tầm 60 giây)}{%
+``Slide 9 đi sâu hơn từ điểm trung bình xuống từng bức ảnh validation ở mức 50\% dữ liệu. Khi ghép cặp dự đoán của ResNet và ViT trên cùng 5.000 ảnh, cả hai cùng đúng ở khoảng 3.208 ảnh và cùng sai ở 202 ảnh; phần bất đồng nằm ở 1.208 ảnh chỉ có ViT sai so với 382 ảnh chỉ có ResNet sai — tức lỗi đơn lẻ của ViT nhiều gấp hơn ba lần. Khi tách theo 10 lớp, độ lệch tập trung nặng nhất ở các lớp có kết cấu mịn và nền phức tạp như mèo (cat, chênh 37,33 điểm), chim (bird, 29,00 điểm) và hươu (deer, 23,27 điểm). Trực quan từ bản đồ attention do bạn Lan Anh trích xuất ở hình bên phải cũng minh họa rõ hiện tượng này: với ảnh máy bay nền thoáng (Index 10617), CLS bám sát thân cánh máy bay nên đoán đúng; còn với ảnh chó trên nền rối (Index 1589), sự chú ý bị loãng ra vùng nền dẫn tới phân loại sai.''
+}
+
+\subsection{Slide 13 (nửa Phân rã lỗi phân cấp RQ2) \& Mối nối sang Slide 14 (RQ3 dịch ảnh)}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Phân rã lỗi theo 20 superclass trên 5.000 ảnh validation CIFAR-100 (nguồn: \texttt{results/extension/seed\_validation/hierarchy.csv}).}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Mức dữ liệu} & \textbf{Chỉ số (ViT-Conv $-$ ViT)} & \textbf{Seed 42} & \textbf{Seed 43} & \textbf{Seed 44} \\
+\midrule
+10\% (45 ảnh/lớp) & $\Delta$ Lỗi khác superclass (\texttt{inter\_errors}) & $\mathbf{-207}$ & $\mathbf{-103}$ & $\mathbf{-65}$ \\
+10\% (45 ảnh/lớp) & $\Delta$ Lỗi cùng superclass (\texttt{intra\_errors}) & $+81$ & $0$ & $+20$ \\
+10\% (45 ảnh/lớp) & \textbf{Tăng ròng ảnh đúng (vào 5.000 ảnh)} & $\mathbf{+126}$ & $\mathbf{+103}$ & $\mathbf{+45}$ \\
+\midrule
+100\% (450 ảnh/lớp) & $\Delta$ Lỗi khác superclass (\texttt{inter\_errors}) & $+120$ & $+37$ & $+56$ \\
+100\% (450 ảnh/lớp) & $\Delta$ Lỗi cùng superclass (\texttt{intra\_errors}) & $-69$ & $-16$ & $-29$ \\
+100\% (450 ảnh/lớp) & \textbf{Tăng ròng ảnh đúng (vào 5.000 ảnh)} & $-51$ & $-21$ & $-27$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.92\linewidth]{../results/extension/seed_validation/rq3_translation_robustness.pdf}
+    \caption{Suy giảm độ chính xác khi tịnh tiến 1, 2, 4 pixel có đệm phản chiếu trên validation (script của Hiền: \texttt{scripts/validation\_translations.py}).}
+    \label{fig:trans_hien}
+\end{figure}
+
+\DeepBox{Nội dung sâu ở Slide 13 (phần Hiền nói) và Slide 14 trên (phần Hiền viết code)}{%
+\begin{itemize}
+    \item \textbf{Cách đọc bảng phân rã lỗi phân cấp (Slide 13):} Trên CIFAR-100 có 100 lớp chi tiết chia vào 20 superclass (ví dụ superclass ``cây cối'' gồm 5 loài cây, hay ``thú ăn thịt vừa'' gồm gấu mèo, chồn hôi, rái cá...). Một ảnh bị đoán sai có hai kiểu sai:
+    \begin{itemize}
+        \item \emph{Lỗi khác superclass (\texttt{inter\_errors}):} Sai hẳn nhóm lớn (ví dụ nhận nhầm con cá sang chiếc xe buýt).
+        \item \emph{Lỗi cùng superclass (\texttt{intra\_errors}):} Đoán đúng họ lớn nhưng nhầm loài (ví dụ cây thông sang cây sồi).
+    \end{itemize}
+    Ở mức 10\%, \texttt{ConvStem} giúp \textbf{cắt mạnh lỗi khác superclass} ($-207; -103; -65$ ảnh qua 3 seed) nhờ nhận dạng khung hình thái cơ bản tốt hơn; phần bị nhầm nhẹ lại vào \texttt{intra\_errors} ($+81; 0; +20$) vẫn nhỏ hơn nhiều nên cho mức tăng ròng $+126; +103; +45$ ảnh đúng! Tiêu biểu nhất là lớp \texttt{skunk} (chồn hôi) tăng đồng loạt $+16, +14, +12$ trên 50 ảnh cả 3 seed; \texttt{oak\_tree} tăng $+6, +13, +9$; trong khi \texttt{rocket} lại bị ảnh hưởng ngược ($-7, -4, -7$).
+    \item \textbf{Độ bền tịnh tiến không gian (Slide 14 — do Minh trình bày nhưng Hiền là tác giả phép đo):}
+    Tại 1--2 pixel, \texttt{ViT-Conv} giữ tính ổn định nhãn (\emph{consistency}) tốt hơn ViT gốc nhờ lớp $3\times3$ chồng lấp biên patch. Nhưng khi dịch \textbf{4 pixel} (đúng bằng kích thước 1 patch, làm ô lưới nhảy sang bước mới của stem $2\times1\times2 = 4$), toàn bộ bản đồ đặc trưng của stem bước sang pha lấy mẫu khác và mất cạnh biên phản chiếu mạnh hơn, khiến \texttt{ViT-Conv} \textbf{sụt độ chính xác nhiều hơn ViT ở cả 12/12 cặp so sánh} (gồm 2 dataset $\times$ 2 tỷ lệ $10\%/100\%$ $\times$ 3 seed $42/43/44$), thêm từ $+0{,}47$ tới $+1{,}41$ điểm phần trăm (ví dụ ở CIFAR-10 100\% sụt $3{,}49\%$ so với $2{,}69\%$ của ViT).
+\end{itemize}
+}
+
+\ScriptBox{Lời nói gợi ý cho Slide 13 (nửa lỗi phân cấp của Hiền, tầm 45 giây)}{%
+``Để trả lời câu hỏi RQ2 về việc ConvStem đã sửa lỗi loại nào ở mức 10\% CIFAR-100, em phân rã toàn bộ dự đoán theo hệ thống 20 superclass chính thức. Ở mức 10\% chỉ có 45 ảnh mỗi lớp, ConvStem giúp ViT-Conv giảm rất mạnh lỗi nhầm sang nhóm lớn khác — cắt được 207, 103 và 65 ca lỗi khác superclass qua ba seed. Dù lỗi nhầm giữa các loài gần nhau trong cùng nhóm cha tăng nhẹ, mức tăng ròng vẫn đạt 126, 103 và 45 ảnh đúng, nổi bật như lớp chồn hôi tăng đều 12 đến 16 ảnh trên 50 ảnh. Ngược lại khi đủ 100\% dữ liệu, lỗi khác superclass lại tăng trở lại, ăn khớp với bức tranh giảm lợi thế của stem ở RQ1.''
+}
+
+\newpage
+
+% ==================== PHAN II: CHIEU SAU KY THUAT HIEN XAY DUNG ====================
+\section{Phần II — Hiểu thật sâu toàn bộ phần Hiền trực tiếp xây dựng trong dự án}
+
+Dưới góc độ kỹ thuật phần mềm và kiểm chứng khoa học, bộ mã của Hiền giữ vai trò ``người gác cổng'' bảo vệ tính toàn vẹn của mọi con số trên tất cả bài báo và slide.
+
+\subsection{Hạ tầng chia dữ liệu \& bảo chứng không rò rỉ (\texttt{src/data.py}, 532 dòng)}
+
+\begin{enumerate}
+    \item \textbf{Thuật toán chia phân tầng lồng nhau (\texttt{\_stratified\_indices} \& \texttt{make\_splits}):}
+    \begin{itemize}
+        \item Với mỗi lớp $c \in \{0,\dots,C-1\}$, gom toàn bộ chỉ số ảnh thuộc lớp $c$ trong 50.000 ảnh train gốc, xáo trộn bằng một đối tượng \texttt{random.Random(split\_seed)} riêng biệt (\emph{không đụng vào global RNG} của Python/PyTorch nên an toàn tuyệt đối).
+        \item Tách đúng 10\% số ảnh mỗi lớp làm \texttt{val\_indices} ($500\text{ ảnh/lớp} \times 10 = 5.000$ trên CIFAR-10; $50\text{ ảnh/lớp} \times 100 = 5.000$ trên CIFAR-100).
+        \item Phần còn lại (45.000 ảnh) chính là tập \texttt{1.00}; từ mỗi lớp đã xáo trộn, cắt đúng 50\% đầu làm tập \texttt{0.50} và 10\% đầu làm tập \texttt{0.10}. Nhờ cắt theo tiền tố từ cùng mảng đã xáo trộn, điều kiện $\text{sub}_{0{,}10} \subset \text{sub}_{0{,}50} \subset \text{train}_{1{,}00}$ luôn đúng tuyệt đối bằng toán học.
+    \end{itemize}
+    \item \textbf{Hàm kiểm tra khắt khe \texttt{validate\_manifest} (dòng 278--313):}
+    Mỗi lần trainer hay script đánh giá nạp dữ liệu, \texttt{validate\_manifest} kiểm tra lại toàn bộ 6 bất biến: (i) đúng \texttt{split\_seed} và đủ 10 hoặc 100 lớp; (ii) đúng kích thước $45.000 / 5.000 / 4.500 / 22.500 / 45.000$ và không trùng bất kỳ chỉ số nào; (iii) tập train và val giao nhau bằng rỗng (\texttt{train \& val == set()}) và hợp lại phủ trọn vẹn $0..49.999$; (iv) tập con lồng nhau thực sự; (v) nếu truyền vào \texttt{targets} thật từ bộ dữ liệu trên đĩa, đếm lại trực tiếp bằng \texttt{Counter} bảo đảm đúng $450/2.250/4.500$ hay $45/225/450$ ảnh cho từng lớp; (vi) tính mã băm khóa \texttt{manifest\_digest} bằng SHA-256 trên chuỗi JSON đã sắp xếp khóa (\texttt{sort\_keys=True}).
+\end{enumerate}
+
+\subsection{Bộ đánh giá chuẩn hóa \& Cổng khóa kiểm thử một lần (\texttt{src/evaluate.py}, \texttt{evaluate\_final.py}, \texttt{evaluate\_extension\_test.py})}
+
+\DeepBox{Cơ chế ``Preflight Gate'' ngăn rò rỉ tập Test tuyệt đối}{%
+Một lỗi kinh điển trong các đồ án ML là chạy test bừa bãi khi checkpoint chưa đầy đủ hoặc lấy nhầm seed. Hiền thiết kế cơ chế hai lớp chắn:
+\begin{enumerate}
+    \item \textbf{Mặc định \texttt{--execute} tắt (dry-run an toàn):} Gọi \texttt{evaluate\_final.py} hay \texttt{evaluate\_extension\_test.py} không kèm cờ \texttt{--execute} chỉ chạy hàm \texttt{preflight()} kiểm tra mà không hề chạm vào ảnh test.
+    \item \textbf{Mọi điều kiện bắt buộc trước khi mở khóa 10.000 ảnh test:}
+    \begin{itemize}
+        \item Đủ đúng \textbf{18 tổ hợp nền} (2 kiến trúc $\times$ 3 tỷ lệ $\times$ 3 seed) hoặc \textbf{36 tổ hợp mở rộng} (CIFAR-10 ViT-Conv + CIFAR-100 ResNet/ViT/ViT-Conv).
+        \item Cả \texttt{best.pt}, \texttt{last.pt}, \texttt{config.yaml}, \texttt{metadata.json} đều tồn tại và khớp 100\% công thức YAML khóa cứng (ngăn ngừa trường hợp sửa tay config rồi gán nhầm vào run cũ).
+        \item Băm lại thực tế file \texttt{best.pt}, \texttt{last.pt} và \texttt{manifest} đối chiếu từng ký tự với chuỗi SHA-256 đã đăng ký trên registry.
+        \item Đọc lại toàn bộ lịch sử \texttt{history} trong \texttt{last.pt} phải đủ liên tục \texttt{1..100} epoch, đúng bước cập nhật toàn phần ($3.600 / 17.600 / 35.200$ step), và \textbf{\texttt{best.pt} phải đúng là epoch đạt \texttt{val\_accuracy} lớn nhất} — chứng minh không có chuyện chọn checkpoint theo cảm tính hay chọn lại sau khi nhìn test!
+        \item Trong \texttt{evaluate\_extension\_test.py}, sau khi chạy còn lưu file Lock \texttt{selected\_registry.csv} (cấm thay đổi danh sách giữa chừng) và kiểm tra từng file JSON xuất ra đủ đúng 10.000 ID \texttt{0..9999} với tổng xác suất \texttt{softmax} mỗi dòng bằng 1 (\texttt{atol=1e-5}).
+    \end{itemize}
+\end{enumerate}
+}
+
+\subsection{Hệ thống thống kê ghép cặp, phân cấp 20 superclass và độ lệch chuẩn}
+
+\begin{enumerate}
+    \item \textbf{Dẫn xuất cây phân cấp CIFAR-100 từ nhị phân gốc (\texttt{scripts/cifar100\_mapping.py}):} Thay vì gõ tay danh sách 100 nhãn dễ sai sót, script xác thực mã MD5 chính thức của file dữ liệu nhị phân CIFAR-100 từ torchvision, đọc trực tiếp trường \texttt{fine\_labels} và \texttt{coarse\_labels}, xác nhận tính nhất quán 1-1 (mỗi lớp con chỉ thuộc đúng 1 lớp cha, mỗi trong 20 lớp cha chứa đúng 5 lớp con), rồi xuất ra \texttt{hierarchy.json}.
+    \item \textbf{Kiểm tra nhất quán xác suất và tách 4 ô ghép cặp (\texttt{scripts/paired\_extension.py}):}
+    \begin{itemize}
+        \item \texttt{checked\_arrays()} ép mỗi file JSON dự đoán phải có đúng ID duy nhất, kích thước xác suất $[N, C]$, không \texttt{NaN}/\texttt{Inf}, không âm, tổng hàng bằng 1 và \texttt{pred == prob.argmax(1)}.
+        \item Khi đối chiếu hai mô hình, bắt buộc khớp tuyệt đối bộ khóa \texttt{(dataset, split, split\_seed, train\_seed, ratio, manifest\_sha256, class\_names)} và mảng \texttt{ids}, \texttt{labels} từng ảnh một!
+        \item Tính cả \textbf{Top-1 fine accuracy}, \textbf{Top-5 accuracy}, \textbf{Coarse from fine} (độ chính xác đoán đúng lớp cha từ nhãn con dự đoán), \textbf{Coarse from probs} (cộng gộp xác suất 5 lớp con cùng superclass rồi mới lấy argmax), và tách chính xác số ca \texttt{intra\_errors} vs.\ \texttt{inter\_errors}.
+    \end{itemize}
+    \item \textbf{Công thức hiệu ứng $\Delta, I$ (\texttt{scripts/rq1\_effects.py}) và kiểm toán tái lập (\texttt{scripts/reproduce\_week4.py}):}
+    Mỗi cặp seed cùng manifest cho ra $\Delta_r = 100 \cdot \frac{\text{correct}_{\text{ViT-Conv}} - \text{correct}_{\text{ViT}}}{N}$ (điểm phần trăm) và độ tương tác $I = \Delta_{0{,}10} - \Delta_{1{,}00}$. Hàm \texttt{statistics.stdev} tính độ lệch chuẩn mẫu bậc tự do $n - 1 = 2$ trên 3 seed.
+    Ngoài ra ở \texttt{scripts/reproduce\_week4.py}, Hiền viết \texttt{check\_history()} kiểm tra cả tính nguyên vẹn \emph{từng epoch}: \texttt{accuracy * count} phải xấp xỉ số nguyên (sai số $< 10^{-6}$ — đây chính là ``bẫy'' từng giúp Hiền phát hiện ra 9 tệp CSV ngụy tạo số liệu từ tuần 3 do làm tròn số phần trăm giả nên nhân với $5.000$ không ra số ảnh nguyên!).
+\end{enumerate}
+
+\subsection{Phép đo dịch ảnh \texttt{reflect padding} (\texttt{scripts/validation\_translations.py}, 75 dòng)}
+
+Để mô phỏng việc chủ thể dịch nhẹ vài pixel mà không tạo ra viền đen gắt nhân tạo (vốn dễ gây sốc cho bộ lọc tích chập):
+\begin{itemize}
+    \item Hàm \texttt{translate(images, dx, dy)} gọi \texttt{F.pad(images, (pad, pad, pad, pad), mode='reflect')} để phản chiếu đối xứng viền ảnh, rồi cắt khung $[32, 32]$ lệch đi $(dx, dy)$ trên 4 hướng $(\pm p, 0), (0, \pm p)$ cho $p \in \{1, 2, 4\}$. Nhờ đó mọi ảnh đầu vào vẫn có thống kê màu sắc mượt ở biên giống ảnh tự nhiên.
+    \item Đo đồng thời 3 chỉ số trên tất cả $4 \times 5.000 = 20.000$ ảnh dịch cho mỗi mức $p$:
+    \begin{enumerate}
+        \item \texttt{drop\_pp}: Độ chính xác gốc trừ đi độ chính xác trung bình sau dịch (càng nhỏ càng bền).
+        \item \texttt{consistency}: Tỷ lệ trên toàn bộ 20.000 ảnh dịch mà \emph{nhãn dự đoán sau dịch trùng với nhãn dự đoán khi chưa dịch} (đo tính bất biến quyết định, không cần đúng nhãn thật).
+        \item \texttt{retention}: Trên tập con những ảnh ban đầu mô hình đã đoán đúng (\texttt{mask = clean == labels}), tỷ lệ còn giữ được câu trả lời đúng sau khi dịch.
+    \end{enumerate}
+\end{itemize}
+
+\newpage
+
+% ==================== PHAN III: 12 CAU HOI VAN DAP ====================
+\section{Phần III — Bộ 12 câu hỏi vấn đáp \& phản biện (nhắm đúng Hiền)}
+
+\subsection{Sáu câu hỏi nhắm vào các slide Hiền trực tiếp thuyết trình}
+
+\begin{enumerate}
+    \item \textbf{Hỏi (Slide 4):} \emph{Tại sao các tập con 10\%, 50\%, 100\% bắt buộc phải vừa phân tầng (stratified) vừa lồng nhau (nested)? Nếu rút ngẫu nhiên độc lập 3 lần thì có sao không?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Nếu không phân tầng ở mức 10\% CIFAR-100 (tổng 4.500 ảnh cho 100 lớp), ngẫu nhiên có thể làm một lớp có 58 ảnh và lớp khác chỉ có 32 ảnh, tạo sai lệch độ khó giữa các lớp. Còn nếu không lồng nhau ($10\% \subset 50\% \subset 100\%$), các ảnh trong tập 10\% có thể không nằm trong tập 50\%, nên khi thấy kết quả 50\% cao hơn 10\% ta không tách bạch được đó là nhờ \emph{tăng kích thước dữ liệu} hay do vô tình chọn trúng 10\% toàn ảnh khó hơn. Thiết kế lồng nhau đảm bảo 50\% giữ nguyên toàn bộ 10\% cộng thêm dữ liệu mới.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 8):} \emph{Tại sao trên CIFAR-10, ResNet ở 10\% (73,79\%) lại bằng được ViT ở 100\% (74,99\%)? Có phải tại mô hình ViT nhỏ quá hoặc train chưa đủ lâu không?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Không hẳn chỉ vì thiếu thời gian train, mà chủ yếu do thiếu \emph{inductive bias} cục bộ và đồng biến dịch chuyển. ResNet dùng các bộ lọc $3\times3$ chia sẻ trọng số trên toàn bộ mặt ảnh nên học được quy luật cạnh, góc từ rất ít mẫu. Trong khi ViT cắt ảnh thành 64 miếng rời $4\times4$ và tự học mối liên hệ giữa $65\times65$ cặp token qua Self-Attention nên đòi hỏi dữ liệu gấp khoảng 10 lần để hình thành biểu diễn không gian tương đương. Tuy nhiên, phần chênh lệch số bước cập nhật giữa mức 10\% và 100\% (3.600 so với 35.200 bước) cũng góp phần khuếch đại khoảng cách — và nhóm đã tách riêng câu hỏi đó để kiểm chứng trực tiếp bằng thí nghiệm RQ4 (Fixed Updates) ở phần cuối.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 9):} \emph{Khi ghép cặp ở mức 50\%, tại sao 3 lớp bị tụt nhiều nhất lại là \texttt{cat} (+37,33 điểm), \texttt{bird} (+29,00) và \texttt{deer} (+23,27), chứ không phải các lớp xe cộ hay tàu thuyền?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Các lớp nhân tạo như \emph{airplane}, \emph{ship}, \emph{truck} thường có hình khối hình học rõ, góc cạnh lớn và phông nền tương đối đồng nhất (trời xanh, mặt biển, đường nhựa), nên ViT dễ nhận diện qua các patch có mảng màu lớn hoặc hình khối cố định. Ngược lại, \emph{cat}, \emph{bird}, \emph{deer} có tư thế biến đổi rất mạnh, biên lông/cánh mịn và hay nằm trên nền cỏ/cành cây rối mắt. Ở mức dữ liệu trung bình-thấp, ResNet tận dụng được tầng tích chập $3\times3$ để gom chi tiết đường nét mịn tốt hơn hẳn việc cắt cứng ô $4\times4$ của ViT.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 9):} \emph{Làm sao em biết chắc hai con số ``chỉ ViT sai 1.208,3'' và ``chỉ ResNet sai 382,0'' là đáng tin cậy chứ không phải do hai mô hình đánh giá trên hai thứ tự batch khác nhau?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Vì cả hai mô hình của cùng một seed đều xuất file \texttt{predictions\_val.json} chứa chính xác mảng \texttt{image\_ids} dài 5.000 phần tử từ cùng một manifest được kiểm định mã \texttt{manifest\_sha256}. Khi script ghép cặp đối chiếu (\texttt{analyze\_hien\_week3.py} / \texttt{paired\_extension.py}), nó sắp xếp lại và kiểm tra khẳng định \texttt{array\_equal(ids\_1, ids\_2)} và \texttt{labels\_1 == labels\_2} rồi mới đếm từng ảnh một. Nên 4 ô ghép cặp này là đối chiếu đúng từng bức ảnh vật lý giống hệt nhau.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 13):} \emph{Trên CIFAR-100 mức 10\%, tại sao lỗi cùng superclass lại tăng nhẹ (+81 ảnh ở seed 42) mà em vẫn kết luận \texttt{ConvStem} có lợi thế nhận dạng cấu trúc?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Hãy nhìn vào tổng bức tranh 5.000 ảnh: ở seed 42, \texttt{ConvStem} kéo được tới \textbf{207 ảnh} từ chỗ đoán sai hoàn toàn sang nhóm cha khác đưa về đúng superclass của nó. Trong số những ảnh được kéo về đúng ``họ lớn'' này, một phần được đoán đúng luôn loài ($+126$ ảnh đúng), phần còn lại tuy chưa trúng đích xác loài con nhưng đã nằm trong đúng superclass (nên cộng thêm $+81$ vào \texttt{intra\_errors}). Cán cân thực tế là $-207 + 81 = -126$ tổng lỗi (tăng ròng $+126$ ảnh đúng ở seed 42; $+103$ ở seed 43; $+45$ ở seed 44). Tức là \texttt{ConvStem} giúp nhận diện khung hình thái thô đủ tốt để phân biệt các nhóm vật thể lớn trong điều kiện chỉ có 45 ảnh/lớp.
+    \end{itemize}
+
+    \item \textbf{Hỏi (Slide 13/14):} \emph{Khi báo cáo kết quả \texttt{ConvStem} giúp tăng trên CIFAR-100 10\%, nhưng sang phần dịch ảnh 4 pixel lại thấy \texttt{ViT-Conv} sụt mạnh hơn ViT ở cả 12/12 cặp. Hai kết quả đó có mâu thuẫn với mục tiêu cải thiện mô hình không?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Không mâu thuẫn mà phản ánh đúng bản chất đánh đổi kiến trúc trong câu hỏi RQ3. Trong \texttt{ConvStem}, tổng bước nhảy xuống lưới $8\times8$ là $4$ ($2\times1\times2$) gồm 3 tầng $3\times3$ nên lưới đặc trưng bị nhạy pha theo bước nhảy 4 pixel (và nhạy với tín hiệu phản chiếu ở viền khi dịch 4 px). Ngược lại ở dịch nhỏ $1$--$2$ pixel, \texttt{ViT-Conv} lại có \emph{consistency} cao hơn ViT gốc nhờ khả năng tổng hợp lân cận $11\times11$. Nhóm báo cáo thẳng cả mặt được ở 10\% CIFAR-100 lẫn cái giá ở 4 px để giữ tính trung thực kỹ thuật, thay vì chỉ chọn lọc kết quả đẹp.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Sáu câu hỏi xoáy sâu vào code, dữ liệu và kiểm chứng khoa học của Hiền}
+
+\begin{enumerate}
+    \setcounter{enumi}{6}
+    \item \textbf{Hỏi (\texttt{src/data.py}):} \emph{Em dùng \texttt{manifest\_digest} (SHA-256) trên JSON đã \texttt{sort\_keys=True}, tại sao phải có cả kiểm tra bằng \texttt{validate\_manifest} kèm \texttt{targets} thật từ torchvision?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} \texttt{manifest\_digest} chỉ bảo đảm ``mọi mô hình đang dùng cùng một tệp manifest không bị sửa đổi'', nhưng tự nó không chứng minh tệp manifest đó chia đúng! Nếu lúc đầu có lỗi tạo manifest làm mất cân bằng lớp hoặc chồng lấn chỉ số train/val, mã SHA-256 vẫn giống nhau nhưng khoa học vẫn sai. Do đó \texttt{validate\_manifest(manifest, base.targets, split\_seed)} kiểm tra trực tiếp trên nhãn gốc của CIFAR từng lần nạp dữ liệu: đếm chính xác từng lớp, kiểm tra train và val giao bằng rỗng, và xác nhận ba tập con lồng nhau thực sự.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{reproduce\_week4.py}):} \emph{Trong \texttt{check\_history()}, làm sao đoạn code Python lại phát hiện ra được dữ liệu giả hoặc bị gõ nhầm từ các tệp CSV tuần 3?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Một tỷ lệ chính xác thật tính từ $N$ ảnh luôn phải có dạng $k / N$ với $k$ là số nguyên (ví dụ chia 5.000 ảnh validation thì độ chính xác chỉ có thể là bội số của $0{,}0002$). Hàm \texttt{check\_history()} lấy \texttt{accuracy * count} (với $count = 5.000$ cho val hoặc $n$ cho train) rồi kiểm tra sai số với số nguyên gần nhất phải $< 10^{-6}$; đồng thời đối chiếu \texttt{best.pt} phải đúng là epoch đạt \texttt{val\_accuracy} lớn nhất trong \texttt{metrics.csv}, kiểm tra \texttt{epoch\_seconds >= train\_seconds} và \texttt{global\_step == epoch * ceil(n/128)}. Nhờ bộ lọc chặt này mà nhóm đã bóc tách và thu hồi toàn bộ 9 CSV bị tạo giả hồi tuần 3 để chạy lại hoàn toàn bằng checkpoint thật.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{evaluate\_final.py} / \texttt{evaluate\_extension\_test.py}):} \emph{Tại sao trong hai script mở khóa tập test, em lại khóa cờ \texttt{--execute} và lưu thêm file \texttt{selected\_registry.csv}?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Đây là kỷ luật ``đánh giá test đúng một lần'' (\emph{single-use test evaluation}). Chạy script mặc định chỉ chạy \texttt{preflight()} để kiểm tra đủ 18 hoặc 36 checkpoint, khớp toàn bộ SHA-256 của \texttt{best.pt}, \texttt{last.pt}, \texttt{manifest} và công thức YAML; nếu lỗi thì dừng ngay, tuyệt đối không in điểm test nào ra màn hình. Khi mọi kiểm tra đạt và cả nhóm đã ký duyệt danh sách bằng validation, mới truyền \texttt{--execute}, đồng thời tạo file khóa \texttt{selected\_registry.csv} để nếu quá trình chạy giữa chừng phải tiếp tục lại thì danh sách checkpoint không thể bị âm thầm tráo đổi.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{hien-ban-giao-mo-rong.md}):} \emph{Trong quá trình bàn giao, em từng phát hiện \texttt{cifar100\_vit\_100\_seed43} chạy lại trên CPU ra \texttt{2.332/5.000} ảnh đúng, trong khi registry chạy trên GPU ghi \texttt{2.334/5.000}. Lỗi code ở đâu hay tại sao lại lệch 2 ảnh?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Không phải lỗi code hay khác manifest! Em đã dùng \texttt{paired\_extension.py} đối chiếu từng ID ảnh của cùng checkpoint trên hai phần cứng: 4.996/5.000 ảnh khớp nhãn hoàn toàn, chỉ có đúng 4 ảnh đứng ngay sát ranh giới xác suất bị đảo giữa hạng 1 và hạng 2 (hạng 1 thắng trên CPU 2 ảnh, thắng trên GPU 4 ảnh nên ròng lệch $2$ ảnh) với sai số tuyệt đối lớn nhất trên vector xác suất toàn tập chỉ khoảng $1{,}8 \times 10^{-6}$. Nguyên nhân là khác biệt thứ tự cộng dồn dấu phẩy động FP32 giữa nhân CUDA song song trên GPU và CPU. Để bảo đảm công bằng tuyệt đối, mọi so sánh ghép cặp chính thức (\texttt{CV} vs.\ \texttt{ViT}) luôn chạy cùng một thiết bị cho cả hai mô hình.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{validation\_translations.py}):} \emph{Tại sao khi tịnh tiến ảnh ở \texttt{validation\_translations.py}, em lại chọn \texttt{mode='reflect'} thay vì đệm viền đen số 0 (\texttt{constant=0})?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} Khi chuẩn hóa ảnh CIFAR theo kênh RGB về trung bình 0, giá trị pixel \texttt{0} thực ra tương ứng với màu \emph{xám trung tính} chứ không phải đen, còn đệm một dải đồng nhất dày tới 4 pixel dọc theo toàn bộ cạnh ảnh $32\times32$ sẽ tạo ra một ``bức tường biên giả'' thẳng tắp rất gắt trên chính nửa diện tích biên của patch đầu tiên! Phép đệm \texttt{reflect} phản chiếu mềm dải ảnh thật kế biên giúp giữ liên tục kết cấu và phân bố độ sáng tự nhiên, nhờ vậy phép đo cô lập đúng hiệu ứng dịch pha của kiến trúc thay vì bị méo bởi đường biên giả.
+    \end{itemize}
+
+    \item \textbf{Hỏi (\texttt{cifar100\_mapping.py} \& \texttt{paired\_extension.py}):} \emph{Ngoài \texttt{coarse\_from\_fine}, trong code em còn tính một đại lượng tên là \texttt{coarse\_from\_probs}. Hai chỉ số đó khác nhau thế nào?}
+    \begin{itemize}
+        \item \textbf{Trả lời chuẩn:} \texttt{coarse\_from\_fine} là lấy nhãn lớp con dự đoán cao nhất (\texttt{argmax}) trên 100 lớp rồi tra xem nó thuộc superclass nào — tức xem dự đoán đơn lẻ mạnh nhất có đúng họ lớn không. Còn \texttt{coarse\_from\_probs} cộng gộp xác suất của cả 5 lớp con cùng thuộc một superclass thành 20 xác suất họ lớn rồi mới lấy \texttt{argmax}. Điều thú vị là \texttt{coarse\_from\_probs} thường cao hơn \texttt{coarse\_from\_fine} khoảng 1--1,5 điểm \% (ví dụ ở 10\% seed 42 là $34{,}72\%$ vs.\ $33{,}86\%$ của ViT-Conv), chứng tỏ ngay cả khi mô hình hơi phân vân giữa vài loài con trong cùng họ khiến một loài ngoài chen lên top-1, tổng khối lượng xác suất nó phân bổ vẫn nghiêng về đúng superclass thật!
+    \end{itemize}
+\end{enumerate}
+
+\end{document}
