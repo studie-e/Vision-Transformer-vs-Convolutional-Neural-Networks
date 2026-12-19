@@ -49,6 +49,6 @@ def load_checkpoint(path):
         header = stream.read(64)
     if header.startswith(b'version https://git-lfs.github.com/spec/v1'):
         raise RuntimeError(
-            f'{ckpt_path} đang là con trỏ Git LFS; hãy chạy "git lfs pull" hoặc giải nén weights.zip.'
+            f'{ckpt_path} đang là con trỏ Git LFS. Hãy giải nén weights.zip theo hướng dẫn trong README.'
         )
     return torch.load(ckpt_path, map_location='cpu', weights_only=True)

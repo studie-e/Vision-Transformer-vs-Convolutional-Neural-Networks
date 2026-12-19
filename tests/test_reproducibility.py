@@ -1,6 +1,7 @@
-"""Kiểm thử kiểm toán kết quả thực nghiệm, khóa danh sách test, bảng LaTeX, registry mở rộng và Git LFS."""
+"""Kiểm thử kết quả thực nghiệm, danh sách test, bảng LaTeX, registry và gói tải từ GitHub."""
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -188,8 +189,8 @@ def test_table_generation_and_tampered_hash_rejection(tmp_path):
         check_validation(audit_dir)
 
 
-def test_saved_evidence_passes_strict_audit_and_test_preflights():
-    """Xác minh toàn bộ 27 lượt chạy CIFAR-10 và 36 lượt chạy mở rộng đã lưu vượt qua kiểm toán strict và preflight."""
+def test_saved_evidence_and_reject_incomplete_selection():
+    """Kiểm tra các bảng đã lưu và từ chối danh sách thiếu checkpoint."""
     errors_bad = preflight_baseline([dict(
         run_id='vit_10_seed43', architecture='vit', ratio='0.10',
         split_seed='2027', train_seed='43', audit_status='invalid_saved_log',
@@ -201,11 +202,14 @@ def test_saved_evidence_passes_strict_audit_and_test_preflights():
     check_validation(OUTPUT)
     check_test(OUTPUT, Path('results/final_test'))
 
-    sample_ckpt = Path('runs/week2/resnet_d100_s42/best.pt')
-    if not sample_ckpt.is_file() or sample_ckpt.read_bytes().startswith(b'version https://git-lfs.github.com/spec/v1'):
-        _, non_strict_issues, non_strict_reg = collect(Path('.'), require_swin=True, strict=False)
-        assert non_strict_issues == [] and len(non_strict_reg) == 27
-        pytest.skip('Git LFS checkpoint weights not pulled locally')
+    _, issues, registry = collect(Path('.'), require_swin=True, strict=False)
+    assert issues == [] and len(registry) == 27
+
+
+def test_saved_evidence_passes_strict_audit_and_test_preflights():
+    """Đối chiếu checkpoint với registry và kiểm tra điều kiện đánh giá."""
+    if not Path('runs/week2/resnet_d100_s42/best.pt').is_file():
+        pytest.skip('Extract weights.zip to check saved checkpoints')
 
     _, issues, registry = collect(Path('.'), require_swin=True, strict=True)
     assert issues == []
@@ -303,17 +307,43 @@ def test_all_locked_extension_and_fixed_updates_configs_and_registry_merge(tmp_p
         collect_seed(44, milestone='A', device='cpu', root=cfg_tmp)
 
 
-def test_git_lfs_tracks_complete_run_artifacts():
-    """Đảm bảo mọi thư mục run có checkpoint trên Git đều theo dõi đầy đủ config.yaml, metadata.json và metrics.csv."""
+def test_release_archives_and_run_evidence():
+    """Đối chiếu tệp đã giải nén nếu có và bảo đảm mã nguồn vẫn chứa đủ log."""
+    manifest = json.loads(Path('results/artifacts.json').read_text(encoding='utf-8'))
+    expected = {'weights.zip': 138, 'predictions-val.zip': 42,
+                'predictions-test.zip': 36, 'baseline-paired.zip': 3}
+    archives = manifest['archives']
+    assert archives.keys() == expected.keys()
+    readme = Path('README.md').read_text(encoding='utf-8')
+    released = set()
+    for name, count in expected.items():
+        assert f"/releases/download/{manifest['tag']}/{name}" in readme
+        assert len(bytes.fromhex(archives[name]['sha256'])) == 32
+        files = archives[name]['files']
+        assert len(files) == count and released.isdisjoint(files)
+        released.update(files)
+        installed = {path for path in files if Path(path).exists()}
+        assert not installed or installed == files.keys(), f'Incomplete archive: {name}'
+        for path, digest in files.items():
+            assert len(bytes.fromhex(digest)) == 32
+            if path in installed:
+                with open(path, 'rb') as stream:
+                    assert hashlib.file_digest(stream, 'sha256').hexdigest() == digest, path
+
     if not Path('.git').exists():
-        pytest.skip('Requires Git working tree')
+        return
     tracked = set(
-        subprocess.check_output(['git', 'ls-files', 'runs/'], text=True, encoding='utf-8').splitlines()
+        subprocess.check_output(['git', 'ls-files', 'runs/', 'results/'], text=True, encoding='utf-8').splitlines()
     )
-    run_dirs = sorted({Path(p).parent.as_posix() for p in tracked if p.endswith('.pt') and Path(p).is_file()})
+    assert tracked.isdisjoint(released)
+    run_dirs = {p.removesuffix('/metrics.csv') for p in tracked
+                if p.startswith('runs/') and p.endswith('/metrics.csv')}
     assert len(run_dirs) == 69
+    assert set(archives['weights.zip']['files']) == {
+        f'{run}/{ckpt}.pt' for run in run_dirs for ckpt in ('best', 'last')
+    }
     for run_dir in run_dirs:
-        for required in ('best.pt', 'last.pt', 'config.yaml', 'metadata.json', 'metrics.csv'):
+        for required in ('config.yaml', 'metadata.json', 'metrics.csv'):
             assert f'{run_dir}/{required}' in tracked, f'Untracked {run_dir}/{required}'
         assert any(
             p.startswith(f'{run_dir}/tensorboard/events.out.tfevents.') for p in tracked

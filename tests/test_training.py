@@ -255,16 +255,19 @@ def test_evaluator_checks_accuracy_protocol_and_duplicate_exports(tmp_path, monk
     assert summary[0]['mean_accuracy'] == 1.0 and math.isnan(summary[0]['std_accuracy'])
 
 
-def test_single_image_predict_cli_matches_saved_demo_output(tmp_path):
-    """Chạy thử src.predict trên ảnh mẫu 32x32 và kiểm tra thông báo lỗi khi gặp con trỏ Git LFS."""
+def test_reject_lfs_checkpoint_pointer(tmp_path):
+    """Kiểm tra thông báo lỗi khi gặp con trỏ Git LFS."""
     fake_lfs = tmp_path / 'pointer.pt'
     fake_lfs.write_text('version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 123\n', encoding='utf-8')
     with pytest.raises(RuntimeError, match='Git LFS'):
         load_checkpoint(fake_lfs)
 
+
+def test_single_image_predict_cli_matches_saved_demo_output(tmp_path):
+    """Đối chiếu dự đoán ảnh mẫu với kết quả đã lưu."""
     ckpt = Path('runs/week2/resnet_d100_s42/best.pt')
     if not ckpt.is_file() or ckpt.read_bytes().startswith(b'version https://git-lfs.github.com/spec/v1'):
-        pytest.skip('Git LFS checkpoint weights not pulled locally')
+        pytest.skip('Extract weights.zip to run the saved demo')
 
     out_json = tmp_path / 'pred.json'
     subprocess.run(

@@ -2,7 +2,7 @@
 
 **Đề tài 3 · Bài tập lớn môn Học sâu · Nhóm 20**
 
-Python · PyTorch · torchvision · TensorBoard · Git LFS
+Python · PyTorch · torchvision · TensorBoard
 
 Trên CIFAR-10, ResNet đạt độ chính xác test cao hơn ViT ở cả ba mức dữ liệu. Khi tăng tập huấn luyện từ 4.500 lên 45.000 ảnh, khoảng cách trung bình thu hẹp từ **23,12 xuống 16,74 điểm phần trăm**. Từ kết quả cơ sở này, nhóm khảo sát tiếp hai câu hỏi mở rộng: chèn khối tích chập vào đầu ViT giúp cải thiện ở quy mô dữ liệu nào, và việc kéo dài số bước cập nhật trên tập nhỏ bù được bao nhiêu phần chênh lệch.
 
@@ -35,9 +35,12 @@ scripts/
   spatial_robustness.py  Đo độ bền dịch chuyển ảnh 1, 2, 4 pixel có đệm phản chiếu
   benchmark_cost.py      Đo tham số, MACs/FLOPs, độ trễ, thông lượng và bộ nhớ đỉnh
   plot_figures.py        Vẽ sơ đồ kiến trúc và các biểu đồ thực nghiệm từ CSV
+  report_attention.py    Vẽ điểm kiểm thử, chú ý CLS, attention rollout và Grad-CAM
+  verify_run_sources.py  Đối chiếu mã nguồn của 69 lượt huấn luyện với lịch sử Git
 tests/               Bộ kiểm thử tự động pytest cho dữ liệu, mô hình, huấn luyện, phân tích và tái lập
-runs/                Toàn bộ 69 thư mục checkpoint (best.pt, last.pt, config.yaml, metadata.json, metrics.csv)
+runs/                Cấu hình, metadata, metrics.csv và log TensorBoard của 69 lượt chạy
 results/
+  artifacts.json     Danh sách tệp và SHA-256 của từng gói trên GitHub Releases
   splits/            Manifest chỉ số ảnh CIFAR-10, CIFAR-100 và cây phân cấp 20 superclass
   baseline/          Báo cáo kiểm toán, bảng LaTeX, biểu đồ scaling, lỗi ghép cặp và mẫu demo CIFAR-10
   final_test/        Kết quả đánh giá một lần trên tập test CIFAR-10 của 18 mô hình cơ sở
@@ -83,7 +86,7 @@ Tất cả lượt chạy chính thức huấn luyện 100 epoch với kích th�
 | RQ1 · Hiệu quả của Convolutional Stem theo lượng dữ liệu | Trên test CIFAR-100, hiệu số ViT-Conv trừ ViT đạt **+1,72 / +0,79 / −0,09 điểm %** ở mức 10% / 50% / 100% (chỉ số tương tác `I = +1,81 ± 1,38` điểm %). Trên CIFAR-10, chênh lệch test xấp xỉ 0 ở cả ba mức. |
 | RQ2 · Phân rã lỗi phân cấp và dịch chuyển attention | Ở CIFAR-100 validation 10%, ViT-Conv giảm mạnh lỗi nhầm sang superclass khác (−207, −103, −65 ảnh qua 3 seed). Attention tầng đầu giảm tỷ trọng cục bộ ở cả 10% lẫn 100% dữ liệu. |
 | RQ3 · Độ bền dịch chuyển ảnh và chi phí thực thi | ViT-Conv giữ nhãn dự đoán ổn định hơn khi dịch 1–2 pixel, nhưng suy giảm accuracy mạnh hơn ViT tại mốc dịch 4 pixel (đúng 1 bước patch) trong cả 12/12 cặp thử. Chi phí bước huấn luyện tăng 24,2–31,8% và bộ nhớ đỉnh tăng +16,30 MiB. |
-| RQ4 · Cân bằng ngân sách 17.600 bước cập nhật | Kéo dài tập 10% CIFAR-10 từ 3.600 lên 17.600 bước chỉ thu hẹp được **31,09% khoảng cách 10%–50% ở ResNet** và **18,08% ở ViT**; phần thiếu hụt còn lại vẫn do độ đa dạng dữ liệu quyết định. |
+| RQ4 · Cân bằng ngân sách 17.600 bước cập nhật | Trên tập thẩm định CIFAR-10, tăng từ 3.600 lên 17.600 bước ở mức 10% thu hẹp **31,09% khoảng cách 10%–50% ở ResNet** và **18,08% ở ViT** khi chọn mốc tốt nhất. Nếu dùng mốc cuối, ViT chỉ thu hẹp 4,08%. |
 
 Chi tiết phương pháp và bảng biểu xem tại [báo cáo PDF](reports/final.pdf) và [slide thuyết trình](slides/Nhom20_Slide_Thuyet_Trinh.pdf).
 
@@ -95,6 +98,8 @@ Dự án đã được kiểm chứng trên Windows với Python 3.13.7 và PyTo
 
 **[Tải từ Google Drive của Nhóm 20](https://drive.google.com/drive/folders/15__0fNJYstx5irkEjftl-nrc08vheCpe)** · 4 gói ZIP và `SHA256SUMS.txt` (khoảng 818 MB).
 
+Sau khi clone hoặc cập nhật nhánh `main` từ bản dùng Git LFS, hãy giải nén các gói cần dùng vào thư mục dự án. Git không còn theo dõi 219 tệp này.
+
 Nếu Drive yêu cầu quyền truy cập, bạn có thể tải ngay các gói tương ứng từ GitHub Releases bên dưới.
 
 | Gói | Nội dung |
@@ -104,7 +109,7 @@ Nếu Drive yêu cầu quyền truy cập, bạn có thể tải ngay các gói 
 | `predictions-test.zip` | 36 tệp dự đoán trên tập kiểm thử |
 | `baseline-paired.zip` | 3 bảng đối chiếu lỗi theo từng ảnh CIFAR-10 |
 
-Giải nén từng gói vào thư mục gốc của dự án, giữ nguyên cấu trúc `runs/` và `results/`. Demo chỉ cần `weights.zip`. Để khôi phục đủ 219 tệp, tải cả bốn gói. Có thể đối chiếu mã SHA-256 của từng gói với `SHA256SUMS.txt` trước khi giải nén.
+Khi giải nén, giữ nguyên cấu trúc `runs/` và `results/`. Demo chỉ cần `weights.zip`. Để khôi phục đủ 219 tệp, tải cả bốn gói. Có thể đối chiếu mã SHA-256 của từng gói với `SHA256SUMS.txt` trước khi giải nén.
 
 **Tải dự phòng từ GitHub Releases**
 
@@ -112,13 +117,9 @@ Giải nén từng gói vào thư mục gốc của dự án, giữ nguyên cấ
 
 ### Cài đặt môi trường
 
-Nếu đã lấy đủ tệp qua Git LFS, bạn có thể bỏ qua bước tải từ Google Drive.
-
 ```powershell
-git lfs install
 git clone https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks.git
 cd Vision-Transformer-vs-Convolutional-Neural-Networks
-git lfs pull
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
@@ -138,7 +139,21 @@ python -X utf8 -m src.data --dataset cifar100 --verify --verify-labels
 python -m src.train --config configs/baseline/vit_10_seed42.yaml --run-dir runs/repro_vit10_seed42
 ```
 
-**Chạy toàn bộ kiểm thử tự động, kiểm toán kết quả và kiểm tra preflight tập test:**
+**Vẽ đường cong độ chính xác và bản đồ chú ý** với CIFAR-10 gốc trong `data/`, `weights.zip` và `baseline-paired.zip` đã giải nén
+
+```powershell
+python -m scripts.report_attention
+```
+
+Biểu đồ đọc điểm kiểm thử đã lưu trong `results/final_test/summary.csv`. Bản đồ chú ý dùng tập thẩm định CIFAR-10 ở mức 50% dữ liệu huấn luyện, cặp seed 2026/42. Trong hai lớp có tỷ lệ nhận diện thấp nhất và hai lớp cao nhất của ViT, mỗi lớp lấy ảnh đúng và ảnh sai có chỉ số gốc nhỏ nhất. Script kiểm tra mã băm checkpoint, nhãn thật và dự đoán của cả hai mạng trước khi vẽ.
+
+**Kiểm tra mã nguồn khi huấn luyện**
+
+Chạy `python -m scripts.verify_run_sources` trong bản clone có đầy đủ lịch sử Git. Lệnh đối chiếu mã băm các tệp Python trong `src/` với 69 lượt huấn luyện và tạo `reports/run_sources.csv` trên máy. Cấu hình, dữ liệu và trọng số được kiểm tra riêng.
+
+**Kiểm thử và kiểm toán kết quả**
+
+Chạy `python -m pytest -q` ngay sau khi cài môi trường. Khi chưa tải trọng số, hai kiểm thử cần checkpoint sẽ được bỏ qua. Giải nén đủ bốn gói để kiểm tra toàn bộ tệp theo [danh sách SHA-256](results/artifacts.json), rồi chạy các lệnh sau.
 
 ```powershell
 python -m pytest -q
