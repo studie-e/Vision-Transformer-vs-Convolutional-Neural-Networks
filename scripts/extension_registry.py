@@ -1,5 +1,4 @@
-# Người phụ trách: Minh (cấu hình mở rộng, quy ước run ID, registry, kiểm tra checksum và profiling).
-"""Manage locked CIFAR-100 / ViT-Conv 100-epoch extension configs, runs, registry, and profiling."""
+"""Quản lý cấu hình khóa 100 epoch, huấn luyện tuần tự, thu thập registry và đo thời gian cho phần mở rộng."""
 
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ import torch
 import yaml
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
-from scripts.reproduce_week4 import check_history, load_runs, write_csv
+from scripts.audit_baselines import OUTPUT, check_history, load_runs, write_csv
 from src.checkpoint import load_checkpoint
 from src.data import load_manifest, manifest_digest, splits_directory
 from src.evaluate import evaluate_checkpoint
@@ -32,12 +31,6 @@ CONFIG_TEMPLATES = {
     ('cifar100', 'vit_conv'): Path('configs/extension/vit_conv_cifar100.yaml'),
 }
 
-OWNER_HEADERS = {
-    'resnet': 'Minh',
-    'vit': 'Lan Anh',
-    'vit_conv': 'Lan Anh',
-}
-
 EXPECTED_PARAMS = {
     ('cifar10', 'resnet'): 272474,
     ('cifar10', 'vit'): 274282,
@@ -47,7 +40,6 @@ EXPECTED_PARAMS = {
     ('cifar100', 'vit_conv'): 288948,
 }
 
-# Thứ tự chạy ưu tiên theo Ke_hoach_phan_cong_nhom_20.md (Buổi 4 -> 5-6 -> 7-8).
 SEED_MILESTONE_ORDER = (
     ('A', 'cifar10', 'vit_conv', 10),
     ('A', 'cifar100', 'resnet', 10),
@@ -86,6 +78,8 @@ RQ1_FIELDS = [
 
 @dataclass(frozen=True)
 class ExtensionRunSpec:
+    """Thông tin định danh và đường dẫn lưu trữ của một lượt chạy mở rộng 100 epoch."""
+
     run_id: str
     milestone: str
     dataset: str
@@ -105,7 +99,7 @@ def build_run_specs(
     config_dir: Path = EXTENSION_RUNS_CONFIG_DIR,
     runs_dir: Path = EXTENSION_RUNS_DIR,
 ) -> list[ExtensionRunSpec]:
-    """Build deterministic run specs matching the canonical run_id and milestone rules."""
+    """Tạo danh sách đặc tả lượt chạy theo đúng thứ tự mốc A/B và cặp seed đã khóa."""
     allowed_milestones = {'A': {'A'}, 'B': {'B'}, 'AB': {'A', 'B'}}[milestone]
     specs = []
     for seed in seeds:
@@ -132,7 +126,7 @@ def build_run_specs(
 
 
 def build_config_dict(spec: ExtensionRunSpec, root: Path = Path('.')) -> dict:
-    """Create a locked 100-epoch config dict from the canonical dataset/architecture template."""
+    """Sinh từ điển cấu hình 100 epoch từ tệp mẫu của cặp (dataset, architecture)."""
     template_path = root / CONFIG_TEMPLATES[(spec.dataset, spec.architecture)]
     config = yaml.safe_load(template_path.read_text(encoding='utf-8'))
     config['seed'] = spec.train_seed
@@ -145,21 +139,15 @@ def build_config_dict(spec: ExtensionRunSpec, root: Path = Path('.')) -> dict:
 
 
 def init_configs(root: Path = Path('.')) -> list[Path]:
-    """Generate all 36 locked Milestone A+B YAML files under configs/extension/runs/."""
+    """Xuất trọn bộ 36 tệp YAML khóa cho mốc A+B vào configs/extension/runs/."""
     out_dir = root / EXTENSION_RUNS_CONFIG_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for spec in build_run_specs(seeds=(42, 43, 44), milestone='AB', config_dir=EXTENSION_RUNS_CONFIG_DIR):
         cfg = build_config_dict(spec, root=root)
-        owner = OWNER_HEADERS[spec.architecture]
-        header = (
-            f"# Người phụ trách: {owner} (cấu hình {spec.architecture} trên {spec.dataset.upper()}, "
-            f"{spec.pct}% dữ liệu, seed {spec.train_seed}/split {spec.split_seed}, Mốc {spec.milestone}).\n"
-            f"# Mã định danh lượt chạy (run_id): {spec.run_id}\n"
-        )
         body = yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True)
         target = root / spec.config_path
-        target.write_text(header + body, encoding='utf-8')
+        target.write_text(body, encoding='utf-8')
         written.append(target)
     return written
 
@@ -177,7 +165,7 @@ def manifest_path_for(dataset: str, split_seed: int) -> Path:
 
 
 def inspect_completed_run(spec: ExtensionRunSpec, root: Path = Path('.')) -> tuple[dict, dict] | None:
-    """Return (last_state, config) if run_dir finished all 100 epochs, or None if not yet complete."""
+    """Trả về (last_state, config) nếu thư mục run đã chạy đủ 100 epoch khớp cấu hình và manifest."""
     run_dir = root / spec.run_dir
     last_path = run_dir / 'last.pt'
     if not last_path.is_file():
@@ -195,7 +183,7 @@ def inspect_completed_run(spec: ExtensionRunSpec, root: Path = Path('.')) -> tup
 
 
 def train_seed(seed: int, milestone: str = 'AB', device: str = 'cuda', root: Path = Path('.')) -> None:
-    """Run or resume each locked Milestone A/B config sequentially via src.train."""
+    """Chạy mới hoặc tiếp tục từ last.pt lần lượt cho các cấu hình thuộc seed được chọn."""
     specs = build_run_specs(seeds=(seed,), milestone=milestone)
     for idx, spec in enumerate(specs, start=1):
         if not (root / spec.config_path).is_file():
@@ -233,7 +221,7 @@ def collect_seed(
     root: Path = Path('.'),
     out_dir: Path | None = None,
 ) -> tuple[list[dict], dict]:
-    """Audit, evaluate on validation split ONLY, and export CSV + SHA-256 checksums for one seed."""
+    """Kiểm toán checkpoint, đánh giá trên tập validation và xuất bảng CSV kèm SHA-256 cho một seed."""
     registry_dir = (root / REGISTRY_DIR) if out_dir is None else out_dir
     registry_dir.mkdir(parents=True, exist_ok=True)
     specs = build_run_specs(seeds=(seed,), milestone=milestone)
@@ -414,13 +402,13 @@ def collect_seed(
 
 
 def merge_registries(root: Path = Path('.'), registry_dir: Path = REGISTRY_DIR) -> tuple[Path, Path]:
-    """Merge the 18 locked CIFAR-10 baselines plus collected seed registries into unified CSVs."""
+    """Hợp nhất 18 baseline CIFAR-10 và 36 lượt chạy mở rộng thành bảng extension_registry.csv thống nhất."""
     out_dir = root / registry_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     merged_rows: list[dict] = []
     seen_ids: set[str] = set()
 
-    baseline_path = root / 'results/hien_week4/per_seed.csv'
+    baseline_path = root / OUTPUT / 'per_seed.csv'
     if baseline_path.is_file():
         for r in load_runs(baseline_path):
             if r.get('scope') != 'main':
@@ -502,9 +490,8 @@ def merge_registries(root: Path = Path('.'), registry_dir: Path = REGISTRY_DIR) 
     return reg_path, rq1_path
 
 
-def _legacy_epoch_averages() -> dict[tuple[str, str], dict]:
-    """Summarize average seconds/epoch from the locked Week 4 CIFAR-10 runs for cross-check."""
-    per_seed = Path('results/hien_week4/per_seed.csv')
+def _baseline_epoch_averages() -> dict[str, dict]:
+    per_seed = OUTPUT / 'per_seed.csv'
     if not per_seed.is_file():
         return {}
     grouped: dict[tuple[str, str], list[float]] = {}
@@ -524,7 +511,7 @@ def _legacy_epoch_averages() -> dict[tuple[str, str], dict]:
 
 
 def run_profiling(device: str = 'cuda', root: Path = Path('.')) -> dict:
-    """Measure 1-epoch training + validation runtime & peak CUDA memory without touching runs/extension."""
+    """Đo thời gian thực thi 1 epoch và bộ nhớ đỉnh trên thư mục tạm để ước lượng ngân sách GPU."""
     targets = [
         ('cifar10', 'vit_conv', 10),
         ('cifar10', 'vit_conv', 100),
@@ -535,7 +522,7 @@ def run_profiling(device: str = 'cuda', root: Path = Path('.')) -> dict:
         ('cifar100', 'vit_conv', 10),
         ('cifar100', 'vit_conv', 100),
     ]
-    profile_root = root / 'tmp/profile_extension'
+    profile_root = root / 'runs/_profile_tmp'
     shutil.rmtree(profile_root, ignore_errors=True)
     profile_root.mkdir(parents=True, exist_ok=True)
     measurements: list[dict] = []
@@ -551,8 +538,8 @@ def run_profiling(device: str = 'cuda', root: Path = Path('.')) -> dict:
                 ratio=f'{pct / 100:.2f}',
                 train_seed=43,
                 split_seed=2027,
-                config_path=Path(f'tmp/profile_extension/{dataset}_{arch}_{pct}.yaml'),
-                run_dir=Path(f'tmp/profile_extension/run_{dataset}_{arch}_{pct}'),
+                config_path=Path(f'runs/_profile_tmp/{dataset}_{arch}_{pct}.yaml'),
+                run_dir=Path(f'runs/_profile_tmp/run_{dataset}_{arch}_{pct}'),
             )
             cfg = build_config_dict(spec, root=root)
             cfg['training']['epochs'] = 1
@@ -588,7 +575,6 @@ def run_profiling(device: str = 'cuda', root: Path = Path('.')) -> dict:
                 'projected_with_15pct_buffer_min': round(est_100_min * 1.15, 2),
             })
 
-        # Interpolate 50% estimate linearly by batch count ratio (176/352 = 0.50 of 100%).
         by_key = {(m['dataset'], m['architecture'], m['pct']): m for m in measurements}
         per_seed_estimates = {}
         for dataset, arch in (('cifar10', 'vit_conv'), ('cifar100', 'resnet'), ('cifar100', 'vit'), ('cifar100', 'vit_conv')):
@@ -617,7 +603,7 @@ def run_profiling(device: str = 'cuda', root: Path = Path('.')) -> dict:
             'per_seed_milestone_A_minutes': milestone_a_min,
             'per_seed_milestone_B_minutes': milestone_b_min,
             'per_seed_milestone_AB_minutes': round(milestone_a_min + milestone_b_min, 2),
-            'legacy_cifar10_week4_averages': _legacy_epoch_averages(),
+            'baseline_cifar10_averages': _baseline_epoch_averages(),
         }
         out_path = root / REGISTRY_DIR / 'profiling_summary.json'
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -628,6 +614,7 @@ def run_profiling(device: str = 'cuda', root: Path = Path('.')) -> dict:
 
 
 def main():
+    """Điều phối các bước khởi tạo cấu hình, huấn luyện, thu thập và gộp registry mở rộng."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         '--stage',

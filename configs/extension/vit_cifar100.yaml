@@ -1,5 +1,3 @@
-# Người phụ trách: Lan Anh (cấu hình ViT gốc 100 lớp cho CIFAR-100, giữ nguyên recipe ViT tuần 2–4).
-# Thay seed / split_seed / ratio theo cặp được giao (42/2026, 43/2027, 44/2028; ratio '0.10'/'0.50'/'1.00').
 seed: 42
 model:
   factory: src.models.vit:build_model

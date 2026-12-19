@@ -1,5 +1,4 @@
-# Người phụ trách: Minh (đo chi phí tính toán RQ3: tham số, MACs/FLOPs, latency, throughput và peak memory trên cùng GPU).
-"""Benchmark parameters, MACs/FLOPs, latency, throughput, and peak memory on a single device."""
+"""Đo chi phí tính toán RQ3 (số tham số, MACs/FLOPs, độ trễ, thông lượng và bộ nhớ đỉnh) trên cùng thiết bị."""
 
 from __future__ import annotations
 
@@ -8,27 +7,27 @@ import os
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 
 import argparse
-from datetime import datetime, timezone
 import gc
 import json
-from pathlib import Path
 import platform
 import statistics
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 
 import torch
+import yaml
 from torch import nn
 from torch.utils.flop_counter import FlopCounterMode
-import yaml
 
+from scripts.audit_baselines import write_csv
 from scripts.extension_registry import EXPECTED_PARAMS
-from scripts.reproduce_week4 import write_csv
 from src.models.resnet import count_parameters
 from src.train import factory, seed_everything
 
 DEFAULT_TARGETS: tuple[tuple[str, str, Path], ...] = (
-    ('cifar10', 'resnet', Path('runs/week3/resnet_100_seed43/config.yaml')),
-    ('cifar10', 'vit', Path('runs/week3/vit_100_seed43/config.yaml')),
+    ('cifar10', 'resnet', Path('configs/baseline/resnet_100_seed43.yaml')),
+    ('cifar10', 'vit', Path('configs/baseline/vit_100_seed43.yaml')),
     ('cifar10', 'vit_conv', Path('configs/extension/runs/cifar10_vit_conv_100_seed43.yaml')),
     ('cifar100', 'resnet', Path('configs/extension/runs/cifar100_resnet_100_seed43.yaml')),
     ('cifar100', 'vit', Path('configs/extension/runs/cifar100_vit_100_seed43.yaml')),
@@ -69,7 +68,7 @@ def count_model_flops(
     architecture: str = '',
     input_shape: tuple[int, int, int, int] = (1, 3, 32, 32),
 ) -> dict:
-    """Count forward FLOPs and MACs (1 MAC = 2 FLOPs) via PyTorch FlopCounterMode on CPU."""
+    """Đếm FLOPs và MACs (1 MAC = 2 FLOPs) của một lượt forward tại batch=1 qua FlopCounterMode."""
     was_training = model.training
     cpu_model = model.to('cpu').eval()
     x = torch.randn(*input_shape, dtype=torch.float32)
@@ -91,7 +90,7 @@ def count_model_flops(
 
 
 def build_optimizer(model: nn.Module, config: dict) -> torch.optim.Optimizer:
-    """Create the exact SGD or AdamW optimizer used in src/train.py."""
+    """Khởi tạo bộ tối ưu SGD hoặc AdamW đúng theo cấu hình huấn luyện."""
     settings = config['training']
     name = settings.get('optimizer', 'sgd')
     if name == 'sgd':
@@ -111,6 +110,7 @@ def build_optimizer(model: nn.Module, config: dict) -> torch.optim.Optimizer:
 
 
 def _percentile(values: list[float], pct: float) -> float:
+    """Tính phân vị nội suy tuyến tính cho dãy số thực."""
     if not values:
         raise ValueError('Cannot compute percentile of empty sequence')
     ordered = sorted(values)
@@ -124,7 +124,7 @@ def _percentile(values: list[float], pct: float) -> float:
 
 
 def _hardware_specs(device: torch.device) -> dict:
-    """Return hardware and PyTorch determinism configuration without GPU marketing names."""
+    """Thu thập thông số phần mềm và thông số kỹ thuật thiết bị (không ghi tên thương mại GPU)."""
     specs = {
         'device': device.type,
         'os': platform.platform(),
@@ -161,7 +161,7 @@ def measure_mode(
     measure_iters: int = 300,
     seed: int = 43,
 ) -> dict:
-    """Measure latency, throughput, and peak device memory for one model and execution mode."""
+    """Đo độ trễ trung bình/trung vị/P95, thông lượng và bộ nhớ đỉnh cho một chế độ chạy."""
     if mode not in ('infer', 'train_step'):
         raise ValueError(f"mode must be 'infer' or 'train_step', got {mode!r}")
     if batch_size < 1 or warmup_iters < 0 or measure_iters < 1:
@@ -239,13 +239,11 @@ def measure_mode(
 
         mean_ms = statistics.mean(latencies_ms)
         std_ms = statistics.stdev(latencies_ms) if len(latencies_ms) > 1 else 0.0
-        median_ms = statistics.median(latencies_ms)
-        p95_ms = _percentile(latencies_ms, 95.0)
         return {
             'latency_ms_mean': round(mean_ms, 4),
             'latency_ms_std': round(std_ms, 4),
-            'latency_ms_median': round(median_ms, 4),
-            'latency_ms_p95': round(p95_ms, 4),
+            'latency_ms_median': round(statistics.median(latencies_ms), 4),
+            'latency_ms_p95': round(_percentile(latencies_ms, 95.0), 4),
             'latency_per_image_ms': round(mean_ms / batch_size, 5),
             'throughput_img_s': round(batch_size * 1000.0 / mean_ms, 2),
             'model_memory_mb': round(model_memory_mb, 3),
@@ -269,7 +267,7 @@ def run_cost_benchmark(
     targets: tuple[tuple[str, str, Path], ...] = DEFAULT_TARGETS,
     regimes: tuple[tuple[str, int], ...] = DEFAULT_REGIMES,
 ) -> dict:
-    """Run the full RQ3 cost benchmark across locked configs and write CSV + JSON reports."""
+    """Chạy benchmark cho tất cả kiến trúc mục tiêu và lưu kết quả ra CSV và JSON."""
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     seed_everything(seed)
@@ -368,19 +366,14 @@ def run_cost_benchmark(
         **_hardware_specs(torch_device),
     }
 
-    csv_path = out_path / 'cost_benchmark.csv'
-    write_csv(csv_path, rows, BENCHMARK_CSV_FIELDS)
-    json_path = out_path / 'cost_benchmark.json'
-    report = {
-        'protocol': protocol,
-        'summary_by_model': model_summaries,
-        'rows': rows,
-    }
-    json_path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    write_csv(out_path / 'cost_benchmark.csv', rows, BENCHMARK_CSV_FIELDS)
+    report = {'protocol': protocol, 'summary_by_model': model_summaries, 'rows': rows}
+    (out_path / 'cost_benchmark.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     return report
 
 
 def main() -> None:
+    """Chạy benchmark tham số, MACs, độ trễ và bộ nhớ đỉnh từ dòng lệnh."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', choices=('cuda', 'cpu'), default='cuda')
     parser.add_argument('--warmup', type=int, default=50)

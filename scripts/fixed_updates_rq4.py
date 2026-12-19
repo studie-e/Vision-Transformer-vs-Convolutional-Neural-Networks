@@ -1,12 +1,10 @@
-# Người phụ trách: Minh (cấu hình, kiểm toán, thu thập và phân tích Mốc C Fixed Updates cho RQ4).
-"""Manage locked CIFAR-10 Milestone C Fixed Updates (17,600 steps) configs, training, audit, and RQ4 analysis."""
+"""Quản lý cấu hình, huấn luyện và phân tích thí nghiệm cân bằng 17.600 bước cập nhật (Fixed Updates) cho RQ4."""
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -17,14 +15,13 @@ import sys
 import time
 
 import matplotlib
-
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 import yaml
 
+from scripts.audit_baselines import load_runs, write_csv
 from scripts.extension_registry import EXPECTED_PARAMS, manifest_path_for, sha256_file
-from scripts.reproduce_week4 import load_runs, write_csv
 from src.checkpoint import load_checkpoint
 from src.data import load_manifest, manifest_digest, splits_directory
 from src.evaluate import evaluate_checkpoint
@@ -38,13 +35,8 @@ FIXED_MAX_STEPS = 17600
 FIXED_EVAL_EVERY_STEPS = 176
 EXPECTED_NUM_EVALS = 100
 EXPECTED_PASSES_COMPLETED_17600 = 488
-EXPECTED_SAMPLES_SEEN_17600 = 488 * 4500 + 32 * 128  # 2,200,096
-BASELINE_50_SAMPLES_17600 = 100 * 22500  # 2,250,000
-
-OWNER_NOTES = {
-    'resnet': 'Minh',
-    'vit': 'Lan Anh (mô hình ViT gốc); Minh phụ trách trainer Fixed Updates và thực thi Mốc C',
-}
+EXPECTED_SAMPLES_SEEN_17600 = 488 * 4500 + 32 * 128
+BASELINE_50_SAMPLES_17600 = 100 * 22500
 
 FIXED_UPDATES_RUN_FIELDS = [
     'run_id', 'milestone', 'dataset', 'architecture', 'model', 'ratio',
@@ -61,6 +53,8 @@ FIXED_UPDATES_RUN_FIELDS = [
 
 @dataclass(frozen=True)
 class FixedUpdatesSpec:
+    """Thông tin định danh và đường dẫn lưu trữ của một lượt chạy Fixed Updates 17.600 bước."""
+
     run_id: str
     architecture: str
     train_seed: int
@@ -76,11 +70,11 @@ def build_fixed_updates_specs(
     config_dir: Path = FIXED_UPDATES_CONFIG_DIR,
     runs_dir: Path = FIXED_UPDATES_RUNS_DIR,
 ) -> list[FixedUpdatesSpec]:
-    """Return the 6 canonical Milestone C CIFAR-10 10% Fixed Updates run specs."""
+    """Trả về danh sách 6 đặc tả lượt chạy CIFAR-10 10% kéo dài 17.600 bước cập nhật."""
     specs: list[FixedUpdatesSpec] = []
     for arch in architectures:
         if arch not in ('resnet', 'vit'):
-            raise ValueError(f'Unsupported Milestone C architecture: {arch}')
+            raise ValueError(f'Unsupported Fixed Updates architecture: {arch}')
         for seed in seeds:
             if seed not in (42, 43, 44):
                 raise ValueError(f'Unsupported train seed: {seed}')
@@ -97,7 +91,7 @@ def build_fixed_updates_specs(
 
 
 def build_fixed_updates_config(spec: FixedUpdatesSpec) -> dict:
-    """Construct locked CIFAR-10 10% Fixed Updates config matching the 50% baseline hyperparameters."""
+    """Tạo cấu hình Fixed Updates giữ nguyên siêu tham số tối ưu hóa của baseline CIFAR-10 50%."""
     if spec.architecture == 'resnet':
         model_cfg = {
             'factory': 'src.models.resnet:build_model',
@@ -152,25 +146,20 @@ def build_fixed_updates_config(spec: FixedUpdatesSpec) -> dict:
 
 
 def init_configs(root: Path = Path('.')) -> list[Path]:
-    """Generate the 6 locked Milestone C YAML configs under configs/extension/fixed_updates/."""
+    """Sinh 6 tệp cấu hình YAML khóa vào thư mục configs/extension/fixed_updates/."""
     out_dir = root / FIXED_UPDATES_CONFIG_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     for spec in build_fixed_updates_specs():
         cfg = build_fixed_updates_config(spec)
-        header = (
-            f"# Người phụ trách: {OWNER_NOTES[spec.architecture]}.\n"
-            f"# Mốc C (RQ4 Fixed Updates): CIFAR-10 10% kéo dài 17.600 bước (eval mỗi 176 bước), seed {spec.train_seed}/split {spec.split_seed}.\n"
-            f"# Mã định danh lượt chạy (run_id): {spec.run_id}\n"
-        )
         target = root / spec.config_path
-        target.write_text(header + yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding='utf-8')
+        target.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding='utf-8')
         written.append(target)
     return written
 
 
 def inspect_completed_fixed_run(spec: FixedUpdatesSpec, root: Path = Path('.')) -> tuple[dict, dict] | None:
-    """Return (last_state, config) if run_dir finished all 17,600 steps, else None."""
+    """Kiểm tra thư mục run đã hoàn tất đủ 17.600 bước khớp cấu hình và manifest hay chưa."""
     run_dir = root / spec.run_dir
     last_path = run_dir / 'last.pt'
     if not last_path.is_file():
@@ -192,7 +181,7 @@ def train_fixed_updates(
     max_workers: int = 6,
     root: Path = Path('.'),
 ) -> None:
-    """Run or resume all 6 locked Milestone C CIFAR-10 runs concurrently up to max_workers."""
+    """Chạy hoặc khôi phục từ last.pt cho 6 cấu hình Fixed Updates với tối đa max_workers tiến trình."""
     specs = build_fixed_updates_specs()
     pending: list[FixedUpdatesSpec] = []
     for spec in specs:
@@ -211,7 +200,7 @@ def train_fixed_updates(
     if not pending:
         return
 
-    log_dir = root / 'tmp/fixed_updates_logs'
+    log_dir = root / 'runs/_fixed_updates_logs'
     log_dir.mkdir(parents=True, exist_ok=True)
     active: list[dict] = []
     completed: list[str] = []
@@ -274,12 +263,9 @@ def train_fixed_updates(
             if item['proc'].poll() is None:
                 item['proc'].terminate()
             item['handle'].close()
+        shutil.rmtree(log_dir, ignore_errors=True)
 
     if failed:
-        for rid, rc, lp in failed:
-            print(f'=== TAIL OF FAILED LOG {rid} (rc={rc}) ===', flush=True)
-            for line in lp.read_text(encoding='utf-8', errors='replace').splitlines()[-30:]:
-                print(line, flush=True)
         raise RuntimeError(f'{len(failed)} Fixed Updates runs failed')
 
     total_min = (time.monotonic() - started_all) / 60.0
@@ -290,7 +276,7 @@ def compute_rq4_comparison(
     fixed_rows: list[dict],
     baseline_rows: list[dict],
 ) -> tuple[list[dict], dict]:
-    """Compute paired per-seed and 3-seed mean +/- sample SD RQ4 comparisons vs 10% (3.6k) and 50% (17.6k)."""
+    """Tách phần chênh lệch hiệu năng giữa baseline 50% và 10% thành phần đóng góp của số bước và của dữ liệu mới."""
     base_map = {
         (r['architecture'], f"{float(r['ratio']):.2f}", int(r['train_seed'])): r
         for r in baseline_rows
@@ -395,7 +381,7 @@ def compute_rq4_comparison(
 
 
 def plot_rq4_learning_curves(curve_rows: list[dict], out_dir: Path) -> tuple[Path, Path]:
-    """Plot 3-seed mean +/- SD validation learning curves vs optimizer steps (176..17,600)."""
+    """Vẽ đường cong validation trung bình ± SD qua 3 seed theo trục bước cập nhật 176..17.600."""
     fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.4), sharey=False, constrained_layout=True)
     titles = {'resnet': 'ResNet-20 (CIFAR-10 val)', 'vit': 'ViT gốc (CIFAR-10 val)'}
 
@@ -455,7 +441,7 @@ def collect_fixed_updates(
     root: Path = Path('.'),
     out_dir: Path | None = None,
 ) -> dict:
-    """Audit all 6 Milestone C runs, verify LR parity vs 50% baselines, export predictions, CSVs, and plots."""
+    """Kiểm toán 6 lượt chạy Fixed Updates, xác minh khớp lịch LR với baseline 50% và xuất bảng/biểu đồ RQ4."""
     target_dir = (root / FIXED_UPDATES_OUT_DIR) if out_dir is None else out_dir
     target_dir.mkdir(parents=True, exist_ok=True)
     pred_delivery_dir = root / PREDICTIONS_DELIVERY_DIR
@@ -533,7 +519,6 @@ def collect_fixed_updates(
         if int(last_row['samples_seen']) != EXPECTED_SAMPLES_SEEN_17600:
             raise ValueError(f'{run_dir}: expected samples_seen={EXPECTED_SAMPLES_SEEN_17600}, got {last_row["samples_seen"]}')
 
-        # Verify exact LR sequence parity against the corresponding 50% CIFAR-10 baseline
         b50 = baseline_by_key[(spec.architecture, '0.50', spec.train_seed)]
         b50_history = load_runs(root / b50['metrics_path'])
         if len(b50_history) != EXPECTED_NUM_EVALS:
@@ -725,6 +710,7 @@ def collect_fixed_updates(
 
 
 def main() -> None:
+    """Thực thi các giai đoạn khởi tạo YAML, huấn luyện hoặc thu thập kết quả RQ4 Fixed Updates."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', choices=('init-configs', 'train', 'collect'), required=True)
     parser.add_argument('--device', choices=('cuda', 'cpu'), default='cuda')

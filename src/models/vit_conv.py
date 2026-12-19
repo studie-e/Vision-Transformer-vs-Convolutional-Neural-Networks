@@ -1,25 +1,4 @@
-# Người đóng góp: Lan Anh (mô hình ViT-Conv với convolutional stem và API lấy attention theo layer/head).
-"""Vision Transformer với Convolutional Stem (ViT-Conv) tự cài cho ảnh nhỏ 32×32 (CIFAR-10 / CIFAR-100).
-
-Nguồn ý tưởng: Xiao et al. (2021), "Early Convolutions Help Transformers See Better",
-https://arxiv.org/abs/2106.14881.
-
-Thiết kế:
-- Thay riêng lớp PatchEmbedding (Conv2d 4×4 stride 4) của src/models/vit.py bằng chuỗi
-  tích chập sớm 3×3 (Conv-BN-GELU) kết thúc bằng phép chiếu tuyến tính 1×1.
-- Giữ nguyên lưới không gian 8×8 = 64 patch token, 1 token CLS (tổng 65 token),
-  positional embedding (hỗ trợ use_pos_embed=False cho ablation), 4 khối Pre-LN
-  TransformerBlock (tái sử dụng trực tiếp từ src/models/vit.py) và classification head.
-- Tổng số tham số tăng +5.936 so với ViT gốc (+2,16% trên CIFAR-10, +2,10% trên CIFAR-100),
-  đạt chặt mục tiêu chênh lệch <= 3%.
-
-Cách lấy attention theo layer và head:
-    model.eval()
-    logits = model(images)                                # [B, num_classes]
-    attns = model.get_attention_weights()                 # list 4 tensor [B, 4, 65, 65]
-    layer_head = model.get_attention_map(layer=0, head=2) # [B, 65, 65]
-    all_layers = model.get_attention_map()                # [4, B, 4, 65, 65]
-"""
+"""Biến thể ViT-Conv thay lớp cắt patch độc lập bằng khối tích chập sớm (Convolutional Stem)."""
 
 from __future__ import annotations
 
@@ -31,15 +10,7 @@ from src.models.vit import TransformerBlock
 
 
 class ConvStem(nn.Module):
-    """Convolutional stem 4 tầng hạ mẫu 32×32 → 16×16 → 8×8 và chiếu về embed_dim.
-
-    Chuỗi mặc định stem_channels=(16, 16, 32):
-      1. Conv3×3(3→16, s=2, p=1) + BN + GELU  : [B, 16, 16, 16]  (464 params)
-      2. Conv3×3(16→16, s=1, p=1) + BN + GELU : [B, 16, 16, 16]  (2.336 params)
-      3. Conv3×3(16→32, s=2, p=1) + BN + GELU : [B, 32, 8, 8]    (4.672 params)
-      4. Conv1×1(32→96, s=1, p=0, bias=True)  : [B, 96, 8, 8]    (3.168 params)
-    Tổng stem: 10.640 tham số (so với 4.704 của PatchEmbedding 4×4).
-    """
+    """Chuỗi ba tầng tích chập 3x3 (Conv-BN-GELU) và lớp chiếu 1x1 hạ mẫu ảnh 32x32 về lưới 8x8."""
 
     def __init__(
         self,
@@ -74,19 +45,16 @@ class ConvStem(nn.Module):
             nn.BatchNorm2d(c3),
             nn.GELU(),
         )
-        # Lớp chiếu tuyến tính 1×1 cuối stem (theo khuyến nghị của Xiao et al., 2021).
         self.projection = nn.Conv2d(c3, embed_dim, kernel_size=1, stride=1, padding=0, bias=True)
 
     def forward(self, x: Tensor) -> Tensor:
-        # [B, 3, 32, 32] → [B, c3, 8, 8] → [B, embed_dim, 8, 8] → [B, 64, embed_dim]
-        x = self.conv_stages(x)
-        x = self.projection(x)
-        x = x.flatten(2).transpose(1, 2)
-        return x
+        """Biến ảnh [B, 3, 32, 32] thành chuỗi 64 token [B, 64, embed_dim] với vùng tiếp nhận 11x11."""
+        x = self.projection(self.conv_stages(x))
+        return x.flatten(2).transpose(1, 2)
 
 
 class ViTConv(nn.Module):
-    """Vision Transformer dùng ConvStem thay cho PatchEmbedding, giữ nguyên Encoder và Head."""
+    """Mô hình Vision Transformer sử dụng ConvStem đầu vào và giữ nguyên thân Pre-LN Encoder."""
 
     def __init__(
         self,
@@ -107,7 +75,6 @@ class ViTConv(nn.Module):
         self.depth = depth
         self.num_heads = num_heads
 
-        # --- Convolutional Stem ---
         self.stem = ConvStem(
             image_size=image_size,
             patch_size=patch_size,
@@ -119,7 +86,6 @@ class ViTConv(nn.Module):
         self.num_patches = self.stem.num_patches
         self.num_tokens = 1 + self.num_patches
 
-        # --- CLS Token & Positional Embedding (giống hệt ViT gốc) ---
         self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
         if use_pos_embed:
             self.pos_embed = nn.Parameter(torch.zeros(1, self.num_tokens, embed_dim))
@@ -127,19 +93,16 @@ class ViTConv(nn.Module):
             self.register_buffer('pos_embed', torch.zeros(1, self.num_tokens, embed_dim))
         self.pos_dropout = nn.Dropout(dropout)
 
-        # --- Transformer Encoder (tái sử dụng TransformerBlock của ViT gốc) ---
         self.blocks = nn.Sequential(*[
             TransformerBlock(embed_dim, num_heads, mlp_ratio, dropout)
             for _ in range(depth)
         ])
-
-        # --- Classification Head ---
         self.norm = nn.LayerNorm(embed_dim)
         self.head = nn.Linear(embed_dim, num_classes)
-
         self._init_weights()
 
     def _init_weights(self) -> None:
+        """Khởi tạo Kaiming cho lớp tích chập, Xavier cho lớp tuyến tính và chuẩn cắt cụt cho nhúng vị trí."""
         nn.init.trunc_normal_(self.cls_token, std=0.02)
         if self.use_pos_embed:
             nn.init.trunc_normal_(self.pos_embed, std=0.02)
@@ -161,53 +124,40 @@ class ViTConv(nn.Module):
                 nn.init.zeros_(module.bias)
 
     def forward(self, x: Tensor) -> Tensor:
-        B = x.shape[0]
+        """Tính logits phân loại từ batch ảnh qua ConvStem và các khối Transformer."""
+        b = x.shape[0]
         x = self.stem(x)
-        cls_tokens = self.cls_token.expand(B, -1, -1)
-        x = torch.cat([cls_tokens, x], dim=1)
+        x = torch.cat([self.cls_token.expand(b, -1, -1), x], dim=1)
         x = self.pos_dropout(x + self.pos_embed)
         x = self.blocks(x)
-        logits = self.head(self.norm(x[:, 0]))
-        return logits
+        return self.head(self.norm(x[:, 0]))
 
     def get_attention_weights(self) -> list[Tensor]:
-        """Trả danh sách attention của từng encoder block sau lượt forward gần nhất.
-
-        Returns:
-            list[Tensor] độ dài `depth`, mỗi tensor shape [B, num_heads, 65, 65]
-            (đã softmax theo trục cuối và detach khỏi đồ thị gradient).
-        """
-        weights = []
-        for block in self.blocks:
-            w = block.attn._attn_weights
-            if w is not None:
-                weights.append(w)
-        return weights
+        """Trả về danh sách trọng số attention của từng tầng sau lượt forward gần nhất."""
+        return [
+            block.attn._attn_weights
+            for block in self.blocks
+            if block.attn._attn_weights is not None
+        ]
 
     def get_attention_map(self, layer: int | None = None, head: int | None = None) -> Tensor:
-        """Truy xuất tiện lợi attention theo chỉ số layer và/hoặc head.
-
-        Args:
-            layer: chỉ số block (0..depth-1, hỗ trợ số âm như -1); None lấy toàn bộ [L, B, H, N, N].
-            head:  chỉ số head (0..num_heads-1, hỗ trợ số âm); None giữ nguyên trục head.
-        """
+        """Truy xuất tensor attention theo chỉ số layer và/hoặc head."""
         weights = self.get_attention_weights()
         if len(weights) != self.depth:
             raise RuntimeError('Cần gọi model(images) trước khi truy xuất attention map.')
         if layer is None:
-            stacked = torch.stack(weights, dim=0)  # [L, B, H, N, N]
+            stacked = torch.stack(weights, dim=0)
             return stacked if head is None else stacked[:, :, head, :, :]
-        selected = weights[layer]  # [B, H, N, N]
+        selected = weights[layer]
         return selected if head is None else selected[:, head, :, :]
 
 
 def build_model(config: dict) -> nn.Module:
-    """Factory function cho trainer — tạo ViT-Conv từ config YAML.
-
-    Factory chuẩn: `src.models.vit_conv:build_model`
-    (tên kiến trúc tự tách theo module là `vit_conv`, khớp với scripts/rq1_effects.py).
-    """
+    """Khởi tạo ViTConv từ cấu hình YAML."""
     kwargs = dict(config['model'].get('kwargs', {}))
     if 'stem_channels' in kwargs:
         kwargs['stem_channels'] = tuple(kwargs['stem_channels'])
     return ViTConv(**kwargs)
+
+
+__all__ = ['ConvStem', 'ViTConv', 'count_parameters', 'build_model']

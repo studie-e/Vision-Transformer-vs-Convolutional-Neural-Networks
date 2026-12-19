@@ -1,5 +1,3 @@
-# Người đóng góp: Lan Anh (cấu hình ViT-Conv 10 lớp cho CIFAR-10, giữ nguyên recipe ViT gốc).
-# Thay seed / split_seed / ratio theo cặp được giao (42/2026, 43/2027, 44/2028; ratio 0.10/0.50/1.00).
 seed: 42
 model:
   factory: src.models.vit_conv:build_model
