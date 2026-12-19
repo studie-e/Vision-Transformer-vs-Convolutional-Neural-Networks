@@ -91,7 +91,28 @@ Chi tiết phương pháp và bảng biểu xem tại [báo cáo PDF](reports/fi
 
 Dự án đã được kiểm chứng trên Windows với Python 3.13.7 và PyTorch 2.11.0+cu128 (các lệnh kiểm thử đơn vị và suy luận demo chạy trực tiếp được trên CPU).
 
-**Cài đặt môi trường và tải trọng số Git LFS:**
+### Tải trọng số và dự đoán
+
+**[Tải từ Google Drive của Nhóm 20](https://drive.google.com/drive/folders/15__0fNJYstx5irkEjftl-nrc08vheCpe)** · 4 gói ZIP và `SHA256SUMS.txt` (khoảng 818 MB).
+
+Nếu Drive yêu cầu quyền truy cập, bạn có thể tải ngay các gói tương ứng từ GitHub Releases bên dưới.
+
+| Gói | Nội dung |
+|---|---|
+| `weights.zip` | 138 checkpoint gồm `best.pt` và `last.pt` của 69 lượt huấn luyện |
+| `predictions-val.zip` | 42 tệp dự đoán trên tập thẩm định |
+| `predictions-test.zip` | 36 tệp dự đoán trên tập kiểm thử |
+| `baseline-paired.zip` | 3 bảng đối chiếu lỗi theo từng ảnh CIFAR-10 |
+
+Giải nén từng gói vào thư mục gốc của dự án, giữ nguyên cấu trúc `runs/` và `results/`. Demo chỉ cần `weights.zip`. Để khôi phục đủ 219 tệp, tải cả bốn gói. Có thể đối chiếu mã SHA-256 của từng gói với `SHA256SUMS.txt` trước khi giải nén.
+
+**Tải dự phòng từ GitHub Releases**
+
+[Trọng số 69 lượt chạy](https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/releases/download/nhom20-detai03-artifacts-v1/weights.zip) · [Dự đoán validation](https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/releases/download/nhom20-detai03-artifacts-v1/predictions-val.zip) · [Dự đoán test](https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/releases/download/nhom20-detai03-artifacts-v1/predictions-test.zip) · [Lỗi ghép cặp CIFAR-10](https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/releases/download/nhom20-detai03-artifacts-v1/baseline-paired.zip) · [SHA-256](https://github.com/studie-e/Vision-Transformer-vs-Convolutional-Neural-Networks/releases/download/nhom20-detai03-artifacts-v1/SHA256SUMS.txt)
+
+### Cài đặt môi trường
+
+Nếu đã lấy đủ tệp qua Git LFS, bạn có thể bỏ qua bước tải từ Google Drive.
 
 ```powershell
 git lfs install
