@@ -149,8 +149,8 @@ python -X utf8 -m scripts.evaluate_test --suite extension
 
 ## 6. Thành viên thực hiện
 
-| Họ và tên | MSSV | Nội dung đóng góp |
-|---|---|---|
-| Nguyễn Thị Lan Anh | 24022256 | Cài đặt ViT, ablation positional embedding, ViT-Conv và phân tích attention |
-| Nguyễn Nhật Minh | 24022406 | Cài đặt ResNet, nhánh Swin, bộ huấn luyện/checkpoint, registry, đo chi phí, đối chứng số bước và demo |
-| Nguyễn Thị Hiền | 24022321 | Chia phân tầng dữ liệu, đánh giá/thống kê ghép cặp, phân rã lỗi phân cấp, độ bền dịch ảnh, kết quả test và tổng hợp báo cáo |
+| Họ và tên | MSSV | Tỷ lệ | Nội dung đóng góp |
+|---|---|---:|---|
+| Nguyễn Thị Lan Anh | 24022256 | 33,3% | Cài đặt ViT, ablation positional embedding, ViT-Conv và phân tích attention |
+| Nguyễn Nhật Minh | 24022406 | 33,3% | Cài đặt ResNet, nhánh Swin, bộ huấn luyện/checkpoint, registry, đo chi phí, đối chứng số bước và demo |
+| Nguyễn Thị Hiền | 24022321 | 33,3% | Chia phân tầng dữ liệu, đánh giá/thống kê ghép cặp, phân rã lỗi phân cấp, độ bền dịch ảnh, kết quả test và tổng hợp báo cáo |

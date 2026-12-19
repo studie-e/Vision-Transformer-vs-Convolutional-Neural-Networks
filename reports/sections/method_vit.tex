@@ -1,5 +1,5 @@
 \subsection{Vision Transformer tự cài cho ảnh nhỏ}
-Lan Anh tự cài đặt mô hình Vision Transformer dựa trên kiến trúc gốc của \citet{dosovitskiy2020image}, thu nhỏ quy mô để khớp ngân sách tham số với ResNet trên ảnh CIFAR-10 kích thước $32\times32\times3$ (trong tệp \texttt{src/models/vit.py}). Không sử dụng lớp ViT đóng gói sẵn từ \texttt{torchvision} hay \texttt{timm}; mô hình chỉ dùng các khối cơ sở của PyTorch gồm \texttt{nn.Conv2d}, \texttt{nn.Linear}, \texttt{nn.LayerNorm}, \texttt{nn.GELU}, \texttt{nn.Dropout} và \texttt{nn.Parameter}.
+Mô hình Vision Transformer được tự cài đặt dựa trên kiến trúc gốc của \citet{dosovitskiy2020image}, thu nhỏ quy mô để khớp ngân sách tham số với ResNet trên ảnh CIFAR-10 kích thước $32\times32\times3$ (trong tệp \texttt{src/models/vit.py}). Không sử dụng lớp ViT đóng gói sẵn từ \texttt{torchvision} hay \texttt{timm}; mô hình chỉ dùng các khối cơ sở của PyTorch gồm \texttt{nn.Conv2d}, \texttt{nn.Linear}, \texttt{nn.LayerNorm}, \texttt{nn.GELU}, \texttt{nn.Dropout} và \texttt{nn.Parameter}.
 
 \paragraph{Patch Embedding và Positional Embedding.}
 Ảnh đầu vào $x\in\mathbb{R}^{3\times32\times32}$ được chia thành lưới $8\times8$ gồm $N=64$ patch không chồng lấp có kích thước $P\times P=4\times4$. Phép chiếu tuyến tính từ không gian patch $3P^2=48$ sang chiều nhúng $D=96$ được cài tương đương bằng lớp tích chập \texttt{Conv2d(3, 96, kernel\_size=4, stride=4)}, sau đó trải phẳng thành chuỗi 64 vector. Một token phân lớp học được $x_{\text{cls}}\in\mathbb{R}^{1\times96}$ được ghép vào đầu chuỗi và cộng với tham số vị trí học được $E_{\text{pos}}\in\mathbb{R}^{65\times96}$ (khởi tạo chuẩn cụt $\sigma=0{,}02$), theo sau bởi dropout $p=0{,}1$:
@@ -29,7 +29,7 @@ Ma trận trọng số chú ý sau \texttt{softmax} có kích thước $[B, 4, 6
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrr}
 \toprule
-Thành phần & ResNet (Minh) & ViT (Lan Anh)\\
+Thành phần & ResNet & ViT\\
 \midrule
 Stem / Patch+CLS+$E_{\text{pos}}$ & 464 & 11.040\\
 Thân (9 Block / 4 Encoder) & 271.360 & 262.080\\
