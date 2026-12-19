@@ -11,7 +11,7 @@
 \usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{amssymb}
-\IfFileExists{results/minh_week4/baseline_table.tex}{\newcommand{\resdir}{results}}{\newcommand{\resdir}{../results}}
+\IfFileExists{results/baseline/tables/baseline_table.tex}{\newcommand{\resdir}{results}}{\newcommand{\resdir}{../results}}
 \title{So sánh Vision Transformer và ResNet khi thay đổi lượng dữ liệu trên CIFAR-10}
 \author{Nguyễn Thị Lan Anh \\ 24022256
 \And Nguyễn Thị Hiền \\ 24022321
@@ -45,7 +45,7 @@ Các mô hình tối ưu hàm mất mát cross-entropy trung bình theo mẫu t�
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/vit_architecture_lanh.pdf}
+\includegraphics[width=0.96\textwidth]{figures/vit_architecture.pdf}
 \caption{Kiến trúc Vision Transformer tự cài cho ảnh CIFAR-10 $32\times32$ (274.282 tham số) và cơ chế trích xuất attention cùng nhánh Ablation bỏ $E_{\text{pos}}$ (268.042 tham số).}
 \label{fig:vit_arch}
 \end{figure*}
@@ -85,7 +85,7 @@ Trong lúc train, trainer khóa thuật toán xác định của PyTorch/cuDNN (
 \toprule
 Train & ResNet val & ResNet test & ViT val & ViT test\\
 \midrule
-\csname @@input\endcsname \resdir/minh_week4/baseline_table.tex
+\csname @@input\endcsname \resdir/baseline/tables/baseline_table.tex
 \bottomrule
 \end{tabular}
 \caption{Top-1 accuracy (\%) trung bình và SD mẫu trên ba cặp seed. Mỗi lượt đánh giá trên 5.000 ảnh validation hoặc 10.000 ảnh test.}
@@ -94,12 +94,12 @@ Train & ResNet val & ResNet test & ViT val & ViT test\\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{\resdir/hien_week4/validation_scaling.png}
+\includegraphics[width=\linewidth]{\resdir/baseline/figures/validation_scaling.png}
 \caption{Đường cong data scaling trên tập validation từ 18 lượt baseline ($n=3/3/3$ cho cả ResNet và ViT). Thanh sai số là SD mẫu ($ddof=1$).}
 \label{fig:scaling}
 \end{figure}
 
-Đường học, ma trận nhầm lẫn và bản đồ chú ý sơ bộ của sáu lượt cơ sở ở cặp seed $(2026,42)$ được lưu tại \texttt{results/team\_week2/visualizations}. Bộ ảnh cố định đa lớp chọn hai chỉ số nhỏ nhất mỗi lớp trong validation và khóa trước khi đọc dự đoán; phép ghép cặp dùng cùng thứ tự manifest và nhãn cho hai mô hình.
+Đường học, ma trận nhầm lẫn và bản đồ chú ý sơ bộ của sáu lượt cơ sở ở cặp seed $(2026,42)$ được lưu tại \texttt{results/baseline/}. Bộ ảnh cố định đa lớp chọn hai chỉ số nhỏ nhất mỗi lớp trong validation và khóa trước khi đọc dự đoán; phép ghép cặp dùng cùng thứ tự manifest và nhãn cho hai mô hình.
 
 Bảng~\ref{tab:val_results} và Hình~\ref{fig:scaling} trả lời câu hỏi chính. ResNet dẫn ở cả ba mức dữ liệu, nhưng chênh lệch test ghép cặp giảm từ 23,12 xuống 20,61 rồi 16,74 điểm phần trăm. ViT hưởng lợi nhiều hơn khi tăng lượng ảnh trong phạm vi đã khảo sát. Vì tập lớn cũng nhận nhiều bước cập nhật hơn, nhóm kiểm tra riêng ảnh hưởng của ngân sách tối ưu ở phần mở rộng.
 \input{sections/analysis}
@@ -113,7 +113,7 @@ Trên CIFAR-10 và CIFAR-100 ở ngân sách $\approx 274$--$289$ nghìn tham s�
 \textbf{Phân công thực tế:}
 \textbf{Lan Anh} phụ trách mô hình, mã và kết quả ViT/ablation trong \texttt{src/models/vit.py}, kiểm thử đơn vị, cấu hình và phần viết Method--ViT, Ablation cùng sơ đồ kiến trúc.
 \textbf{Minh} phụ trách mô hình ResNet, thí nghiệm mở rộng Swin, \texttt{src/train.py}, \texttt{src/checkpoint.py}, kiểm tra tái lập và demo, cùng phần viết ResNet và môi trường.
-\textbf{Hiền} phụ trách pipeline phân tầng dữ liệu (\texttt{src/data.py}), mã đánh giá/tổng hợp và kết quả test cuối (\texttt{src/evaluate.py}, \texttt{scripts/evaluate\_final.py}, \texttt{scripts/reproduce\_week4.py}, \texttt{scripts/week4\_tables.py}), kiểm toán bằng chứng, trực quan hóa và ghép báo cáo ACL cùng bộ slide.
+\textbf{Hiền} phụ trách pipeline phân tầng dữ liệu (\texttt{src/data.py}), mã đánh giá/tổng hợp và kết quả test cuối (\texttt{src/evaluate.py}, \texttt{scripts/evaluate\_test.py}, \texttt{scripts/audit\_baselines.py}, \texttt{scripts/paired\_analysis.py}), kiểm toán bằng chứng, trực quan hóa và ghép báo cáo ACL cùng bộ slide.
 Trong phần mở rộng, Lan Anh phụ trách ViT-Conv và attention, Minh phụ trách chi phí và đối chứng số bước, Hiền phụ trách dữ liệu CIFAR-100, phân tích lỗi ghép cặp, độ bền khi dịch ảnh và đánh giá test. Tỷ lệ đóng góp cá nhân chờ ba thành viên xác nhận.
 \textbf{Khai báo nguồn mã và AI:} ViT và ResNet được cài đặt từ các lớp cơ sở của PyTorch dựa trên bài báo gốc \citep{dosovitskiy2020image,he2015deep}; nhánh Swin dùng \texttt{torchvision.models.swin\_transformer} \citep{liu2021swin}. Công cụ trợ lý AI được sử dụng hỗ trợ soạn mã và kiểm thử, vẽ sơ đồ, tổng hợp số liệu từ kết quả đã lưu và soạn thảo báo cáo; các thành viên chịu trách nhiệm kiểm tra toán học, chạy thực nghiệm thật và thu hồi toàn bộ dữ liệu mô phỏng không hợp lệ.
 

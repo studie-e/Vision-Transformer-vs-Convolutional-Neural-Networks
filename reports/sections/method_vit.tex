@@ -1,4 +1,3 @@
-% Người phụ trách: Lan Anh (Method — Kiến trúc ViT tự cài và đối chiếu tham số).
 \subsection{Vision Transformer tự cài cho ảnh nhỏ}
 Lan Anh tự cài đặt mô hình Vision Transformer dựa trên kiến trúc gốc của \citet{dosovitskiy2020image}, thu nhỏ quy mô để khớp ngân sách tham số với ResNet trên ảnh CIFAR-10 kích thước $32\times32\times3$ (trong tệp \texttt{src/models/vit.py}). Không sử dụng lớp ViT đóng gói sẵn từ \texttt{torchvision} hay \texttt{timm}; mô hình chỉ dùng các khối cơ sở của PyTorch gồm \texttt{nn.Conv2d}, \texttt{nn.Linear}, \texttt{nn.LayerNorm}, \texttt{nn.GELU}, \texttt{nn.Dropout} và \texttt{nn.Parameter}.
 
