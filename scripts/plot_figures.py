@@ -22,11 +22,13 @@ TRANSLATION_OUT = Path('results/extension/seed_validation/rq3_translation_robust
 
 
 def _load_csv(path: Path) -> list[dict]:
+    """Đọc toàn bộ các dòng của tệp CSV dưới dạng danh sách từ điển."""
     with path.open(encoding='utf-8', newline='') as stream:
         return list(csv.DictReader(stream))
 
 
 def _fmt_vn(val: float, decimals: int = 2, signed: bool = False) -> str:
+    """Định dạng chuỗi số thực dùng dấu phẩy thập phân để gắn nhãn lên biểu đồ."""
     fmt = f'{val:+.{decimals}f}' if signed else f'{val:.{decimals}f}'
     return fmt.replace('.', ',')
 

@@ -29,6 +29,7 @@ from src.evaluate import checked_config
 
 
 def _load_factory(path: str):
+    """Tìm hàm khởi tạo mô hình từ biểu thức 'module:callable'."""
     module, name = path.split(':')
     return getattr(importlib.import_module(module), name)
 
@@ -340,6 +341,7 @@ def discover_rq2_runs(root: Path = Path('.')) -> tuple[list[tuple[Path, str]], l
 
 
 def _mean_sd(vals: list[float]) -> tuple[float, float | str]:
+    """Tính trung bình và độ lệch chuẩn mẫu làm tròn tới 6 chữ số thập phân."""
     avg = statistics.mean(vals)
     sd = statistics.stdev(vals) if len(vals) > 1 else ''
     return round(avg, 6), (round(sd, 6) if sd != '' else '')
@@ -444,6 +446,7 @@ def summarize_by_layer(layer_rows: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
+    """Xuất danh sách từ điển ra tệp CSV nếu danh sách không rỗng."""
     if not rows:
         return
     path.parent.mkdir(parents=True, exist_ok=True)

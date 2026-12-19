@@ -55,6 +55,7 @@ def inspect_run(directory, device=None):
 
 
 def save_figure(fig, path):
+    """Căn lề gọn, xuất hình PNG và đóng đối tượng Figure để tránh rò bộ nhớ."""
     fig.tight_layout()
     fig.savefig(path, dpi=140, bbox_inches='tight')
     plt.close(fig)

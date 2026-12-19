@@ -430,15 +430,18 @@ def run_audit(root=Path('.'), out_dir=OUTPUT, strict=False):
 
 
 def vn_num(value, digits=2, signed=False):
+    """Đổi dấu chấm thập phân sang dấu phẩy theo quy ước số liệu tiếng Việt."""
     fmt = f'{float(value):+.{digits}f}' if signed else f'{float(value):.{digits}f}'
     return fmt.replace('.', ',')
 
 
 def vn_int(value):
+    """Định dạng số nguyên dùng dấu chấm tách nhóm hàng nghìn."""
     return f'{int(value):,}'.replace(',', '.')
 
 
 def score(avg, sd):
+    """Xuất chuỗi toán LaTeX dạng trung bình ± độ lệch chuẩn theo điểm phần trăm."""
     return (f'${100 * float(avg):.2f}\\pm{100 * float(sd):.2f}$').replace('.', '{,}')
 
 

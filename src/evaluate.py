@@ -14,6 +14,7 @@ import yaml
 from torch import nn
 from torch.utils.data import DataLoader, Subset
 
+from src.checkpoint import load_checkpoint
 from src.data import (
     CLASSES,
     build_test_loader,
@@ -80,7 +81,7 @@ def compute_accuracy(predictions, labels):
 
 def evaluate_checkpoint(checkpoint_path, config, split='val', device='cpu'):
     """Nạp trọng số từ checkpoint và chạy suy luận trên tập val hoặc test."""
-    state = torch.load(checkpoint_path, map_location='cpu', weights_only=True)
+    state = load_checkpoint(checkpoint_path)
     config = checked_config(state, config)
 
     module_path, func_name = config['model']['factory'].split(':')
@@ -178,13 +179,13 @@ def build_run_row(config_path, checkpoint_path, eval_result, split, notes=''):
     meta_path = run_dir / 'metadata.json'
     meta = json.loads(meta_path.read_text(encoding='utf-8')) if meta_path.exists() else {}
 
-    state = torch.load(checkpoint_path, map_location='cpu', weights_only=True)
+    state = load_checkpoint(checkpoint_path)
     config = checked_config(state, config)
     if not meta or meta.get('config') != config:
         raise ValueError('Missing or inconsistent training metadata.json')
 
     last_path = run_dir / 'last.pt'
-    final_state = torch.load(last_path, map_location='cpu', weights_only=True) if last_path.exists() else state
+    final_state = load_checkpoint(last_path) if last_path.exists() else state
     checked_config(final_state, config)
     if final_state['global_step'] < state['global_step']:
         raise ValueError('last.pt is older than the evaluated checkpoint')

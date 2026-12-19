@@ -23,14 +23,17 @@ RATIOS = (0.10, 0.50, 1.00)
 
 
 def dataset_type(name):
+    """Ánh xạ tên bộ dữ liệu sang lớp CIFAR tương ứng của torchvision."""
     return {'cifar10': datasets.CIFAR10, 'cifar100': datasets.CIFAR100}[name]
 
 
 def splits_directory(name):
+    """Trả về thư mục mặc định chứa các tệp manifest chia tập."""
     return {'cifar10': 'results/splits', 'cifar100': 'results/splits/cifar100'}[name]
 
 
 def normalization(name):
+    """Lấy cặp hằng số (mean, std) chuẩn hóa 3 kênh màu theo bộ dữ liệu."""
     return {
         'cifar10': (CIFAR10_MEAN, CIFAR10_STD),
         'cifar100': ((0.5071, 0.4867, 0.4408), (0.2675, 0.2565, 0.2761)),

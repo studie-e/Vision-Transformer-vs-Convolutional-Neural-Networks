@@ -153,6 +153,7 @@ def init_configs(root: Path = Path('.')) -> list[Path]:
 
 
 def sha256_file(path: Path) -> str:
+    """Tính mã băm SHA-256 theo từng khối 1 MiB cho tệp trên đĩa."""
     digest = hashlib.sha256()
     with path.open('rb') as stream:
         for chunk in iter(lambda: stream.read(1 << 20), b''):
@@ -161,6 +162,7 @@ def sha256_file(path: Path) -> str:
 
 
 def manifest_path_for(dataset: str, split_seed: int) -> Path:
+    """Ghép đường dẫn tệp JSON manifest theo tên bộ dữ liệu và split_seed."""
     return Path(splits_directory(dataset)) / f'split_seed{split_seed}_manifest.json'
 
 
@@ -491,6 +493,7 @@ def merge_registries(root: Path = Path('.'), registry_dir: Path = REGISTRY_DIR) 
 
 
 def _baseline_epoch_averages() -> dict[str, dict]:
+    """Lấy thời gian trung bình mỗi epoch của 18 lượt baseline CIFAR-10 để tham chiếu."""
     per_seed = OUTPUT / 'per_seed.csv'
     if not per_seed.is_file():
         return {}

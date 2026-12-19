@@ -29,6 +29,7 @@ from src.train import factory
 
 
 def _sample_summary_row(**changes):
+    """Sinh một bản ghi kết quả mẫu dùng cho bài kiểm thử gom nhóm thống kê."""
     base = dict(
         model='resnet', ratio='0.10', split='val', protocol_id='recipe',
         train_seed='42', split_seed='2026', params='272474', accuracy='0.8',
@@ -58,6 +59,7 @@ def test_summarize_statistics_and_validation_guards():
 
 
 def _synthetic_rq1_rows():
+    """Sinh tập dữ liệu giả lập đủ 3 cặp seed ở hai đầu tỷ lệ để kiểm thử chỉ số tương tác I."""
     for idx, (split_seed, train_seed) in enumerate(sorted(SEEDS)):
         for ratio in (0.1, 1.0):
             for model in ('vit', 'vit_conv'):

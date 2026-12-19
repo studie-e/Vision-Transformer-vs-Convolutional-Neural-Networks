@@ -36,6 +36,7 @@ def seed_everything(seed):
 
 
 def sync(device):
+    """Chờ hàng đợi nhân CUDA hoàn tất trước khi ghi nhận mốc thời gian."""
     if device.type == 'cuda':
         torch.cuda.synchronize(device)
 

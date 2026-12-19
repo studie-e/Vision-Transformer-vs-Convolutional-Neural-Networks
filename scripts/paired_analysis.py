@@ -441,6 +441,7 @@ def summarize_cifar10_baselines(root: Path = Path('results/extension')) -> None:
 
 
 def _prediction_path(row: dict) -> Path:
+    """Xác định tệp JSON chứa dự đoán từng ảnh đã lưu của một lượt chạy."""
     local = Path(row['predictions_path'])
     if local.is_file():
         return local
@@ -448,6 +449,7 @@ def _prediction_path(row: dict) -> Path:
 
 
 def _load_or_eval_predictions(row: dict, use_original: bool) -> dict:
+    """Đọc dự đoán đã xác thực SHA-256 hoặc chạy lại suy luận trên CPU khi cần đồng nhất thiết bị."""
     checkpoint = Path(row['checkpoint_path'])
     if sha256_file(checkpoint) != row['checkpoint_sha256']:
         raise ValueError(f'Checkpoint differs for {row["run_id"]}')
@@ -468,6 +470,7 @@ def _load_or_eval_predictions(row: dict, use_original: bool) -> dict:
 
 
 def _translation_contrasts(vit: dict, conv: dict):
+    """Đọc cache hoặc đo mới độ sụt giảm accuracy khi dịch 1, 2, 4 pixel cho cặp ViT và ViT-Conv."""
     measurements = []
     for row in (vit, conv):
         directory = Path('results/extension/robustness')

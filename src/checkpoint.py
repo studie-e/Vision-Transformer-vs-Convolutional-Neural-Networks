@@ -43,5 +43,12 @@ def save_checkpoint(path: Path, state: dict):
 
 
 def load_checkpoint(path):
-    """Nạp checkpoint về CPU ở chế độ weights_only=True."""
-    return torch.load(path, map_location='cpu', weights_only=True)
+    """Nạp checkpoint về CPU ở chế độ weights_only=True và báo lỗi rõ nếu tệp mới là con trỏ Git LFS."""
+    ckpt_path = Path(path)
+    with ckpt_path.open('rb') as stream:
+        header = stream.read(64)
+    if header.startswith(b'version https://git-lfs.github.com/spec/v1'):
+        raise RuntimeError(
+            f'{ckpt_path} đang là con trỏ Git LFS; hãy chạy "git lfs pull" hoặc giải nén weights.zip.'
+        )
+    return torch.load(ckpt_path, map_location='cpu', weights_only=True)

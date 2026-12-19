@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 from PIL import Image
 
+from src.checkpoint import load_checkpoint
 from src.data import CLASSES, load_manifest, make_eval_transform, splits_directory
 from src.evaluate import checked_config
 from src.train import factory
@@ -22,7 +23,7 @@ def main():
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
 
-    state = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
+    state = load_checkpoint(args.checkpoint)
     config = checked_config(state, state['config'])
     data = config['data']
     dataset = data.get('dataset', 'cifar10')

@@ -37,6 +37,7 @@ EPOCH_CONFIG = {
 
 
 def _resume_loaders(n_samples=12, batch_size=4):
+    """Tạo cặp DataLoader nhỏ có bộ sinh ngẫu nhiên cố định để kiểm thử khôi phục trạng thái."""
     g = torch.Generator().manual_seed(123)
     dataset = TensorDataset(torch.randn(n_samples, 4, generator=g), torch.arange(n_samples) % 2)
     return (
@@ -46,6 +47,7 @@ def _resume_loaders(n_samples=12, batch_size=4):
 
 
 def _tiny_mlp():
+    """Khởi tạo mạng hai tầng có Dropout dùng để kiểm tra đồng bộ RNG khi resume."""
     seed_everything(17)
     return nn.Sequential(nn.Linear(4, 8), nn.Dropout(0.3), nn.Linear(8, 2))
 
@@ -254,7 +256,16 @@ def test_evaluator_checks_accuracy_protocol_and_duplicate_exports(tmp_path, monk
 
 
 def test_single_image_predict_cli_matches_saved_demo_output(tmp_path):
-    """Chạy thử src.predict trên ảnh mẫu 32x32 và đối chiếu kết quả với bản ghi demo_resnet.json."""
+    """Chạy thử src.predict trên ảnh mẫu 32x32 và kiểm tra thông báo lỗi khi gặp con trỏ Git LFS."""
+    fake_lfs = tmp_path / 'pointer.pt'
+    fake_lfs.write_text('version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 123\n', encoding='utf-8')
+    with pytest.raises(RuntimeError, match='Git LFS'):
+        load_checkpoint(fake_lfs)
+
+    ckpt = Path('runs/week2/resnet_d100_s42/best.pt')
+    if not ckpt.is_file() or ckpt.read_bytes().startswith(b'version https://git-lfs.github.com/spec/v1'):
+        pytest.skip('Git LFS checkpoint weights not pulled locally')
+
     out_json = tmp_path / 'pred.json'
     subprocess.run(
         [

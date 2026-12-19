@@ -23,6 +23,7 @@ torch.set_num_threads(1)
 
 
 def _load_yaml(path: str) -> dict:
+    """Đọc tệp cấu hình YAML phục vụ khởi tạo mô hình trong bài test."""
     return yaml.safe_load(Path(path).read_text(encoding='utf-8'))
 
 
